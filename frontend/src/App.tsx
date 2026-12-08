@@ -23,6 +23,19 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   // Whether the wizard has something under way — leaving it asks first.
   const [wizardBusy, setWizardBusy] = useState(false)
+  // Whether the welcome page is turned off (GENERAL.show_welcome); null until the settings have been read.
+  const [welcomeOff, setWelcomeOff] = useState<boolean | null>(null)
+  // Counts the returns to the first page: each one starts a clean wizard.
+  const [run, setRun] = useState(0)
+
+  // Read again on closing the settings, and on going back to the first page:
+  // the option may have been changed there, or ticked on the welcome page.
+  useEffect(() => {
+    if (settingsOpen) return
+    api.getSettings()
+      .then((s) => setWelcomeOff(s.GENERAL.show_welcome === false))
+      .catch(() => setWelcomeOff(false))
+  }, [settingsOpen, run])
 
   useEffect(() => {
     let cancelled = false
@@ -62,10 +75,21 @@ export default function App() {
     setStarted(false)
     setResumeSession(null)
     setWizardBusy(false)
-    api.listSessions().then(setUnfinishedSessions).catch(() => {})
+    setRun((r) => r + 1)
+    // Without the welcome page the wizard would show at once: wait for the list.
+    if (welcomeOff) setUnfinishedSessions(null)
+    api.listSessions().then(setUnfinishedSessions).catch(() => setUnfinishedSessions([]))
   }
 
   const showResumeScreen = !started && unfinishedSessions !== null && unfinishedSessions.length > 0
+
+  // With the welcome page turned off the app opens on the wizard itself (after
+  // the unfinished runs, if any). It counts as started from then on, so turning
+  // the page on again doesn't take away a run under way.
+  const skipWelcome = !started && welcomeOff === true && unfinishedSessions !== null && !showResumeScreen
+  useEffect(() => {
+    if (skipWelcome) setStarted(true)
+  }, [skipWelcome])
 
   return (
     <div className="min-h-screen flex flex-col bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
@@ -79,7 +103,7 @@ export default function App() {
         {settingsOpen && <SettingsPage onClose={() => setSettingsOpen(false)} />}
         <div className={settingsOpen ? 'hidden' : ''}>
           {started
-            ? <WizardPage resumeSession={resumeSession ?? undefined} onProgressChange={setWizardBusy} />
+            ? <WizardPage key={run} resumeSession={resumeSession ?? undefined} onProgressChange={setWizardBusy} />
             : showResumeScreen
               ? (
                 <ResumeSessionsPage
@@ -89,7 +113,7 @@ export default function App() {
                   onSkip={() => setUnfinishedSessions([])}
                 />
               )
-              : <WelcomePage onStart={() => setStarted(true)} />}
+              : welcomeOff === false ? <WelcomePage onStart={() => setStarted(true)} /> : null}
         </div>
       </main>
       <Footer />

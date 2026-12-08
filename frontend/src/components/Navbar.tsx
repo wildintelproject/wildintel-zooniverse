@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
+import { WildintelIcon } from './WildintelMark'
 
 interface Props {
   version: string | null
   /** Opens the settings page. */
   onOpenSettings: () => void
   settingsOpen: boolean
-  /** Back to the first page — what clicking the app's name does. */
+  /** Back to the first page — what clicking the app's logo does. */
   onHome?: () => void
 }
 
@@ -22,23 +23,21 @@ export default function Navbar({ version, onOpenSettings, settingsOpen, onHome }
   }, [dark])
 
   return (
-    <nav className="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
-      <div className="max-w-screen-2xl mx-auto px-4 h-14 flex items-center">
-        <button
-          type="button" onClick={onHome} title="Back to the first page"
-          className="flex items-center bg-transparent border-0 p-0 cursor-pointer text-left"
-        >
-          <span className="font-bold text-zinc-900 dark:text-zinc-100 text-base">
-            🐾 WildINTEL Zooniverse
-          </span>
-          {version && (
-            <span className="ml-2 text-xs text-zinc-400 dark:text-zinc-500 font-mono">
-              v{version}
-            </span>
-          )}
+    <nav className="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 print:hidden">
+      <div className="max-w-screen-2xl mx-auto px-4 py-2 flex items-center gap-3">
+        <WildintelIcon size={48} />
+        <button type="button" aria-label="Back to the first page" title="Back to the first page" onClick={onHome}
+                className="flex h-12 w-12 shrink-0 overflow-hidden rounded-xl hover:opacity-80 transition-opacity">
+          <img src="/logo.png" alt="" width={48} height={48} className="h-full w-full" />
         </button>
+        <div className="min-w-0 flex-1 flex items-center gap-2">
+          <span className="font-bold text-zinc-900 dark:text-zinc-100 text-lg leading-tight">WildINTEL Zooniverse</span>
+          {version && (
+            <span className="rounded-full bg-cyan-100 dark:bg-cyan-950 px-2 py-0.5 text-xs font-mono text-cyan-700 dark:text-cyan-300">v{version}</span>
+          )}
+        </div>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <a
             className={`${btnOutline} no-underline`}
             href={DOCS_URL} target="_blank" rel="noopener noreferrer"

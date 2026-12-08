@@ -91,7 +91,7 @@ def test_the_settings_say_where_the_log_is():
     from wildintel_zooniverse.core import logging_setup
 
     general = _client().get("/api/settings").json()["GENERAL"]
-    assert general == {"log_level": "INFO", "log_file": str(logging_setup.log_file()), "log_level_override": None}
+    assert general == {"log_level": "INFO", "show_welcome": True, "log_file": str(logging_setup.log_file()), "log_level_override": None}
 
 
 def test_an_unknown_level_is_a_422():

@@ -298,6 +298,13 @@ export const api = {
       body: JSON.stringify(settings),
     }),
 
+  setShowWelcome: (show: boolean) =>
+    req<{ show_welcome: boolean }>('/api/settings/show-welcome', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ show }),
+    }),
+
   // Deletes the log file and its rotated copies — logging goes on, into a new one.
   clearLog: () => req<{ deleted: number }>('/api/settings/log', { method: 'DELETE' }),
 

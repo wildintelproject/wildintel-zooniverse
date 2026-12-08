@@ -56,7 +56,7 @@
   ]
 
   const SETTINGS = {
-    GENERAL: { log_level: 'INFO', log_file: '/home/me/.config/wildintel-zooniverse/logs/wildintel-zooniverse.log', log_level_override: null },
+    GENERAL: { log_level: 'INFO', show_welcome: true, log_file: '/home/me/.config/wildintel-zooniverse/logs/wildintel-zooniverse.log', log_level_override: null },
     TRAPPER: {
       base_url: TRAPPER_URL, user_name: 'field.team', has_password: true,
       download_workers: 4, download_attempts: 5, download_retry_delay: 15,

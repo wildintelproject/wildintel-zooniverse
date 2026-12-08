@@ -33,6 +33,7 @@ theme:
     - navigation.tabs
     - navigation.sections
     - navigation.top
+    - navigation.footer
     - search.highlight
     - content.code.copy
     - content.code.annotate
@@ -45,6 +46,12 @@ extra:
     - icon: fontawesome/brands/github
       link: https://github.com/wildintelproject
       name: WildINTEL on GitHub
+    - icon: fontawesome/brands/facebook
+      link: https://www.facebook.com/people/WildIntel/61556603674655/
+      name: WildINTEL on Facebook
+    - icon: simple/bluesky
+      link: https://bsky.app/profile/wildintel.bsky.social
+      name: WildINTEL on Bluesky
     - icon: fontawesome/solid/globe
       link: https://wildintel.eu/
       name: WildINTEL website
