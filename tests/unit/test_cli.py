@@ -12,7 +12,8 @@ from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
 from wildintel_zooniverse.cli.app import app
 from wildintel_zooniverse.entrypoints.wiring import config
 from wildintel_zooniverse.core.schemas.requests import TrapperSelection
-from wildintel_zooniverse.core.services import validation_service
+from wildintel_zooniverse.entrypoints.wiring.metadata import metadata_api
+from wildintel_zooniverse.entrypoints.wiring.validation import validation_api
 from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
 from wildintel_zooniverse.modules.sessions.domain.session import new_task_id
 from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
@@ -221,7 +222,7 @@ def test_update_metadata_asks_unless_dry_run(fake_trapper):
          "changes": [{"field": "#fileName", "old": None, "new": "a.jpg"}]},
         {"type": "done"},
     ]
-    with patch("wildintel_zooniverse.core.services.metadata_service.update_stream", return_value=iter(events)) as stream:
+    with patch.object(metadata_api(), "update_stream", return_value=iter(events)) as stream:
         declined = runner.invoke(app, ["update-metadata", "5", "--rp", "2", "--cp", "10", "-c", "33"], input="n\n")
         assert declined.exit_code == 0 and not stream.called
         result = runner.invoke(app, ["update-metadata", "5", "--rp", "2", "--cp", "10", "-c", "33", "--dry-run"])
@@ -239,7 +240,7 @@ def _report(**extra):
 
 def test_check_duplicated_media_writes_its_report(tmp_path):
     out = tmp_path / "dup.json"
-    with patch.object(validation_service, "validate_stream", return_value=iter([_report(), {"type": "done"}])) as stream:
+    with patch.object(validation_api(), "validate_stream", return_value=iter([_report(), {"type": "done"}])) as stream:
         result = runner.invoke(app, ["check-duplicated-media", "5", "-o", str(out)])
     assert result.exit_code == 0, result.output
     assert stream.call_args.args[2] is None
@@ -251,7 +252,7 @@ def test_check_missing_media_report_is_a_media_list(fake_trapper, tmp_path):
     report = _report(compared=True, expected=3, missing=missing, extra=[],
                      deployments=[{"deployment_id": "R0033-DONA_0001_A", "expected": 3, "uploaded": 2, "missing": 1}])
     out = tmp_path / "missing.json"
-    with patch.object(validation_service, "validate_stream", return_value=iter([report, {"type": "done"}])) as stream:
+    with patch.object(validation_api(), "validate_stream", return_value=iter([report, {"type": "done"}])) as stream:
         result = runner.invoke(app, ["check-missing-media", "5", "--rp", "2", "--cp", "10", "-c", "33", "-o", str(out)])
     assert result.exit_code == 0, result.output
     assert stream.call_args.args[2].selection.collection.pk == 33

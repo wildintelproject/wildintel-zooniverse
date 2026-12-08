@@ -9,6 +9,10 @@ from typing import Annotated, Optional
 import typer
 from rich.table import Column, Table
 
+from wildintel_zooniverse.entrypoints.wiring.metadata import metadata_api
+from wildintel_zooniverse.entrypoints.wiring.validation import validation_api
+from wildintel_zooniverse.modules.metadata.domain.changes import TrapperSource as MetadataSource
+from wildintel_zooniverse.modules.validation.domain.report import TrapperComparison
 from wildintel_zooniverse.entrypoints.wiring.zooniverse import downloads_api
 from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
 from wildintel_zooniverse.entrypoints.wiring.classifications import export_service
@@ -23,9 +27,6 @@ from wildintel_zooniverse.cli.commands_upload import (
 )
 from wildintel_zooniverse.cli.common import criteria as make_criteria
 from wildintel_zooniverse.cli.render import ItemsView, progress_bars, run
-from wildintel_zooniverse.core.services import (
-    metadata_service, validation_service,
-)
 from wildintel_zooniverse.shared.id_lists import IdLists
 
 CollectionOption = Annotated[Optional[int], typer.Option("--collection", "-c", help="Trapper collection pk.")]
@@ -221,8 +222,8 @@ def update_metadata(
     trapper, selection = _selection(rp, cp, collection, deployments)
     if not dry_run and not yes and not typer.confirm(f"This changes the metadata of subject set {subject_set}'s subjects. Go on?"):
         raise typer.Exit()
-    events = call(lambda: metadata_service.update_stream(
-        zoo, subject_set, metadata_service.TrapperSource(*trapper, selection), dry_run=dry_run,
+    events = call(lambda: metadata_api().update_stream(
+        zoo, subject_set, MetadataSource(*trapper, selection), dry_run=dry_run,
         subjects=_subject_lists(white_list, black_list),
     ))
     changes: list[dict] = []
@@ -263,8 +264,8 @@ def update_metadata(
 
 def _validate(subject_set: int, trapper=None, selection=None, crit=None) -> dict:
     zoo = zooniverse_credentials()
-    comparison = (validation_service.TrapperComparison(*trapper, selection, crit) if selection is not None else None)
-    events = call(lambda: validation_service.validate_stream(zoo, subject_set, comparison))
+    comparison = (TrapperComparison(*trapper, selection, crit) if selection is not None else None)
+    events = call(lambda: validation_api().validate_stream(zoo, subject_set, comparison))
     report: dict = {}
     with progress_bars() as progress:
         tasks: dict[str, int] = {}

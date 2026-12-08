@@ -1,0 +1,92 @@
+"""The validation of a subject set (see domain.report for what is checked)."""
+from __future__ import annotations
+
+import logging
+from collections import OrderedDict, defaultdict
+from collections.abc import Iterator
+
+from wildintel_zooniverse.modules.trapper.domain.ports import TrapperService
+from wildintel_zooniverse.modules.validation.domain.ports import ValidationService
+from wildintel_zooniverse.modules.validation.domain.report import TrapperComparison, metadata_issues, report_of
+from wildintel_zooniverse.modules.zooniverse.domain.ports import ZooniverseService
+from wildintel_zooniverse.modules.zooniverse.domain.subjects import media_id_of
+
+logger = logging.getLogger(__name__)
+
+# A "progress" event every this many subjects listed.
+PROGRESS_EVERY = 100
+# The last subject sets validated on their own whose subjects are kept, for the comparison with Trapper to start from.
+KEPT_SUBJECT_SETS = 4
+
+
+class ValidationUseCases(ValidationService):
+    def __init__(self, zooniverse: ZooniverseService, trapper: TrapperService) -> None:
+        self._zooniverse, self._trapper = zooniverse, trapper
+        self._listed: OrderedDict[int, list[dict]] = OrderedDict()
+
+    def _remember(self, subject_set_id: int, listed: list[dict]) -> None:
+        self._listed[subject_set_id] = listed
+        self._listed.move_to_end(subject_set_id)
+        while len(self._listed) > KEPT_SUBJECT_SETS:
+            self._listed.popitem(last=False)
+
+    def validate_stream(
+        self, zooniverse: tuple[str, str], subject_set_id: int, trapper: TrapperComparison | None = None,
+    ) -> Iterator[dict]:
+        subject_set = self._zooniverse.subject_set_info(*zooniverse, subject_set_id)
+        selections = (
+            self._trapper.selections_stream(trapper.url, trapper.username, trapper.password, trapper.selection, trapper.criteria)
+            if trapper else None
+        )
+
+        def events() -> Iterator[dict]:
+            # Compared with Trapper, the subjects the subject set's own validation
+            # listed are reused (when this server still has them).
+            listed = self._listed.get(subject_set_id) if trapper else None
+            if listed is None:
+                listed = []
+                yield {"type": "subjects", "id": subject_set["id"], "name": subject_set["display_name"],
+                       "total": subject_set["subjects_count"]}
+                for subject in self._zooniverse.iter_subjects(*zooniverse, subject_set_id):
+                    listed.append({"id": subject["id"], "media_id": media_id_of(subject["metadata"]), "metadata": subject["metadata"]})
+                    if len(listed) % PROGRESS_EVERY == 0:
+                        yield {"type": "progress", "phase": "subjects", "done": len(listed)}
+                yield {"type": "progress", "phase": "subjects", "done": len(listed)}
+                self._remember(subject_set_id, listed)
+
+            by_media: dict[int, list[int]] = defaultdict(list)
+            unmatched: list[int] = []
+            issues: list[dict] = []
+            for subject in listed:
+                if subject["media_id"] is None:
+                    unmatched.append(subject["id"])
+                else:
+                    by_media[subject["media_id"]].append(subject["id"])
+                found = metadata_issues(subject["metadata"], subject["media_id"], trapper.url if trapper else None)
+                if found:
+                    issues.append({"subject_id": subject["id"], "media_id": subject["media_id"], "issues": found})
+
+            expected: dict[int, dict] = {}
+            deployment_ids: list[str] = []
+            if selections is not None:
+                yield {"type": "trapper", "total": len(trapper.selection.deployments)}
+                for deployment in selections:
+                    yield {"type": "deployment", **deployment.summary()}
+                    deployment_ids.append(deployment.deployment_id)
+                    for image in deployment.selected:
+                        # The selection's own deployment id — Trapper's media may
+                        # spell it in another case.
+                        expected[image.media_id] = {
+                            "media_id": image.media_id, "deployment_id": deployment.deployment_id, "file_name": image.file_name,
+                        }
+
+            report = report_of(subject_set, len(listed), by_media, unmatched, issues, expected if trapper else None, deployment_ids)
+            logger.info(
+                "Subject set %s validated: %d subjects, %d duplicated, %d unmatched, %d metadata issues%s",
+                subject_set_id, len(listed), len(report["duplicated"]), len(report["unmatched"]), len(report["metadata_issues"]),
+                f", {len(report['missing'])} missing, {len(report['extra'])} extra" if trapper else "",
+            )
+            yield report
+            yield {"type": "done"}
+
+        return events()
