@@ -7,7 +7,7 @@ The account, its projects, subject sets, subjects and workflows; downloading sub
 
 `ZooniverseService` (`domain/ports.py`): the account's operations — `test_connection`, `list_projects`,
 `list_subject_sets`, `list_workflows`, `workflow_name`, `subject_set_info`, `iter_subjects`, `classifications_export`,
-`generate_classifications_export`, `new_client`, `create_subject`, `update_subject_metadata` — and
+`generate_classifications_export`, `new_client`, `create_subject`, `update_subject_metadata`, `write_retryable` — and
 `connection_defaults`, `resolve_credentials`, `save_credentials`, `find_subject_set`, `get_or_create_subject_set`,
 `lookup`, `page`.
 

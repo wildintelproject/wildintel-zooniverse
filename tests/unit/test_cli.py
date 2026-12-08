@@ -7,11 +7,12 @@ from unittest.mock import patch
 import pytest
 from typer.testing import CliRunner
 
+from wildintel_zooniverse.entrypoints.wiring.upload import upload_api
 from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
 from wildintel_zooniverse.cli.app import app
 from wildintel_zooniverse.entrypoints.wiring import config
 from wildintel_zooniverse.core.schemas.requests import TrapperSelection
-from wildintel_zooniverse.core.services import upload_service, validation_service
+from wildintel_zooniverse.core.services import validation_service
 from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
 from wildintel_zooniverse.modules.sessions.domain.session import new_task_id
 from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
@@ -150,7 +151,7 @@ def test_import_creates_a_session_with_the_media_lists(fake_trapper, tmp_path):
 
     projects = [{"id": 30567, "display_name": "European", "slug": "wildintel/european"}]
     with patch.object(zooniverse_api(), "list_projects", return_value=projects), \
-         patch.object(upload_service, "run_stream", side_effect=run_stream):
+         patch.object(upload_api(), "run_stream", side_effect=run_stream):
         result = runner.invoke(app, ["import", *SELECTION, "--d", "4", "--project", "30567", "--m", f"@{whitelist}",
                                      "--em", "2", "--dry-run"])
     assert result.exit_code == 0, result.output
@@ -167,7 +168,7 @@ def test_import_creates_a_session_with_the_media_lists(fake_trapper, tmp_path):
 def test_import_needs_confirmation_and_offers_to_resume(fake_trapper):
     projects = [{"id": 30567, "display_name": "European", "slug": "wildintel/european"}]
     with patch.object(zooniverse_api(), "list_projects", return_value=projects), \
-         patch.object(upload_service, "run_stream", side_effect=lambda *a, **k: _upload_events(False, failed=1)) as stream:
+         patch.object(upload_api(), "run_stream", side_effect=lambda *a, **k: _upload_events(False, failed=1)) as stream:
         declined = runner.invoke(app, ["import", *SELECTION, "--project", "30567", "--subject-set", "Mine"], input="n\n")
         assert declined.exit_code == 0 and not stream.called
 
@@ -186,7 +187,7 @@ def test_import_resumes_a_session():
     sessions_service().save_selection(task_id, task="upload", source_type="trapper", selection=selection)
     sessions_service().save_destination(task_id, {
         "project": {"id": 1, "name": "P", "slug": "p"}, "subject_set_name": "SS"})
-    with patch.object(upload_service, "run_stream", side_effect=lambda *a, **k: _upload_events(False)) as stream:
+    with patch.object(upload_api(), "run_stream", side_effect=lambda *a, **k: _upload_events(False)) as stream:
         result = runner.invoke(app, ["import", "--resume", task_id, "--yes"])
     assert result.exit_code == 0, result.output
     run, trapper = stream.call_args.args[:2]

@@ -16,7 +16,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from wildintel_zooniverse.entrypoints.api import problems
-from wildintel_zooniverse.web.api.routers import upload
+from wildintel_zooniverse.entrypoints.api import upload
 from wildintel_zooniverse.entrypoints.api import zooniverse
 from wildintel_zooniverse.entrypoints.api import trapper
 from wildintel_zooniverse.shared.desktop import open_folder

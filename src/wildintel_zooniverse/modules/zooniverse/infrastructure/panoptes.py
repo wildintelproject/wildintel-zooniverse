@@ -31,6 +31,9 @@ _lock = threading.Lock()
 _clients: dict[tuple[str, str], Panoptes] = {}
 
 
+# wildintel-tools' own: Zooniverse errors retrying can't fix.
+_PERMANENT_KEYWORDS = ("maximum", "quota", "limit", "not authorized", "forbidden")
+
 # Subjects per page when listing a subject set — the API's default is 20.
 SUBJECTS_PAGE_SIZE = 100
 
@@ -275,3 +278,8 @@ class PanoptesServer(ZooniverseServer):
             "subjects": subjects, "page": int(meta.get("page") or page),
             "page_count": int(meta.get("page_count") or 1), "count": int(meta.get("count") or len(subjects)),
         }
+
+    def write_retryable(self, exc: BaseException) -> bool:
+        if isinstance(exc, PanoptesAPIException):
+            return not any(kw in str(exc).lower() for kw in _PERMANENT_KEYWORDS)
+        return isinstance(exc, requests.RequestException)

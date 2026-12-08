@@ -1,0 +1,126 @@
+"""Each image's download → upload → delete, and the transfer that only simulates it."""
+from __future__ import annotations
+
+import logging
+import queue
+import threading
+import time
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from wildintel_zooniverse.modules.trapper.domain.sampling import Candidate
+from wildintel_zooniverse.modules.upload.domain.ports import Transfer
+from wildintel_zooniverse.modules.upload.domain.run import TransferSettings
+from wildintel_zooniverse.modules.upload.domain.subject import subject_metadata, zoo_filename
+from wildintel_zooniverse.shared.logging_setup import debugging
+from wildintel_zooniverse.shared.retry import download_retryable
+
+logger = logging.getLogger(__name__)
+
+# How long each simulated step of a dry run takes — so the files in flight can actually be seen go by.
+DRY_RUN_STEP_DELAY = 1.0
+
+
+class DryRunTransfer(Transfer):
+    """Simulates both steps, each taking DRY_RUN_STEP_DELAY — only checks
+    there's something to transfer."""
+
+    def download(self, image: Candidate, path: Path) -> None:
+        if not image.file_url:
+            raise ValueError(f"Media {image.media_id} has no file URL in Trapper.")
+        time.sleep(DRY_RUN_STEP_DELAY)
+
+    def upload(self, path: Path, metadata: dict) -> str | None:
+        time.sleep(DRY_RUN_STEP_DELAY)
+        return None
+
+    def close(self) -> None:
+        pass
+
+
+def image_event(image: Candidate) -> dict:
+    return {"type": "image", "media_id": image.media_id, "deployment_id": image.deployment_id,
+            "file_name": zoo_filename(image)}
+
+
+class Pipeline:
+    """Each image's download -> upload -> delete, on two thread pools: a
+    download thread hands the file to the upload pool as soon as it's on
+    disk, and goes on with the next download. Each submitted image ends up
+    as exactly one "image" event in `events` — unless the run is stopped
+    first — after a "step" event as each of its steps starts.
+
+    At most download_workers + upload_workers files are on disk at once: a
+    download waits for a free slot, so downloads outpacing uploads never
+    pile files up.
+
+    close() stops it: images not started are dropped, retries still waiting
+    give up, and the images in flight finish — recorded if uploaded."""
+
+    def __init__(
+        self, transfer: Transfer, settings: TransferSettings, workdir: Path, trapper_url: str,
+        upload_retryable: Callable[[BaseException], bool], on_uploaded: Callable[[int, str], None] | None = None,
+    ):
+        self._transfer = transfer
+        self._settings = settings
+        self._workdir = workdir
+        self._trapper_url = trapper_url
+        self._upload_retryable = upload_retryable
+        self._on_uploaded = on_uploaded
+        self._cancel = threading.Event()
+        self._slots = threading.Semaphore(settings.download_workers + settings.upload_workers)
+        self._downloads = ThreadPoolExecutor(settings.download_workers, thread_name_prefix="download")
+        self._uploads = ThreadPoolExecutor(settings.upload_workers, thread_name_prefix="upload")
+        self.events: queue.Queue[dict] = queue.Queue()
+
+    def submit(self, image: Candidate) -> None:
+        self._downloads.submit(self._download, image)
+
+    def close(self) -> None:
+        self._cancel.set()
+        # Downloads first: one finishing now still hands its file over.
+        self._downloads.shutdown(wait=True, cancel_futures=True)
+        self._uploads.shutdown(wait=True, cancel_futures=True)
+
+    def _download(self, image: Candidate) -> None:
+        while not self._slots.acquire(timeout=0.5):
+            if self._cancel.is_set():
+                return
+        path = self._workdir / zoo_filename(image)
+        self.events.put({**image_event(image), "type": "step", "step": "download"})
+        logger.debug("↓ media %s (%s) from %s", image.media_id, image.deployment_id, image.file_url)
+        try:
+            self._settings.download_retry.call(
+                self._transfer.download, image, path, retry_if=download_retryable, cancel=self._cancel,
+            )
+            logger.debug("↓ media %s done%s", image.media_id,
+                         f" ({path.stat().st_size} bytes)" if path.exists() else "")
+            self._uploads.submit(self._upload, image, path)
+        except Exception as exc:
+            path.unlink(missing_ok=True)
+            self._slots.release()
+            if isinstance(exc, RuntimeError) and self._cancel.is_set():
+                return  # the upload pool is shut down — the run was stopped
+            logger.warning("Download of media %s failed: %s", image.media_id, exc, exc_info=debugging())
+            self.events.put({**image_event(image), "status": "failed", "step": "download", "detail": str(exc)})
+
+    def _upload(self, image: Candidate, path: Path) -> None:
+        self.events.put({**image_event(image), "type": "step", "step": "upload"})
+        logger.debug("↑ media %s as %s", image.media_id, path.name)
+        try:
+            subject_id = self._settings.upload_retry.call(
+                self._transfer.upload, path, subject_metadata(self._trapper_url, image),
+                retry_if=self._upload_retryable, cancel=self._cancel,
+            )
+            if subject_id is not None and self._on_uploaded is not None:
+                self._on_uploaded(image.media_id, subject_id)
+        except Exception as exc:
+            logger.warning("Upload of media %s failed: %s", image.media_id, exc, exc_info=debugging())
+            self.events.put({**image_event(image), "status": "failed", "step": "upload", "detail": str(exc)})
+        else:
+            logger.debug("↑ media %s done — subject %s", image.media_id, subject_id)
+            self.events.put({**image_event(image), "status": "uploaded", "subject_id": subject_id})
+        finally:
+            path.unlink(missing_ok=True)
+            self._slots.release()

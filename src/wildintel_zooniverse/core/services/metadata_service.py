@@ -5,7 +5,7 @@ update_subject_metadata), e.g. for subjects uploaded by older tools.
 Each subject's Trapper media id is read from its metadata as wildintel-tools
 does (Filename, then image_name, "<media id>_x_…"; then external_id,
 "…:<media id>"), and its metadata is set to what an upload would set today
-(upload_service.trapper_metadata, plus Filename) — only the fields that
+(modules.upload.domain.subject, plus Filename) — only the fields that
 differ, the rest of its metadata kept.
 
 Unlike wildintel-tools, the file name comes from the Trapper selection's
@@ -32,7 +32,7 @@ from wildintel_zooniverse.core.schemas.requests import TrapperSelection
 
 from wildintel_zooniverse.shared.id_lists import IdLists
 from wildintel_zooniverse.shared.retry import RetryPolicy
-from wildintel_zooniverse.core.services.upload_service import trapper_metadata, upload_retryable
+from wildintel_zooniverse.modules.upload.domain.subject import trapper_metadata
 from wildintel_zooniverse.shared.logging_setup import debugging
 
 logger = logging.getLogger(__name__)
@@ -96,7 +96,7 @@ class _Updater:
 
     def _update(self, event: dict, changes: dict) -> None:
         try:
-            self._settings.retry.call(self._save, event["subject_id"], changes, retry_if=upload_retryable, cancel=self._cancel)
+            self._settings.retry.call(self._save, event["subject_id"], changes, retry_if=zooniverse_api().write_retryable, cancel=self._cancel)
         except Exception as exc:
             logger.warning("Updating subject %s failed: %s", event["subject_id"], exc, exc_info=debugging())
             self.events.put({**event, "status": "failed", "detail": str(exc)})

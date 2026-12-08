@@ -54,7 +54,7 @@ def run(events: Iterator[dict], handle: Callable[[dict], None]) -> bool:
 
 
 class UploadView:
-    """upload_service.run_stream's events: one bar per deployment (its images,
+    """UploadService.run_stream's events: one bar per deployment (its images,
     once it's fetched), with the files being downloaded (↓) and uploaded (↑),
     and a total by deployment."""
 

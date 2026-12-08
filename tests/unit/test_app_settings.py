@@ -79,13 +79,14 @@ def test_out_of_range_numbers_are_a_422_and_not_saved():
 
 
 def test_uploads_use_the_saved_settings():
-    from wildintel_zooniverse.core.services import upload_service
+    from wildintel_zooniverse.entrypoints.wiring.upload import upload_api
+    from wildintel_zooniverse.shared.retry import RetryPolicy
 
     _client().put("/api/settings", json=_body())
-    settings = upload_service.TransferSettings.from_config()
+    settings = upload_api().transfer_settings()
     assert (settings.download_workers, settings.upload_workers) == (6, 2)
-    assert settings.download_retry == upload_service.RetryPolicy(attempts=3, min_wait=10, max_wait=160)
-    assert settings.upload_retry == upload_service.RetryPolicy(attempts=7, min_wait=45, max_wait=720)
+    assert settings.download_retry == RetryPolicy(attempts=3, min_wait=10, max_wait=160)
+    assert settings.upload_retry == RetryPolicy(attempts=7, min_wait=45, max_wait=720)
 
 
 @pytest.fixture

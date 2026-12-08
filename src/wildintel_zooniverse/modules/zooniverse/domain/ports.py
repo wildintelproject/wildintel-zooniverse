@@ -62,6 +62,10 @@ class ZooniverseAccount(ABC):
     def update_subject_metadata(self, client: Any, subject_id: int, changes: dict) -> None:
         """Merges the changes into the subject's metadata."""
 
+    @abstractmethod
+    def write_retryable(self, exc: BaseException) -> bool:
+        """Whether creating or updating a subject that failed so is worth trying again."""
+
 
 class ZooniverseService(ZooniverseAccount):
     """All that the module offers about the account, its projects and subjects: the account's operations and these."""

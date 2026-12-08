@@ -1,0 +1,70 @@
+"""The contract of the upload (UploadService) and its ports."""
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+from wildintel_zooniverse.modules.trapper.domain.sampling import Candidate
+from wildintel_zooniverse.modules.upload.domain.run import TransferSettings, UploadRun
+
+
+class UploadService(ABC):
+    """All that the module of the upload offers."""
+
+    @abstractmethod
+    def load_run(self, task_id: str) -> UploadRun:
+        """Raises LookupError if there is no such session, ValueError if it hasn't a destination yet."""
+
+    @abstractmethod
+    def transfer_settings(self) -> TransferSettings:
+        """The saved ones."""
+
+    @abstractmethod
+    def run_stream(
+        self, run: UploadRun, trapper: tuple[str, str, str], zooniverse: tuple[str, str], *, dry_run: bool,
+        skip_in_subject_set: bool = False, settings: TransferSettings | None = None,
+    ) -> Iterator[dict]:
+        """Uploads, or simulates it, giving the events of the run:
+
+        - {"type": "start", ...}: the subject set the images go to — "exists" says whether it did before. A real run
+          creates it if not; a dry run leaves its id null then.
+        - With skip_in_subject_set and the set already there: {"type": "checking", "done", "total"} as its subjects are
+          listed, then {"type": "checked", "media"}.
+        - {"type": "fetching", "deployment_id"}, then {"type": "deployment", ...} with its counts.
+        - {"type": "step", "step": "download" | "upload", ...} as each step of an image starts.
+        - {"type": "image", ...}, one per image kept: "uploaded", "skipped" (with its "reason": "session" or
+          "subject_set") or "failed" (with the step and why).
+        - {"type": "done", ...}: the totals, also saved into the session.
+
+        Trapper and Zooniverse are checked right away (errors raise here). Closing the iterator stops the run.
+        `settings` defaults to the saved ones."""
+
+
+class Transfer(ABC):
+    """An image's two steps. Called from several threads at once."""
+
+    @abstractmethod
+    def download(self, image: Candidate, path: Path) -> None: ...
+
+    @abstractmethod
+    def upload(self, path: Path, metadata: dict) -> str | None:
+        """The new subject's id — None when nothing was uploaded."""
+
+    @abstractmethod
+    def close(self) -> None: ...
+
+
+class Transfers(ABC):
+    @abstractmethod
+    def to_subject_set(self, credentials: tuple[str, str], project_id: int, subject_set_id: int) -> Transfer:
+        """The real one."""
+
+
+class SessionRuns(ABC):
+    """Reading what a session keeps as the run's records."""
+
+    @abstractmethod
+    def read(self, manifest: dict) -> tuple[Any, Any, Any]:
+        """Its selection, criteria and destination."""
