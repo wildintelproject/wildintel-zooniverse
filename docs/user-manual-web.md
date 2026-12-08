@@ -121,6 +121,15 @@ It opens with the app's name and version, **Check for updates**, and four links:
 The criteria a new upload starts from — see [Filters](#step-3-filters). Each upload can still
 change its own.
 
+### Backup
+
+**Settings → Backup** makes a `.zip` with your configs — and, if you ask for them, the reports —, to keep what the
+app knows or to move it to another computer. Passwords, images and unfinished runs are never in it.
+
+To restore one, choose the file: the app shows what it holds and what is already here, and nothing is written until
+you press **Restore**. It adds what is missing; it replaces only if you tick **Replace what is already here too**.
+Your passwords and folders are kept either way.
+
 ## 4. Uploading images to Zooniverse
 
 After choosing the task, the upload is a wizard of five steps, shown at the top: **Source → Images →

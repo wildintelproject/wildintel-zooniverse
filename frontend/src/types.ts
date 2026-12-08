@@ -262,6 +262,17 @@ export interface AppSettings {
   SEQUENCES: UploadCriteria
 }
 
+export type BackupKind = 'configs' | 'reports'
+
+export interface BackupContents {
+  manifest: { format: string; version: number; app_version?: string; created_at?: string }
+  items: { kind: BackupKind; id: string; name: string; here: boolean }[]
+}
+
+export interface Restoration {
+  summary: Record<BackupKind, { added: number; replaced: number; kept: number }>
+}
+
 /** What saving sends: a blank password keeps the saved one. */
 export type AppSettingsUpdate = {
   GENERAL: { log_level: LogLevel; show_welcome: boolean }

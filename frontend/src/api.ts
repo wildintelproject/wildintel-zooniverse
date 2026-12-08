@@ -1,5 +1,5 @@
 import type {
-  AppSettings, AppSettingsUpdate, ConfigInfo, UpdateCheck, ClassificationProject, DownloadEvent, ExportEvent, MetadataEvent, Collection, Deployment, DeploymentCounts, PreviewEvent, ResearchProject, Report, ReportSummary, SessionSummary,
+  AppSettings, AppSettingsUpdate, BackupContents, Restoration, ConfigInfo, UpdateCheck, ClassificationProject, DownloadEvent, ExportEvent, MetadataEvent, Collection, Deployment, DeploymentCounts, PreviewEvent, ResearchProject, Report, ReportSummary, SessionSummary,
   TrapperImportEvent, TrapperSelection, UploadCriteria, UploadEvent, ValidationEvent, ZooniverseDestination, ZooniverseProject, ZooniverseSubjectSet,
   ZooniverseSubjectInfo, ZooniverseWorkflow,
 } from './types'
@@ -304,6 +304,13 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ show }),
     }),
+
+  backupUrl: (reports: boolean) => `/api/backup/download?reports=${reports}`,
+  /** What a backup holds; nothing is written. */
+  readBackup: (file: Blob) =>
+    req<BackupContents>('/api/backup/read', { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: file }),
+  restoreBackup: (file: Blob, replace: boolean) =>
+    req<Restoration>(`/api/backup/restore?replace=${replace}`, { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: file }),
 
   // Deletes the log file and its rotated copies — logging goes on, into a new one.
   clearLog: () => req<{ deleted: number }>('/api/settings/log', { method: 'DELETE' }),
