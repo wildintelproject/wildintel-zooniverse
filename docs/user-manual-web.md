@@ -64,11 +64,13 @@ got. **Resume** it, **Discard** it, or **Start a new run instead**. (See
 
 ![The Unfinished runs page, with two runs to resume or discard](img/screenshots/unfinished-runs.png){ loading=lazy }
 
-The first step asks **What do you want to do?**:
+The first step asks **What do you want to do?**. The two tasks are numbered in the order of the work:
 
-- **Upload images to Zooniverse** — see [section 4](#4-uploading-images-to-zooniverse);
-- **Retrieve classifications** — see [section 5](#5-retrieving-classifications);
-- **🧰 Utils**, below both — see [section 6](#6-utilities).
+1. **Upload images to Zooniverse** — see [section 4](#4-uploading-images-to-zooniverse);
+2. **Retrieve classifications**, once volunteers have classified them — see
+   [section 5](#5-retrieving-classifications).
+
+**Utils**, in a bar below both, has the maintenance tools — see [section 6](#6-utilities).
 
 ![The first step: upload images, retrieve classifications, or the utilities](img/screenshots/task.png){ loading=lazy }
 
@@ -391,7 +393,7 @@ several species were seen, "no animal" answers don't count.
 
 ## 6. Utilities
 
-**🧰 Utils**, on the first step, opens four tools. Each uses the Zooniverse and Trapper
+**Utils**, on the first step, opens four tools. Each uses the Zooniverse and Trapper
 accounts saved in the [settings](#3-settings) — there is nothing to fill in or test — and starts
 by choosing a project.
 
