@@ -16,6 +16,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Upcoming release
 
+#### Added
+- **Backup** (Settings › Backup): a `.zip` with the configs and, if asked, the reports, to keep them
+  or move them to another computer, and restoring one. Passwords are never in it.
+
 #### Fixed
 - **Sampling**: images with no detections (*unclassified*: below the approval threshold in Trapper,
   or not processed yet) are no longer left out of the sequences by default. *Only classified

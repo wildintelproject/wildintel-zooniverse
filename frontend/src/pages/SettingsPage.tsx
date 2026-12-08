@@ -1,3 +1,4 @@
+import BackupPanel from '../components/BackupPanel'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { api } from '../api'
@@ -159,6 +160,7 @@ const NUMBER_FIELDS: Record<SectionId, [NumberKey, Limits][]> = {
   general: [],
   config: [],
   reports: [],
+  backup: [],
   trapper: [['downloadWorkers', LIMITS.workers], ['downloadAttempts', LIMITS.attempts], ['downloadDelay', LIMITS.delay]],
   zooniverse: [
     ['uploadWorkers', LIMITS.workers], ['uploadAttempts', LIMITS.attempts], ['uploadDelay', LIMITS.delay],
@@ -198,7 +200,7 @@ function toUpdate(d: Draft): AppSettingsUpdate | null {
 
 // ── Layout pieces ───────────────────────────────────────────────────────
 
-type SectionId = 'general' | 'trapper' | 'zooniverse' | 'sequences' | 'reports' | 'config'
+type SectionId = 'general' | 'trapper' | 'zooniverse' | 'sequences' | 'reports' | 'backup' | 'config'
 
 const SECTIONS: { id: SectionId; label: string; icon: () => ReactNode }[] = [
   { id: 'general', label: 'General', icon: SlidersIcon },
@@ -206,6 +208,7 @@ const SECTIONS: { id: SectionId; label: string; icon: () => ReactNode }[] = [
   { id: 'zooniverse', label: 'Zooniverse', icon: GlobeIcon },
   { id: 'sequences', label: 'Sequences', icon: LayersIcon },
   { id: 'reports', label: 'Reports', icon: ReportIcon },
+  { id: 'backup', label: 'Backup', icon: DownloadIcon },
   { id: 'config', label: 'Config', icon: FileIcon },
 ]
 
@@ -792,11 +795,13 @@ export default function SettingsPage({ onClose }: Props) {
 
         {section === 'reports' && <ReportsList />}
 
+        {section === 'backup' && <div className="pt-5"><BackupPanel onRestored={reloadSettings} /></div>}
+
         {section === 'config' && (
           <ConfigsEditor onSwitched={reloadSettings} onError={(message) => setStatus({ kind: 'error', message })} />
         )}
 
-        {section !== 'reports' && (
+        {section !== 'reports' && section !== 'backup' && (
           <div className="flex items-center justify-end gap-4 pt-5 mt-2 border-t border-zinc-200 dark:border-zinc-800">
             {status.kind === 'error' && <p className="text-sm text-red-600 dark:text-red-400 mr-auto">{status.message}</p>}
             {status.kind === 'saved' && <p className="text-sm text-emerald-700 dark:text-emerald-400 mr-auto">Settings saved.</p>}

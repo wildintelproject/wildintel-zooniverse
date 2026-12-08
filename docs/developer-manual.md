@@ -72,7 +72,8 @@ wildintel-uploader:
 - `entrypoints/api/` — the routers of the modules, which ask for a contract as `FromDishka[…]`.
 - `entrypoints/wiring/` — the one place that chooses each adapter (Dishka).
 
-Moved so far: [`reports`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/reports/README.md).
+Moved so far: [`reports`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/reports/README.md) and
+[`backup`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/backup/README.md).
 `core/`, `cli/` and `web/` hold what is still to move. `tests/unit/test_architecture.py` holds the rules between
 layers; new code goes into a module.
 
@@ -301,6 +302,8 @@ The full, live reference is FastAPI's own, at `/docs` while the backend runs. In
 | GET, DELETE | `/api/settings/log` | The current log file; deleting it (and its rotated copies) starts a new one. |
 | PUT | `/api/settings/show-welcome` | Shows or hides the welcome page. |
 | GET, DELETE | `/api/reports`, `/api/reports/{id}` | The reports of the runs (`…/download` as JSON or CSV). |
+| GET | `/api/backup/download` | A backup of the configs (`?reports=true` for the reports too). |
+| POST | `/api/backup/read`, `/api/backup/restore` | What a backup holds; restores it (`?replace=true`). |
 | GET | `/api/trapper/config` | Saved Trapper server and user. |
 | POST | `/api/trapper/test-connection` | Checks — and saves — Trapper credentials. |
 | POST | `/api/trapper/research-projects`, `…/classification-projects`, `…/collections`, `…/deployments` | Trapper navigation. |

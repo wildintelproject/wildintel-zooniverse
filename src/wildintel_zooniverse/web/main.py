@@ -11,7 +11,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from wildintel_zooniverse.entrypoints.api import reports
+from wildintel_zooniverse.entrypoints.api import backup, reports
 from wildintel_zooniverse.entrypoints.wiring.container import make_app_container
 from wildintel_zooniverse.web.api.routers import app_settings, export, health, metadata, sessions, trapper, upload, validation, zooniverse
 from wildintel_zooniverse.web.settings import configure_logging, settings
@@ -29,7 +29,7 @@ app.add_middleware(
 
 for _router in [
     health.router, trapper.router, zooniverse.router, sessions.router, upload.router, app_settings.router,
-    validation.router, metadata.router, export.router, reports.router,
+    validation.router, metadata.router, export.router, reports.router, backup.router,
 ]:
     app.include_router(_router)
 
