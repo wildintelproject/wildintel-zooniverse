@@ -1,6 +1,7 @@
 """The subject an uploaded Trapper image becomes: its name and metadata."""
 from __future__ import annotations
 
+from wildintel_zooniverse.modules.zooniverse.domain.records import TrapperMetadata
 from wildintel_zooniverse.modules.trapper.domain.sampling import Candidate
 from wildintel_zooniverse.modules.zooniverse.domain.subjects import trapper_metadata
 
@@ -12,7 +13,7 @@ def zoo_filename(image: Candidate) -> str:
     return f"{image.media_id}_x_{image.file_name}"
 
 
-def subject_metadata(trapper_url: str, image: Candidate) -> dict:
+def subject_metadata(trapper_url: str, image: Candidate) -> TrapperMetadata:
     """wildintel-tools' own subject metadata (_build_metadata_from_trapper),
     as its update_subject_metadata leaves it: image_name — and "Filename",
     which create_subject copies from it — is the zoo_filename, not the

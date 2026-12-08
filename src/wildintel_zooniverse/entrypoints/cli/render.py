@@ -3,7 +3,7 @@ events the web app shows as panels) rendered as rich progress bars — a
 total, one per deployment or subject set, and the files in flight."""
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 
 from rich.progress import BarColumn, Progress, ProgressColumn, SpinnerColumn, Task, TaskID, TextColumn, TimeElapsedColumn
@@ -36,14 +36,14 @@ def progress_bars() -> Iterator[Progress]:
         yield progress
 
 
-def run(events: Iterator[dict], handle: Callable[[dict], None]) -> bool:
+def run(events: Iterator[Mapping[str, object]], handle: Callable[[dict], None]) -> bool:
     """Feeds each event to handle. Ctrl+C closes the stream — the core then
     stops the work cleanly (what's done stays done). Returns whether it ran
     to the end. An {"type": "error"} can't come from the core itself (only
     the web routers make those), so errors raise as exceptions."""
     try:
         for event in events:
-            handle(event)
+            handle(dict(event))
     except KeyboardInterrupt:
         close = getattr(events, "close", None)
         if close:

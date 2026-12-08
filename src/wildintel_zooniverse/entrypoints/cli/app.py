@@ -7,7 +7,7 @@ settings.toml, sessions and log).
 from __future__ import annotations
 
 from dataclasses import asdict
-from typing import Annotated, Optional
+from typing import Annotated, Optional, cast
 
 import typer
 from rich.table import Column, Table
@@ -141,10 +141,10 @@ def sessions_list() -> None:
     # the rest wraps.
     table = Table(Column("Session", no_wrap=True, min_width=36), "Run")
     for s in sessions:
-        selection, destination = s["selection"], s.get("destination") or {}
+        selection, destination = cast(dict, s["selection"]), cast(dict, s.get("destination") or {})
         count = len(selection["deployments"])
         run = (
-            f"[bold]{_PHASES.get(s.get('phase'), s.get('phase', ''))}[/bold] — collection {selection['collection']['name']}, "
+            f"[bold]{_PHASES.get(s.get('phase', ''), s.get('phase', ''))}[/bold] — collection {selection['collection']['name']}, "
             f"{'all ' if selection.get('all_deployments') else ''}{count} deployment{'s' if count != 1 else ''}"
             + (f" → {destination['subject_set_name']}" if destination else "")
             + f" [dim]· {(s.get('updated_at') or s.get('created_at') or '')[:16].replace('T', ' ')}[/dim]"
@@ -246,8 +246,8 @@ def subjectsets(project: Annotated[Optional[int], typer.Option("--project", "-p"
         _table("Projects (owned or collaborated on)", ["id", "Name", Column("Slug", overflow="fold")],
                [[str(p["id"]), p["display_name"], p["slug"]] for p in rows])
         return
-    rows = call(lambda: zooniverse_api().list_subject_sets(*zoo, project))
-    _table("Subject sets", ["id", "Name", "Subjects"], [[str(s["id"]), s["display_name"], s["subjects_count"]] for s in rows])
+    subject_sets = call(lambda: zooniverse_api().list_subject_sets(*zoo, project))
+    _table("Subject sets", ["id", "Name", "Subjects"], [[str(s["id"]), s["display_name"], s["subjects_count"]] for s in subject_sets])
 
 
 app.command("ss", hidden=True, help="Alias for subjectsets.")(subjectsets)
@@ -270,8 +270,8 @@ def subjects(
         wanted = id_list(ids, "subject", "IDS")
         if not wanted:
             raise fail("Give subject ids, or --subject-set.")
-        result = call(lambda: zooniverse_api().lookup(zoo, wanted))
-        found, not_found = result["subjects"], result["not_found"]
+        looked_up = call(lambda: zooniverse_api().lookup(zoo, wanted))
+        found, not_found = looked_up["subjects"], looked_up["not_found"]
         title = f"{len(found)} subject(s) found"
     _table(title, ["Subject", "Trapper media", "Subject sets", "Image"],
            [[str(s["id"]), str(s["media_id"] or "—"), ", ".join(map(str, s["subject_sets"])), (s["images"] or [""])[0]] for s in found])

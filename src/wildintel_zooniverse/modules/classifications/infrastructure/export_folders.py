@@ -6,6 +6,7 @@ import csv
 from pathlib import Path
 from typing import TextIO
 
+from wildintel_zooniverse.modules.classifications.domain.records import Row, WrittenFile
 from wildintel_zooniverse.modules.classifications.domain.ports import ExportFiles
 
 
@@ -24,7 +25,7 @@ class ExportFolders(ExportFiles):
         with contextlib.suppress(OSError):
             path.parent.rmdir()
 
-    def write_csv(self, path: Path, rows: list[dict], fields: list[str]) -> dict:
+    def write_csv(self, path: Path, rows: list[Row], fields: list[str]) -> WrittenFile:
         with path.open("w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=fields)
             writer.writeheader()

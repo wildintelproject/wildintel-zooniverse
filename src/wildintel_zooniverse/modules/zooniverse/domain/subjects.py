@@ -8,6 +8,9 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from wildintel_zooniverse.modules.zooniverse.domain.records import SubjectSetInfo, TrapperMetadata
+from wildintel_zooniverse.shared.documents import Document
+
 # Zooniverse makes one classifications export per workflow every 24 hours.
 EXPORT_COOLDOWN_S = 24 * 60 * 60
 EXPORT_DONE_STATES = ("ready", "finished")
@@ -19,7 +22,7 @@ _EXTERNAL_ID_RE = re.compile(r":(\d+)$")
 _MEDIA_ID_RE = re.compile(r":media:(\d+)\s*$")
 
 
-def media_id_from_name(metadata: dict) -> int | None:
+def media_id_from_name(metadata: Document) -> int | None:
     """wildintel-tools' own (_get_trapper_resource_id_from_subjec)."""
     for key in ("Filename", "filename", "image_name"):
         value = metadata.get(key)
@@ -31,7 +34,7 @@ def media_id_from_name(metadata: dict) -> int | None:
     return None
 
 
-def media_id_from_origin(metadata: dict) -> int | None:
+def media_id_from_origin(metadata: Document) -> int | None:
     """wildintel-tools' own (_media_id_from_subject_row): from origin, then external_id."""
     for key in ("origin", "external_id"):
         match = _MEDIA_ID_RE.search(str(metadata.get(key) or "").strip())
@@ -40,7 +43,7 @@ def media_id_from_origin(metadata: dict) -> int | None:
     return None
 
 
-def media_id_of(metadata: dict) -> int | None:
+def media_id_of(metadata: Document) -> int | None:
     """The media by any of the ways it was recorded — older uploads only have the Filename's prefix."""
     return media_id_from_name(metadata) or media_id_from_origin(metadata)
 
@@ -58,7 +61,7 @@ def image_url(locations: list | None) -> str | None:
 _NAME_KEYS = ("Filename", "filename", "file_name", "name", "display_name")
 
 
-def subject_file_name(subject_id, metadata: dict, url: str | None) -> str:
+def subject_file_name(subject_id, metadata: Document, url: str | None) -> str:
     """wildintel-tools' own download name: "{subject id}_{original name}" —
     the original name from the metadata, or the URL's last part."""
     original = next((str(metadata[k]) for k in _NAME_KEYS if metadata.get(k)), None)
@@ -67,12 +70,12 @@ def subject_file_name(subject_id, metadata: dict, url: str | None) -> str:
     return f"{subject_id}_{Path(original).name}"
 
 
-def folder_name(subject_set: dict) -> str:
+def folder_name(subject_set: SubjectSetInfo) -> str:
     safe = re.sub(r"[^\w.-]+", "_", subject_set["display_name"] or "").strip("_")
     return f"{subject_set['id']}_{safe}" if safe else str(subject_set["id"])
 
 
-def trapper_metadata(trapper_url: str, media_id: int, image_name: str) -> dict:
+def trapper_metadata(trapper_url: str, media_id: int, image_name: str) -> TrapperMetadata:
     """A subject's metadata for a Trapper media — also what validation
     expects to find."""
     base = trapper_url.rstrip("/") + "/"

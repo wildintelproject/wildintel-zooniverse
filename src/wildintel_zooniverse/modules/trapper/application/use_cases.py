@@ -4,9 +4,11 @@ from __future__ import annotations
 import builtins
 import logging
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Generator, Iterator
 from pathlib import Path
+from typing import TypeVar, cast
 
+from wildintel_zooniverse.modules.trapper.domain.records import CachedImage, ClassificationProject, CollectionInfo, ConnectionDefaults, ConnectionTest, DeploymentInfo, DeploymentSummary, ImportEvent, ResearchProject
 from wildintel_zooniverse.modules.trapper.domain.errors import ImportTimedOut
 from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection, UploadCriteria
 from wildintel_zooniverse.modules.trapper.domain import imports, sampling
@@ -19,12 +21,14 @@ from wildintel_zooniverse.shared.logging_setup import debugging
 
 logger = logging.getLogger(__name__)
 
+Item = TypeVar("Item")
+
 
 class TrapperUseCases(TrapperService):
     def __init__(self, server: TrapperServer, files: ImportFiles, settings: SettingsService, sessions: SessionsService) -> None:
         self._server, self._files, self._settings, self._sessions = server, files, settings, sessions
 
-    def connection_defaults(self) -> dict:
+    def connection_defaults(self) -> ConnectionDefaults:
         trapper = self._settings.load().TRAPPER
         return {"base_url": trapper.base_url, "user_name": trapper.user_name, "has_password": bool(trapper.user_password)}
 
@@ -43,20 +47,20 @@ class TrapperUseCases(TrapperService):
         settings.TRAPPER.user_password = password
         self._settings.save(settings)
 
-    def test_connection(self, url: str, username: str, password: str) -> dict:
+    def test_connection(self, url: str, username: str, password: str) -> ConnectionTest:
         return {"ok": True, "research_projects_count": self._server.connect(url, username, password).count_research_projects()}
 
-    def list_research_projects(self, url: str, username: str, password: str) -> builtins.list[dict]:
-        return _by(self._server.connect(url, username, password).research_projects(), "name")
+    def list_research_projects(self, url: str, username: str, password: str) -> builtins.list[ResearchProject]:
+        return _by(self._server.connect(url, username, password).research_projects(), lambda p: p["name"])
 
-    def list_classification_projects(self, url: str, username: str, password: str, research_project_pk: int) -> builtins.list[dict]:
-        return _by(self._server.connect(url, username, password).classification_projects(research_project_pk), "name")
+    def list_classification_projects(self, url: str, username: str, password: str, research_project_pk: int) -> builtins.list[ClassificationProject]:
+        return _by(self._server.connect(url, username, password).classification_projects(research_project_pk), lambda p: p["name"])
 
-    def list_collections(self, url: str, username: str, password: str, classification_project_pk: int) -> builtins.list[dict]:
-        return _by(self._server.connect(url, username, password).collections(classification_project_pk), "name")
+    def list_collections(self, url: str, username: str, password: str, classification_project_pk: int) -> builtins.list[CollectionInfo]:
+        return _by(self._server.connect(url, username, password).collections(classification_project_pk), lambda c: c["name"])
 
-    def list_deployments(self, url: str, username: str, password: str, research_project_pk: int, collection_pk: int) -> builtins.list[dict]:
-        return _by(self._server.connect(url, username, password).deployments(research_project_pk, collection_pk), "deployment_id")
+    def list_deployments(self, url: str, username: str, password: str, research_project_pk: int, collection_pk: int) -> builtins.list[DeploymentInfo]:
+        return _by(self._server.connect(url, username, password).deployments(research_project_pk, collection_pk), lambda d: d["deployment_id"])
 
     def _open(self, url: str, username: str, password: str, selection: TrapperSelection) -> tuple[TrapperConnection, int, int]:
         """The connection, the classification project and its link with the collection."""
@@ -75,7 +79,7 @@ class TrapperUseCases(TrapperService):
             cached = self._sessions.cached_deployment(task_id, deployment_pk)
             if cached is not None:
                 logger.debug("Deployment %s: %d images from this session's cache", deployment_pk, len(cached))
-                return [sampling.from_data(c) for c in cached]
+                return [sampling.from_data(cast(CachedImage, c)) for c in cached]
         started = time.monotonic()
         images = connection.images(project_pk, link_pk, deployment_pk)
         logger.debug("Deployment %s: %d images fetched from Trapper in %.1f s",
@@ -102,10 +106,10 @@ class TrapperUseCases(TrapperService):
     def preview_stream(
         self, url: str, username: str, password: str, selection: TrapperSelection, criteria: UploadCriteria,
         *, detail: bool = False, task_id: str | None = None,
-    ) -> Iterator[dict]:
+    ) -> Iterator[DeploymentSummary]:
         selections = self.selections_stream(url, username, password, selection, criteria, detail=detail, task_id=task_id)
 
-        def summaries() -> Iterator[dict]:
+        def summaries() -> Iterator[DeploymentSummary]:
             for s in selections:
                 summary = s.summary()
                 if detail:
@@ -155,7 +159,7 @@ class TrapperUseCases(TrapperService):
 
     def import_stream(
         self, trapper: tuple[str, str, str], classification_project_id: int, files: builtins.list[Path], *, approve: bool = False,
-    ) -> Iterator[dict]:
+    ) -> Generator[ImportEvent, None, None]:
         timeout = self._settings.load().ZOONIVERSE.export_import_timeout
         connection = self._server.connect(*trapper, timeout=timeout)
         # Connection and access to the project, up front — one light query.
@@ -163,7 +167,7 @@ class TrapperUseCases(TrapperService):
         logger.info("Importing %d CSV file(s) into Trapper classification project %s (approve=%s)",
                     len(files), classification_project_id, approve)
 
-        def events() -> Iterator[dict]:
+        def events() -> Generator[ImportEvent, None, None]:
             imported = failed = 0
             catalog = self._catalog(connection)
             for index, path in enumerate(files, start=1):
@@ -194,5 +198,5 @@ class TrapperUseCases(TrapperService):
         return events()
 
 
-def _by(items: builtins.list[dict], key: str) -> builtins.list[dict]:
-    return sorted(items, key=lambda item: item[key].lower())
+def _by(items: builtins.list[Item], key: Callable[[Item], str]) -> builtins.list[Item]:
+    return sorted(items, key=lambda item: key(item).lower())

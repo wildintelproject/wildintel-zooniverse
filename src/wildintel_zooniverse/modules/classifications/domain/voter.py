@@ -5,9 +5,9 @@ from __future__ import annotations
 import math
 from collections import Counter, defaultdict
 from statistics import median
-from typing import Optional
+from typing import Optional, cast
 
-from wildintel_zooniverse.modules.classifications.domain.models import Opinions, Zoo2TrapperObservation
+from wildintel_zooniverse.modules.classifications.domain.models import ObservationType, Opinions, Zoo2TrapperObservation
 
 
 class AnnotationsVoter:
@@ -81,7 +81,7 @@ class SpeciesVoter(AnnotationsVoter):
             observation_type = species.lower()
             species = HOMO_SAPIENS if observation_type == "human" else ""
         return Zoo2TrapperObservation(
-            observationType=observation_type,
+            observationType=cast(ObservationType, observation_type),  # one of OBSERVATION_TYPES
             scientificName=species,
             classificationProbability=round(confidence, 4),
             count=count,

@@ -7,6 +7,7 @@ import logging
 from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 
+from wildintel_zooniverse.modules.reports.domain.records import Report, ReportSummary
 from wildintel_zooniverse.modules.reports.domain import report as rules
 from wildintel_zooniverse.modules.reports.domain.ports import BadFormat, KeptReports, ReportError, ReportsService
 
@@ -30,10 +31,10 @@ class ReportsUseCases(ReportsService):
             logger.warning("Could not save the report of a %s run", recorder.kind, exc_info=True)
             return None
 
-    def save(self, report: dict) -> str:
+    def save(self, report: Report) -> str:
         return self._kept.keep(report)
 
-    def check(self, report: dict) -> None:
+    def check(self, report: Report) -> None:
         report_id = report.get("id")
         if not isinstance(report_id, str):
             raise ReportError("A report needs an id.")
@@ -42,14 +43,14 @@ class ReportsUseCases(ReportsService):
                 or not isinstance(report.get("entries"), list):
             raise ReportError(f"The report '{report_id}' does not say what it is, when it was made or what it found.")
 
-    def put(self, report: dict) -> None:
+    def put(self, report: Report) -> None:
         self.check(report)
         self._kept.put(report)
 
-    def list(self) -> builtins.list[dict]:
+    def list(self) -> builtins.list[ReportSummary]:
         return [rules.summary(r) for r in self._kept.all()]
 
-    def read(self, report_id: str) -> dict:
+    def read(self, report_id: str) -> Report:
         self._check_id(report_id)
         return self._kept.read(report_id)
 

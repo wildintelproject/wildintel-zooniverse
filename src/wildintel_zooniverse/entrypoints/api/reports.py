@@ -10,7 +10,7 @@ Reports = FromDishka[ReportsService]
 
 def _read(reports: ReportsService, report_id: str) -> dict:
     try:
-        return reports.read(report_id)
+        return dict(reports.read(report_id))
     except ReportError as exc:
         raise HTTPException(404, str(exc)) from exc
 
@@ -18,7 +18,7 @@ def _read(reports: ReportsService, report_id: str) -> dict:
 @router.get("")
 def list_reports(reports: Reports) -> list[dict]:
     """What each report says of itself, newest first."""
-    return reports.list()
+    return [dict(summary) for summary in reports.list()]
 
 
 @router.delete("")

@@ -48,7 +48,7 @@ def read(data: ZipBody, backups: FromDishka[BackupService]) -> dict:
         HTTPException: 422 if it cannot be restored.
     """
     try:
-        return backups.read(data)
+        return dict(backups.read(data))
     except BackupError as exc:
         raise HTTPException(422, str(exc)) from exc
 
@@ -71,6 +71,6 @@ def restore(data: ZipBody, backups: FromDishka[BackupService], replace: bool = F
         HTTPException: 422 if it cannot be restored.
     """
     try:
-        return backups.restore(data, replace=replace)
+        return dict(backups.restore(data, replace=replace))
     except BackupError as exc:
         raise HTTPException(422, str(exc)) from exc

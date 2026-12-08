@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Iterator
+from collections.abc import Generator
 
+from wildintel_zooniverse.modules.validation.domain.records import ValidationEvent
 from wildintel_zooniverse.modules.validation.domain.report import TrapperComparison
 
 
@@ -13,7 +14,7 @@ class ValidationService(ABC):
     @abstractmethod
     def validate_stream(
         self, zooniverse: tuple[str, str], subject_set_id: int, trapper: TrapperComparison | None = None,
-    ) -> Iterator[dict]:
+    ) -> Generator[ValidationEvent, None, None]:
         """Validates a subject set, giving the events of the run:
 
         - {"type": "subjects", "total"}, then {"type": "progress", "phase": "subjects", "done"} as they are listed (not

@@ -31,6 +31,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from itertools import pairwise
 
+from wildintel_zooniverse.modules.trapper.domain.records import CachedImage, DeploymentSummary, SequenceData
 from wildintel_zooniverse.modules.trapper.domain.selection import UploadCriteria
 
 
@@ -63,7 +64,7 @@ class SequenceDetail:
     # Every candidate of the sequence, by time, with what became of it.
     images: list[tuple[Candidate, str]]
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> SequenceData:
         by_status: dict[str, list[int]] = {
             UPLOADED: [], NOT_SAMPLED: [], REMOVED_HUMAN: [], REMOVED_VEHICLE: [], COLLAPSED_EMPTY: [],
         }
@@ -78,7 +79,9 @@ class SequenceDetail:
             # but grouped, so they can't be used to show the sequence as it
             # actually happened.
             "order": [image.media_id for image, _ in self.images],
-            **by_status,
+            "uploaded": by_status[UPLOADED], "not_sampled": by_status[NOT_SAMPLED],
+            "removed_human": by_status[REMOVED_HUMAN], "removed_vehicle": by_status[REMOVED_VEHICLE],
+            "collapsed_empty": by_status[COLLAPSED_EMPTY],
         }
 
 
@@ -94,7 +97,7 @@ class DeploymentSelection:
     # With detail: every sequence, in time order.
     sequences_detail: list[SequenceDetail] | None = None
 
-    def summary(self) -> dict:
+    def summary(self) -> DeploymentSummary:
         return {
             "deployment_id": self.deployment_id, "images": self.images, "candidates": self.candidates,
             "sequences": self.sequences, "removed_middle": self.removed_middle, "selected": len(self.selected),
@@ -205,7 +208,7 @@ def select_deployment(
     return result
 
 
-def to_data(c: Candidate) -> dict:
+def to_data(c: Candidate) -> CachedImage:
     """A candidate as plain data, to keep it."""
     return {
         "media_id": c.media_id, "deployment_id": c.deployment_id, "timestamp": c.timestamp.isoformat(),
@@ -214,7 +217,7 @@ def to_data(c: Candidate) -> dict:
     }
 
 
-def from_data(d: dict) -> Candidate:
+def from_data(d: CachedImage) -> Candidate:
     return Candidate(
         media_id=d["media_id"], deployment_id=d["deployment_id"], timestamp=datetime.fromisoformat(d["timestamp"]),
         public=d["public"], observation_types=set(d["observation_types"]),

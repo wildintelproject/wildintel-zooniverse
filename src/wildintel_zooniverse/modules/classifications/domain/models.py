@@ -4,6 +4,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal, Optional
 
+ObservationType = Literal["animal", "human", "vehicle", "blank", "unclassified", "unknown"]
+
 # An extractor's output for a subject: (choices per classification, subject id, [(name, answers), ...])
 Opinions = tuple[int, Optional[int], list[tuple[str, dict]]]
 
@@ -27,7 +29,7 @@ class ClassificationInfo:
 class Zoo2TrapperObservation:
     """One observation voted from the volunteers' classifications."""
 
-    observationType: Literal["animal", "human", "vehicle", "blank", "unclassified", "unknown"]
+    observationType: ObservationType
     scientificName: Optional[str] = None
     classificationProbability: Optional[float] = None
     count: Optional[int] = None

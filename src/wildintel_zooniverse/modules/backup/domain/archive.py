@@ -4,8 +4,12 @@ A backup is a ``.zip`` of JSON files: ``manifest.json``, ``configs/<id>.json`` a
 ``reports/<id>.json``."""
 from __future__ import annotations
 
+from typing import cast
 import copy
 import re
+
+from wildintel_zooniverse.modules.settings.domain.models import SettingsData
+from wildintel_zooniverse.modules.backup.domain.records import BackupManifest
 
 FORMAT = "wildintel-zooniverse-backup"
 VERSION = 1
@@ -33,16 +37,16 @@ def entry_of(name: str) -> tuple[str, str]:
     return found.group(1), found.group(2)
 
 
-def checked_manifest(manifest: object) -> dict:
+def checked_manifest(manifest: object) -> BackupManifest:
     """The manifest of a backup this version can read. Raises BackupError otherwise."""
     if not isinstance(manifest, dict) or manifest.get("format") != FORMAT or not isinstance(manifest.get("version"), int):
         raise BackupError("That file is not a backup of WildINTEL Zooniverse.")
     if manifest["version"] > VERSION:
         raise BackupError("That backup was made by a newer version of the app: update it to restore it.")
-    return manifest
+    return cast(BackupManifest, manifest)
 
 
-def config_for_a_backup(settings: dict, secrets: dict[str, list[str]]) -> dict:
+def config_for_a_backup(settings: SettingsData, secrets: dict[str, list[str]]) -> SettingsData:
     """A copy of a config without its secrets (by section) and the folders of this computer."""
     out = copy.deepcopy(settings)
     for fields in (secrets, LOCAL_FIELDS):
@@ -52,7 +56,7 @@ def config_for_a_backup(settings: dict, secrets: dict[str, list[str]]) -> dict:
     return out
 
 
-def config_restored(current: dict, backed: dict, secrets: dict[str, list[str]]) -> dict:
+def config_restored(current: SettingsData, backed: SettingsData, secrets: dict[str, list[str]]) -> SettingsData:
     """The config of a backup, with the secrets and folders this computer has."""
     out = config_for_a_backup(backed, secrets)
     for fields in (secrets, LOCAL_FIELDS):

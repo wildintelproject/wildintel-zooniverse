@@ -4,8 +4,9 @@ Zooniverse subject ids for the utilities — as wildintel-tools' --media /
 ids; never the blacklist's, even when they're in the whitelist."""
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from typing import cast
 
 
 @dataclass(frozen=True)
@@ -22,9 +23,9 @@ class IdLists:
         )
 
     @classmethod
-    def from_manifest(cls, data: dict | None) -> IdLists:
+    def from_manifest(cls, data: Mapping[str, object] | None) -> IdLists:
         data = data or {}
-        return cls.of(data.get("include"), data.get("exclude"))
+        return cls.of(cast("list[int] | None", data.get("include")), cast("list[int]", data.get("exclude") or []))
 
     @property
     def active(self) -> bool:

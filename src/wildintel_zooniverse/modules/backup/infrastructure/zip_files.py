@@ -1,10 +1,12 @@
 """The backups as zip files of JSON, built and read in memory: nothing of them is ever extracted to a folder."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 import io
 import json
 import zipfile
 
+from wildintel_zooniverse.shared.documents import Document
 from wildintel_zooniverse.modules.backup.domain.archive import BackupError
 from wildintel_zooniverse.modules.backup.domain.ports import Archives
 
@@ -15,7 +17,7 @@ MAX_BYTES = 200 * 1024 * 1024
 class ZipArchives(Archives):
     """``Archives`` over ``zipfile``."""
 
-    def pack(self, files: dict[str, dict]) -> bytes:
+    def pack(self, files: Mapping[str, Mapping[str, object]]) -> bytes:
         """See ``Archives.pack``."""
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -23,7 +25,7 @@ class ZipArchives(Archives):
                 zf.writestr(name, json.dumps(content, indent=2, ensure_ascii=False))
         return buffer.getvalue()
 
-    def unpack(self, data: bytes) -> dict[str, dict]:
+    def unpack(self, data: bytes) -> dict[str, Document]:
         """See ``Archives.unpack``."""
         try:
             with zipfile.ZipFile(io.BytesIO(data)) as zf:

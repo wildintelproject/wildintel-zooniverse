@@ -91,6 +91,12 @@ What modules pass each other are dataclasses of their domain (a Trapper selectio
 not `Any`. Pydantic validates at the edges — the API's request models, a session's manifest, `settings.toml` — and the
 records check their own rules.
 
+What is shaped as JSON — listings, subjects, the events of a run, reports — is a `TypedDict` in its module's
+`domain/records.py`, so it is saved and sent as before; JSON with no fixed shape is a `Document` (`shared/documents.py`).
+**Types.** Every module keeps to its types, and CI checks it (`uv run mypy`, over the modules listed in `[tool.mypy]`,
+`pyproject.toml`): the shared kernel and each module. A new module joins the list when mypy finds nothing in it. The entry
+points are not in it yet.
+
 
 ## 2. Development setup
 
@@ -361,6 +367,7 @@ their lists.
 
 ```bash
 uv run pytest                           # backend (or: uv run wzcli backend test)
+uv run mypy                             # the type checker, over what [tool.mypy] lists — run by CI too
 cd frontend && npm test                 # frontend (Vitest)
 cd frontend && npx tsc -b && npm run lint
 ```

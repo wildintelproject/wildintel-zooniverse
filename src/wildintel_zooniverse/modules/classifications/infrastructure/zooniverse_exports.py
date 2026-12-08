@@ -1,6 +1,7 @@
 """Zooniverse's classifications exports, through the contract of Zooniverse."""
 from __future__ import annotations
 
+from wildintel_zooniverse.modules.zooniverse.domain.records import ClassificationsExport
 from wildintel_zooniverse.modules.classifications.domain.ports import ZooniverseExports
 from wildintel_zooniverse.modules.zooniverse.domain.ports import ZooniverseService
 from wildintel_zooniverse.modules.zooniverse.domain.subjects import EXPORT_COOLDOWN_S
@@ -15,7 +16,7 @@ class ZooniverseExportsOfZooniverse(ZooniverseExports):
     def workflow_name(self, credentials: tuple[str, str], workflow_id: int) -> str:
         return self._zooniverse.workflow_name(*credentials, workflow_id)
 
-    def latest(self, credentials: tuple[str, str], workflow_id: int, *, strict: bool = False) -> dict | None:
+    def latest(self, credentials: tuple[str, str], workflow_id: int, *, strict: bool = False) -> ClassificationsExport | None:
         return self._zooniverse.classifications_export(*credentials, workflow_id, strict=strict)
 
     def generate(self, credentials: tuple[str, str], workflow_id: int) -> None:

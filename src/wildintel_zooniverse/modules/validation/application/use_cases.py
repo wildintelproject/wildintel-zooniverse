@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import logging
 from collections import OrderedDict, defaultdict
-from collections.abc import Iterator
+from collections.abc import Generator
 
+from wildintel_zooniverse.modules.validation.domain.records import ExpectedImage, ListedMedia, MetadataIssue, ValidationEvent
 from wildintel_zooniverse.modules.trapper.domain.ports import TrapperService
 from wildintel_zooniverse.modules.validation.domain.ports import ValidationService
 from wildintel_zooniverse.modules.validation.domain.report import TrapperComparison, metadata_issues, report_of
@@ -22,9 +23,9 @@ KEPT_SUBJECT_SETS = 4
 class ValidationUseCases(ValidationService):
     def __init__(self, zooniverse: ZooniverseService, trapper: TrapperService) -> None:
         self._zooniverse, self._trapper = zooniverse, trapper
-        self._listed: OrderedDict[int, list[dict]] = OrderedDict()
+        self._listed: OrderedDict[int, list[ListedMedia]] = OrderedDict()
 
-    def _remember(self, subject_set_id: int, listed: list[dict]) -> None:
+    def _remember(self, subject_set_id: int, listed: list[ListedMedia]) -> None:
         self._listed[subject_set_id] = listed
         self._listed.move_to_end(subject_set_id)
         while len(self._listed) > KEPT_SUBJECT_SETS:
@@ -32,14 +33,14 @@ class ValidationUseCases(ValidationService):
 
     def validate_stream(
         self, zooniverse: tuple[str, str], subject_set_id: int, trapper: TrapperComparison | None = None,
-    ) -> Iterator[dict]:
+    ) -> Generator[ValidationEvent, None, None]:
         subject_set = self._zooniverse.subject_set_info(*zooniverse, subject_set_id)
         selections = (
             self._trapper.selections_stream(trapper.url, trapper.username, trapper.password, trapper.selection, trapper.criteria)
             if trapper else None
         )
 
-        def events() -> Iterator[dict]:
+        def events() -> Generator[ValidationEvent, None, None]:
             # Compared with Trapper, the subjects the subject set's own validation
             # listed are reused (when this server still has them).
             listed = self._listed.get(subject_set_id) if trapper else None
@@ -56,19 +57,19 @@ class ValidationUseCases(ValidationService):
 
             by_media: dict[int, list[int]] = defaultdict(list)
             unmatched: list[int] = []
-            issues: list[dict] = []
-            for subject in listed:
-                if subject["media_id"] is None:
-                    unmatched.append(subject["id"])
+            issues: list[MetadataIssue] = []
+            for entry in listed:
+                if entry["media_id"] is None:
+                    unmatched.append(entry["id"])
                 else:
-                    by_media[subject["media_id"]].append(subject["id"])
-                found = metadata_issues(subject["metadata"], subject["media_id"], trapper.url if trapper else None)
+                    by_media[entry["media_id"]].append(entry["id"])
+                found = metadata_issues(entry["metadata"], entry["media_id"], trapper.url if trapper else None)
                 if found:
-                    issues.append({"subject_id": subject["id"], "media_id": subject["media_id"], "issues": found})
+                    issues.append({"subject_id": entry["id"], "media_id": entry["media_id"], "issues": found})
 
-            expected: dict[int, dict] = {}
+            expected: dict[int, ExpectedImage] = {}
             deployment_ids: list[str] = []
-            if selections is not None:
+            if selections is not None and trapper is not None:
                 yield {"type": "trapper", "total": len(trapper.selection.deployments)}
                 for deployment in selections:
                     yield {"type": "deployment", **deployment.summary()}
@@ -84,7 +85,7 @@ class ValidationUseCases(ValidationService):
             logger.info(
                 "Subject set %s validated: %d subjects, %d duplicated, %d unmatched, %d metadata issues%s",
                 subject_set_id, len(listed), len(report["duplicated"]), len(report["unmatched"]), len(report["metadata_issues"]),
-                f", {len(report['missing'])} missing, {len(report['extra'])} extra" if trapper else "",
+                f", {len(report.get('missing', []))} missing, {len(report.get('extra', []))} extra" if trapper else "",
             )
             yield report
             yield {"type": "done"}

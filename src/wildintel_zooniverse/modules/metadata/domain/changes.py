@@ -1,19 +1,22 @@
 """What a subject's metadata should be, and how it differs."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import cast
 
+from wildintel_zooniverse.modules.metadata.domain.records import Change
 from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection
 from wildintel_zooniverse.modules.zooniverse.domain.subjects import trapper_metadata
 from wildintel_zooniverse.shared.retry import RetryPolicy
 
 
-def expected_metadata(trapper_url: str, media_id: int, file_name: str) -> dict:
+def expected_metadata(trapper_url: str, media_id: int, file_name: str) -> dict[str, str]:
     zoo_name = f"{media_id}_x_{file_name}"
-    return {**trapper_metadata(trapper_url, media_id, zoo_name), "Filename": zoo_name}
+    return {**cast(dict[str, str], trapper_metadata(trapper_url, media_id, zoo_name)), "Filename": zoo_name}
 
 
-def changes_for(current: dict, expected: dict) -> list[dict]:
+def changes_for(current: Mapping[str, object], expected: Mapping[str, str]) -> list[Change]:
     return [
         {"field": field, "old": current.get(field), "new": value}
         for field, value in expected.items() if current.get(field) != value

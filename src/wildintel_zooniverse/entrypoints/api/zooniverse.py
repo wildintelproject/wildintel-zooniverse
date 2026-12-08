@@ -38,7 +38,7 @@ def resolve(zooniverse: ZooniverseService, req: ZooniverseCredentials) -> tuple[
 @router.get("/config")
 def get_config(zooniverse: FromDishka[ZooniverseService]) -> dict:
     """Saved Zooniverse username — never the password itself."""
-    return zooniverse.connection_defaults()
+    return dict(zooniverse.connection_defaults())
 
 
 @router.post("/test-connection")
@@ -49,7 +49,7 @@ def test_connection(req: ZooniverseCredentials, zooniverse: FromDishka[Zoonivers
     result = call(lambda: zooniverse.test_connection(username, password), "Zooniverse")
     if save:
         zooniverse.save_credentials(username, password)
-    return result
+    return dict(result)
 
 
 @router.post("/projects")
@@ -87,14 +87,14 @@ def workflow_export(req: WorkflowExportRequest, zooniverse: FromDishka[Zoonivers
 def lookup_subjects(req: LookupSubjectsRequest, zooniverse: FromDishka[ZooniverseService]) -> dict:
     """Subjects by id — the Subjects utility (wildintel-tools' subjects)."""
     username, password = resolve(zooniverse, req)
-    return call(lambda: zooniverse.lookup((username, password), req.subject_ids), "Zooniverse")
+    return dict(call(lambda: zooniverse.lookup((username, password), req.subject_ids), "Zooniverse"))
 
 
 @router.post("/subjects/page")
 def subject_set_page(req: SubjectSetPageRequest, zooniverse: FromDishka[ZooniverseService]) -> dict:
     """One page of a subject set's subjects — the Subjects utility."""
     username, password = resolve(zooniverse, req)
-    return call(lambda: zooniverse.page((username, password), req.subject_set_id, req.page), "Zooniverse")
+    return dict(call(lambda: zooniverse.page((username, password), req.subject_set_id, req.page), "Zooniverse"))
 
 
 @router.get("/download-defaults")

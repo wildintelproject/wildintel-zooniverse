@@ -20,7 +20,14 @@ import logging
 import re
 from datetime import datetime, timezone
 from pathlib import PurePath
+from typing import cast
 
+from wildintel_zooniverse.modules.classifications.domain.records import ExportEvent
+from wildintel_zooniverse.modules.metadata.domain.records import MetadataEvent
+from wildintel_zooniverse.modules.reports.domain.records import Report, ReportSummary, RunEvent
+from wildintel_zooniverse.modules.validation.domain.records import ValidationEvent
+from wildintel_zooniverse.modules.zooniverse.domain.records import DownloadEvent
+from wildintel_zooniverse.shared.documents import Document
 from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection
 
 logger = logging.getLogger(__name__)
@@ -32,7 +39,7 @@ MAX_ENTRIES = 20000
 _ID = re.compile(r"^\d{8}-\d{6}_(update_metadata|validation|download_subject_sets|export_classifications)(-\d+)?$")
 
 
-def selection_parameters(selection: TrapperSelection) -> dict:
+def selection_parameters(selection: TrapperSelection) -> Document:
     """What a Trapper selection says of itself, for a report's parameters."""
     return {
         "trapper": selection.url, "research_project": selection.research_project.name,
@@ -41,7 +48,7 @@ def selection_parameters(selection: TrapperSelection) -> dict:
     }
 
 
-def lists_parameters(include: list[int] | None, exclude: list[int]) -> dict:
+def lists_parameters(include: list[int] | None, exclude: list[int]) -> Document:
     """The subject lists of a run: how many ids in each."""
     return {"only_subjects": None if include is None else len(include), "never_subjects": len(exclude)}
 
@@ -49,14 +56,14 @@ def lists_parameters(include: list[int] | None, exclude: list[int]) -> dict:
 class Recorder:
     """Collects a run's events into a report, which ReportsService.save_run keeps — once, when the run ends."""
 
-    def __init__(self, kind: str, parameters: dict) -> None:
+    def __init__(self, kind: str, parameters: Document) -> None:
         assert kind in KINDS, kind
         self.kind = kind
         self.parameters = parameters
         self.created_at = datetime.now(timezone.utc)
         self.totals: dict[str, int] = {}
         self.outputs: dict[str, str] = {}
-        self.entries: list[dict] = []
+        self.entries: list[Document] = []
         self.entries_total = 0
         self.name = ""
         self.names: list[str] = []
@@ -67,7 +74,7 @@ class Recorder:
 
     # --- feeding
 
-    def feed(self, event: dict) -> None:
+    def feed(self, event: RunEvent) -> None:
         """Takes in one event of the run's stream. Never raises: a report that can't be made mustn't stop the run."""
         try:
             self.events += 1
@@ -78,17 +85,16 @@ class Recorder:
     def fail(self, detail: str) -> None:
         self.error = detail
 
-    def _entry(self, entry: dict) -> None:
+    def _entry(self, entry: Document) -> None:
         self.entries_total += 1
         if len(self.entries) < MAX_ENTRIES:
             self.entries.append(entry)
 
-    def _feed_update_metadata(self, event: dict) -> None:
-        kind = event.get("type")
-        if kind == "subjects":
+    def _feed_update_metadata(self, event: MetadataEvent) -> None:
+        if event["type"] == "subjects":
             self.name = event.get("name", "")
             self.totals["subjects"] = event.get("total", 0)
-        elif kind == "subject":
+        elif event["type"] == "subject":
             status = event["status"]
             self._counts[status] = self._counts.get(status, 0) + 1
             if status == "failed":
@@ -98,17 +104,16 @@ class Recorder:
                 for change in event.get("changes", []):
                     self._entry({"subject_id": event["subject_id"], "media_id": event.get("media_id"), "status": status,
                                  "field": change["field"], "old": change.get("old"), "new": change["new"], "detail": ""})
-        elif kind == "done":
+        elif event["type"] == "done":
             self.finished = True
             self.parameters["dry_run"] = event.get("dry_run", self.parameters.get("dry_run"))
             for key in ("unchanged", "unmatched", "not_found", "would_update", "updated", "failed", "filtered_out"):
-                self.totals[key] = event.get(key, 0)
+                self.totals[key] = cast(int, event.get(key, 0))
 
-    def _feed_validation(self, event: dict) -> None:
-        kind = event.get("type")
-        if kind == "subjects":
+    def _feed_validation(self, event: ValidationEvent) -> None:
+        if event["type"] == "subjects":
             self.name = event.get("name", "")
-        elif kind == "report":
+        elif event["type"] == "report":
             self.name = self.name or event["subject_set"]["name"]
             t = self.totals
             t["subjects"], t["media"] = event["subjects"], event["media"]
@@ -118,39 +123,37 @@ class Recorder:
                 self._entry({"issue": "duplicated image", "media_id": item["media_id"], "subject_ids": item["subject_ids"]})
             for subject_id in event["unmatched"]:
                 self._entry({"issue": "no Trapper media id", "subject_ids": [subject_id]})
-            for item in event["metadata_issues"]:
-                self._entry({"issue": "metadata", "media_id": item.get("media_id"), "subject_ids": [item["subject_id"]],
-                             "detail": "; ".join(item["issues"])})
+            for issue in event["metadata_issues"]:
+                self._entry({"issue": "metadata", "media_id": issue.get("media_id"), "subject_ids": [issue["subject_id"]],
+                             "detail": "; ".join(issue["issues"])})
             if event.get("compared"):
                 self.parameters["compared"] = True
                 t["expected"], t["missing"], t["extra"] = event["expected"], len(event["missing"]), len(event["extra"])
-                for item in event["missing"]:
-                    self._entry({"issue": "missing from the subject set", "media_id": item["media_id"],
-                                 "deployment_id": item["deployment_id"], "detail": item["file_name"]})
+                for image in event["missing"]:
+                    self._entry({"issue": "missing from the subject set", "media_id": image["media_id"],
+                                 "deployment_id": image["deployment_id"], "detail": image["file_name"]})
                 for item in event["extra"]:
                     self._entry({"issue": "not in the Trapper selection", "media_id": item["media_id"], "subject_ids": item["subject_ids"]})
-        elif kind == "done":
+        elif event["type"] == "done":
             self.finished = True
 
-    def _feed_download_subject_sets(self, event: dict) -> None:
-        kind = event.get("type")
-        if kind == "subject_set":
+    def _feed_download_subject_sets(self, event: DownloadEvent) -> None:
+        if event["type"] == "subject_set":
             self.names.append(event.get("name", ""))
             self.totals["images"] = self.totals.get("images", 0) + event.get("total", 0)
-        elif kind == "subject":
+        elif event["type"] == "subject":
             self._counts[event["status"]] = self._counts.get(event["status"], 0) + 1
             if event["status"] == "failed":
                 self._entry({"subject_set_id": event["subject_set_id"], "subject_id": event["subject_id"],
                              "file_name": event.get("file_name", ""), "detail": event.get("detail", "")})
-        elif kind == "done":
+        elif event["type"] == "done":
             self.finished = True
             for key in ("downloaded", "existing", "failed", "filtered_out"):
-                self.totals[key] = event.get(key, 0)
+                self.totals[key] = cast(int, event.get(key, 0))
             self.outputs["folder"] = event.get("output_dir", "")
 
-    def _feed_export_classifications(self, event: dict) -> None:
-        kind = event.get("type")
-        if kind == "done":
+    def _feed_export_classifications(self, event: ExportEvent) -> None:
+        if event["type"] == "done":
             self.finished = True
             self.name = event["workflow"]["name"]
             t = self.totals
@@ -187,11 +190,11 @@ class Recorder:
             return f"Download of subject sets — {shown or 'no subject set'}"
         return f"Export of classifications — {self.name or 'workflow'}"
 
-    def report(self) -> dict:
+    def report(self) -> Report:
         totals = dict(self.totals)
         for status, n in self._counts.items():
             totals.setdefault(status, n)
-        report = {
+        report: Report = {
             "kind": self.kind, "title": self.title(), "created_at": self.created_at.isoformat(),
             "finished_at": datetime.now(timezone.utc).isoformat(), "status": self.status,
             "parameters": self.parameters, "totals": totals, "outputs": self.outputs,
@@ -206,12 +209,12 @@ def is_report_id(report_id: str) -> bool:
     return bool(_ID.match(report_id))
 
 
-def summary(report: dict) -> dict:
+def summary(report: Report) -> ReportSummary:
     """What a report says of itself, without its entries."""
-    return {k: report.get(k) for k in ("id", "kind", "title", "created_at", "finished_at", "status", "totals", "entries_total")}
+    return cast(ReportSummary, {k: report.get(k) for k in ("id", "kind", "title", "created_at", "finished_at", "status", "totals", "entries_total")})
 
 
-def to_csv(report: dict) -> str:
+def to_csv(report: Report) -> str:
     """One row per entry; the columns are the fields the entries have, in the order they first appear."""
     columns: list[str] = []
     for entry in report["entries"]:

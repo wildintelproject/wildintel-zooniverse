@@ -2,12 +2,15 @@
 session.json, which is re-read often: a deployment can hold hundreds of thousands of images)."""
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 import json
 import shutil
 import threading
 from collections.abc import Callable
 from pathlib import Path
 
+from wildintel_zooniverse.modules.sessions.domain.records import Manifest, UploadedRecord
+from wildintel_zooniverse.shared.documents import Document
 from wildintel_zooniverse.modules.sessions.domain.ports import KeptSessions
 
 # the upload's workers write at once
@@ -23,21 +26,21 @@ class SessionFolders(KeptSessions):
         root = self._folder()
         return [p.name for p in root.iterdir()] if root.is_dir() else []
 
-    def read(self, task_id: str) -> dict | None:
+    def read(self, task_id: str) -> Manifest | None:
         return self._read(self._folder() / task_id / "session.json")
 
-    def write(self, task_id: str, manifest: dict) -> None:
+    def write(self, task_id: str, manifest: Manifest) -> None:
         self._write(self._folder() / task_id / "session.json", json.dumps(manifest, indent=2, ensure_ascii=False))
 
     def remove(self, task_id: str) -> None:
         shutil.rmtree(self._folder() / task_id, ignore_errors=True)
 
-    def add_uploaded(self, task_id: str, record: dict) -> None:
+    def add_uploaded(self, task_id: str, record: UploadedRecord) -> None:
         line = json.dumps(record) + "\n"
         with _uploaded_lock, (self._folder() / task_id / "uploaded.jsonl").open("a", encoding="utf-8") as f:
             f.write(line)
 
-    def uploaded(self, task_id: str) -> list[dict]:
+    def uploaded(self, task_id: str) -> list[UploadedRecord]:
         path = self._folder() / task_id / "uploaded.jsonl"
         if not path.is_file():
             return []
@@ -49,10 +52,10 @@ class SessionFolders(KeptSessions):
                 continue
         return records
 
-    def read_cache(self, task_id: str, deployment_pk: int) -> list[dict] | None:
+    def read_cache(self, task_id: str, deployment_pk: int) -> list[Document] | None:
         return self._read(self._folder() / task_id / "trapper_cache" / f"{deployment_pk}.json")
 
-    def write_cache(self, task_id: str, deployment_pk: int, images: list[dict]) -> None:
+    def write_cache(self, task_id: str, deployment_pk: int, images: Sequence[Mapping[str, object]]) -> None:
         self._write(self._folder() / task_id / "trapper_cache" / f"{deployment_pk}.json", json.dumps(images))
 
     @staticmethod

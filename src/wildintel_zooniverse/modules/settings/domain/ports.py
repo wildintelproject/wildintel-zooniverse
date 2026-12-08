@@ -3,11 +3,12 @@
 The settings themselves are domain.models.Settings; the adapter validates what it reads (infrastructure.schema)."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 import builtins
 from abc import ABC, abstractmethod
 from pathlib import Path
 
-from wildintel_zooniverse.modules.settings.domain.models import ConfigInfo, Settings
+from wildintel_zooniverse.modules.settings.domain.models import ConfigInfo, Settings, SettingsData
 
 
 class SettingsService(ABC):
@@ -34,11 +35,11 @@ class SettingsService(ABC):
         """A record with every default."""
 
     @abstractmethod
-    def from_data(self, data: dict) -> Settings:
+    def from_data(self, data: Mapping[str, object]) -> Settings:
         """The record of that data, validated. Raises ValueError."""
 
     @abstractmethod
-    def to_data(self, settings: Settings) -> dict:
+    def to_data(self, settings: Settings) -> SettingsData:
         """The record as plain data."""
 
     @abstractmethod
@@ -106,11 +107,11 @@ class SettingsFiles(ABC):
         """A record with every default."""
 
     @abstractmethod
-    def from_data(self, data: dict) -> Settings:
+    def from_data(self, data: Mapping[str, object]) -> Settings:
         """The record of that data, validated. Raises ValueError."""
 
     @abstractmethod
-    def to_data(self, settings: Settings) -> dict:
+    def to_data(self, settings: Settings) -> SettingsData:
         """The record as plain data."""
 
     @abstractmethod

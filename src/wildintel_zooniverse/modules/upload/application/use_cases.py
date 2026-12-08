@@ -14,9 +14,11 @@ import logging
 import tempfile
 import time
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Generator
 from pathlib import Path
+from typing import Literal
 
+from wildintel_zooniverse.modules.upload.domain.records import UploadEvent
 from wildintel_zooniverse.modules.sessions.domain.ports import SessionsService
 from wildintel_zooniverse.modules.settings.domain.ports import SettingsService
 from wildintel_zooniverse.modules.trapper.domain.ports import TrapperService
@@ -64,7 +66,7 @@ class UploadUseCases(UploadService):
     def run_stream(
         self, run: UploadRun, trapper: tuple[str, str, str], zooniverse: tuple[str, str], *, dry_run: bool,
         skip_in_subject_set: bool = False, settings: TransferSettings | None = None,
-    ) -> Iterator[dict]:
+    ) -> Generator[UploadEvent, None, None]:
         settings = settings or self.transfer_settings()
         destination = run.destination
         selections = self._trapper.selections_stream(*trapper, run.selection, run.criteria, task_id=run.task_id)
@@ -97,14 +99,14 @@ class UploadUseCases(UploadService):
         def record(media_id: int, subject_id: str) -> None:
             self._sessions.record_uploaded(run.task_id, media_id=media_id, subject_id=subject_id)
 
-        def events() -> Iterator[dict]:
+        def events() -> Generator[UploadEvent, None, None]:
             yield {
                 "type": "start", "dry_run": dry_run,
                 "subject_set": {"name": destination.subject_set_name, "id": subject_set_id, "exists": exists},
             }
             lists = run.media_lists
             in_subject_set: set[int] = set()
-            if skip_in_subject_set and exists:
+            if skip_in_subject_set and exists and subject_set_id is not None:
                 yield from self._list_subject_set_media(zooniverse, subject_set_id, in_subject_set)
             counts: Counter[str] = Counter()
             with tempfile.TemporaryDirectory(prefix="wildintel-zooniverse-") as tmp:
@@ -121,7 +123,8 @@ class UploadUseCases(UploadService):
                         yield {"type": "deployment", **deployment.summary(), "selected": len(images), "filtered_out": filtered_out}
                         submitted = 0
                         for image in images:
-                            reason = ("session" if image.media_id in already_uploaded
+                            reason: Literal["session", "subject_set"] | None = (
+                                "session" if image.media_id in already_uploaded
                                       else "subject_set" if image.media_id in in_subject_set else None)
                             if reason:
                                 counts["skipped"] += 1
@@ -147,11 +150,12 @@ class UploadUseCases(UploadService):
             else:
                 self._sessions.save_upload(run.task_id, result, done=totals["failed"] == 0)
             logger.info("%s of session %s finished: %s", "Dry run" if dry_run else "Upload", run.task_id, totals)
-            yield {"type": "done", "dry_run": dry_run, **totals}
+            yield {"type": "done", "dry_run": dry_run, "uploaded": counts["uploaded"], "skipped": counts["skipped"],
+                   "failed": counts["failed"], "filtered_out": counts["filtered_out"]}
 
         return events()
 
-    def _list_subject_set_media(self, zooniverse: tuple[str, str], subject_set_id: int, media: set[int]) -> Iterator[dict]:
+    def _list_subject_set_media(self, zooniverse: tuple[str, str], subject_set_id: int, media: set[int]) -> Generator[UploadEvent, None, None]:
         """Fills `media` with the Trapper images already in the subject set —
         whoever uploaded them (wildintel-tools, another session…) — yielding
         progress: listing a subject set is slow, 100 subjects per request."""

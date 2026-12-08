@@ -104,7 +104,8 @@ MAY_USE = {
     "backup": {"reports", "settings"},
     "classifications": {"settings", "trapper", "zooniverse"},
     "metadata": {"settings", "trapper", "zooniverse"},
-    "reports": {"trapper"},
+    # it records the runs of these, and reads their events
+    "reports": {"classifications", "metadata", "trapper", "validation", "zooniverse"},
     "sessions": set(),
     "settings": set(),
     "trapper": {"sessions", "settings"},
@@ -169,3 +170,14 @@ def test_the_command_line_does_not_lean_on_the_api(path: Path):
 def test_entrypoints_know_no_service_library(path: Path):
     libraries = {i.split(".")[0] for i in _imports(path)} & {"panoptes_client", "requests", "trapper_client"}
     assert not libraries, f"{_name(path)} imports {libraries}"
+
+
+@pytest.mark.parametrize("path", _files("modules/*/domain/ports.py"), ids=_name)
+def test_the_ports_name_their_shapes(path: Path):
+    """A bare ``dict`` says nothing of what is passed: a record (domain/records.py) or ``Document`` does."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    annotations = [n.annotation for n in ast.walk(tree) if isinstance(n, (ast.arg, ast.AnnAssign)) and n.annotation]
+    annotations += [n.returns for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.returns]
+    keyed = {id(n.value) for a in annotations for n in ast.walk(a) if isinstance(n, ast.Subscript)}
+    bare = [n.lineno for a in annotations for n in ast.walk(a) if isinstance(n, ast.Name) and n.id == "dict" and id(n) not in keyed]
+    assert not bare, f"{_name(path)} has a bare dict at lines {bare}"

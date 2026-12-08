@@ -3,6 +3,10 @@ from __future__ import annotations
 
 import builtins
 from abc import ABC, abstractmethod
+from collections.abc import Mapping, Sequence
+
+from wildintel_zooniverse.modules.sessions.domain.records import Manifest, UploadedRecord
+from wildintel_zooniverse.shared.documents import Document
 
 
 class SessionMissing(LookupError):
@@ -13,28 +17,28 @@ class SessionsService(ABC):
     """All that the module of the sessions offers. The ones that change a session give it back as it is kept."""
 
     @abstractmethod
-    def save_selection(self, task_id: str | None, *, task: str, source_type: str, selection: dict) -> dict:
+    def save_selection(self, task_id: str | None, *, task: str, source_type: str, selection: Mapping[str, object]) -> Manifest:
         """Keeps the chosen images; None as id makes a new session. `selection` must already be secret-free.
         Raises SessionMissing if the id is not one of the app's."""
 
     @abstractmethod
-    def save_criteria(self, task_id: str, criteria: dict) -> dict:
+    def save_criteria(self, task_id: str, criteria: Mapping[str, object]) -> Manifest:
         """Keeps which of the images get uploaded. Raises SessionMissing."""
 
     @abstractmethod
-    def save_destination(self, task_id: str, destination: dict) -> dict:
+    def save_destination(self, task_id: str, destination: Mapping[str, object]) -> Manifest:
         """Keeps where in Zooniverse they go. Raises SessionMissing."""
 
     @abstractmethod
-    def save_media_lists(self, task_id: str, *, include: list[int] | None, exclude: list[int]) -> dict:
+    def save_media_lists(self, task_id: str, *, include: list[int] | None, exclude: list[int]) -> Manifest:
         """Keeps the only media ids to upload (None: no such list) and those never to. Raises SessionMissing."""
 
     @abstractmethod
-    def save_dry_run(self, task_id: str, result: dict) -> dict:
+    def save_dry_run(self, task_id: str, result: Mapping[str, object]) -> Manifest:
         """Keeps how the last dry run went. Raises SessionMissing."""
 
     @abstractmethod
-    def save_upload(self, task_id: str, upload: dict, *, done: bool = False) -> dict:
+    def save_upload(self, task_id: str, upload: Mapping[str, object], *, done: bool = False) -> Manifest:
         """Adds to what is known of the upload; `done` once every image is uploaded. Raises SessionMissing."""
 
     @abstractmethod
@@ -46,11 +50,11 @@ class SessionsService(ABC):
         """The media ids already uploaded."""
 
     @abstractmethod
-    def read(self, task_id: str) -> dict | None:
+    def read(self, task_id: str) -> Manifest | None:
         """The session, or None if there is none that can be read."""
 
     @abstractmethod
-    def list(self) -> builtins.list[dict]:
+    def list(self) -> builtins.list[Manifest]:
         """The unfinished sessions, newest first. A finished one left behind is removed."""
 
     @abstractmethod
@@ -58,11 +62,11 @@ class SessionsService(ABC):
         """Removes a session; nothing happens if there is none."""
 
     @abstractmethod
-    def cached_deployment(self, task_id: str, deployment_pk: int) -> builtins.list[dict] | None:
+    def cached_deployment(self, task_id: str, deployment_pk: int) -> builtins.list[Document] | None:
         """A deployment's images as fetched from Trapper in this session, or None."""
 
     @abstractmethod
-    def cache_deployment(self, task_id: str, deployment_pk: int, images: builtins.list[dict]) -> None:
+    def cache_deployment(self, task_id: str, deployment_pk: int, images: Sequence[Mapping[str, object]]) -> None:
         """Keeps them, so Trapper is not asked again. Raises OSError."""
 
     @abstractmethod
@@ -78,11 +82,11 @@ class KeptSessions(ABC):
         """The ids of all that is kept."""
 
     @abstractmethod
-    def read(self, task_id: str) -> dict | None:
+    def read(self, task_id: str) -> Manifest | None:
         """The session, or None."""
 
     @abstractmethod
-    def write(self, task_id: str, manifest: dict) -> None:
+    def write(self, task_id: str, manifest: Manifest) -> None:
         """Writes it, whole or not at all."""
 
     @abstractmethod
@@ -90,17 +94,17 @@ class KeptSessions(ABC):
         """Removes everything of it."""
 
     @abstractmethod
-    def add_uploaded(self, task_id: str, record: dict) -> None:
+    def add_uploaded(self, task_id: str, record: UploadedRecord) -> None:
         """Appends a record of an uploaded image."""
 
     @abstractmethod
-    def uploaded(self, task_id: str) -> list[dict]:
+    def uploaded(self, task_id: str) -> list[UploadedRecord]:
         """The records that can be read."""
 
     @abstractmethod
-    def read_cache(self, task_id: str, deployment_pk: int) -> list[dict] | None:
+    def read_cache(self, task_id: str, deployment_pk: int) -> list[Document] | None:
         """A cached deployment, or None."""
 
     @abstractmethod
-    def write_cache(self, task_id: str, deployment_pk: int, images: list[dict]) -> None:
+    def write_cache(self, task_id: str, deployment_pk: int, images: Sequence[Mapping[str, object]]) -> None:
         """Caches a deployment."""

@@ -4,9 +4,10 @@ from __future__ import annotations
 import builtins
 from abc import ABC, abstractmethod
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
 from pathlib import Path
 
+from wildintel_zooniverse.modules.trapper.domain.records import ClassificationProject, CollectionInfo, ConnectionDefaults, ConnectionTest, DeploymentInfo, DeploymentSummary, ImportEvent, ResearchProject
 from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection, UploadCriteria
 from wildintel_zooniverse.modules.trapper.domain.sampling import Candidate, DeploymentSelection
 
@@ -17,7 +18,7 @@ class TrapperService(ABC):
     collection times out in one request, and several at once make Trapper answer 500."""
 
     @abstractmethod
-    def connection_defaults(self) -> dict:
+    def connection_defaults(self) -> ConnectionDefaults:
         """The saved server and user, and whether a password is saved."""
 
     @abstractmethod
@@ -29,23 +30,23 @@ class TrapperService(ABC):
         """Saves them in the settings."""
 
     @abstractmethod
-    def test_connection(self, url: str, username: str, password: str) -> dict:
+    def test_connection(self, url: str, username: str, password: str) -> ConnectionTest:
         """{"ok", "research_projects_count"}."""
 
     @abstractmethod
-    def list_research_projects(self, url: str, username: str, password: str) -> builtins.list[dict]:
+    def list_research_projects(self, url: str, username: str, password: str) -> builtins.list[ResearchProject]:
         """By name."""
 
     @abstractmethod
-    def list_classification_projects(self, url: str, username: str, password: str, research_project_pk: int) -> builtins.list[dict]:
+    def list_classification_projects(self, url: str, username: str, password: str, research_project_pk: int) -> builtins.list[ClassificationProject]:
         """Those of a research project, by name."""
 
     @abstractmethod
-    def list_collections(self, url: str, username: str, password: str, classification_project_pk: int) -> builtins.list[dict]:
+    def list_collections(self, url: str, username: str, password: str, classification_project_pk: int) -> builtins.list[CollectionInfo]:
         """Those of a classification project, by name."""
 
     @abstractmethod
-    def list_deployments(self, url: str, username: str, password: str, research_project_pk: int, collection_pk: int) -> builtins.list[dict]:
+    def list_deployments(self, url: str, username: str, password: str, research_project_pk: int, collection_pk: int) -> builtins.list[DeploymentInfo]:
         """The research project's deployments with images in the collection, each with how many it has there."""
 
     @abstractmethod
@@ -60,7 +61,7 @@ class TrapperService(ABC):
     def preview_stream(
         self, url: str, username: str, password: str, selection: TrapperSelection, criteria: UploadCriteria,
         *, detail: bool = False, task_id: str | None = None,
-    ) -> Iterator[dict]:
+    ) -> Iterator[DeploymentSummary]:
         """How many images of each deployment the criteria keep; with detail, also its sequences."""
 
     @abstractmethod
@@ -78,7 +79,7 @@ class TrapperService(ABC):
     @abstractmethod
     def import_stream(
         self, trapper: tuple[str, str, str], classification_project_id: int, files: builtins.list[Path], *, approve: bool = False,
-    ) -> Iterator[dict]:
+    ) -> Generator[ImportEvent, None, None]:
         """Imports the files one after another, giving {"type": "file", "path", "index", "total"} as each starts,
         {"type": "imported", "path", "message", "task_id"} or {"type": "failed", "path", "detail"} — the next ones still
         go —, and {"type": "done", "imported", "failed"}."""
@@ -91,16 +92,16 @@ class TrapperConnection(ABC):
     def count_research_projects(self) -> int: ...
 
     @abstractmethod
-    def research_projects(self) -> list[dict]: ...
+    def research_projects(self) -> list[ResearchProject]: ...
 
     @abstractmethod
-    def classification_projects(self, research_project_pk: int) -> list[dict]: ...
+    def classification_projects(self, research_project_pk: int) -> list[ClassificationProject]: ...
 
     @abstractmethod
-    def collections(self, classification_project_pk: int) -> list[dict]: ...
+    def collections(self, classification_project_pk: int) -> list[CollectionInfo]: ...
 
     @abstractmethod
-    def deployments(self, research_project_pk: int, collection_pk: int) -> list[dict]: ...
+    def deployments(self, research_project_pk: int, collection_pk: int) -> list[DeploymentInfo]: ...
 
     @abstractmethod
     def collection_link(self, classification_project_pk: int, collection_pk: int) -> int | None:

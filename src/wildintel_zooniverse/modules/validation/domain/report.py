@@ -21,8 +21,11 @@ upload), also for:
 with the expected/uploaded/missing counts per deployment."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
+from wildintel_zooniverse.modules.validation.domain.records import DeploymentCounts, ExpectedImage, MediaSubjects, MetadataIssue, Report
+from wildintel_zooniverse.modules.zooniverse.domain.records import SubjectSetInfo
 from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection, UploadCriteria
 from wildintel_zooniverse.modules.zooniverse.domain.subjects import trapper_metadata
 
@@ -30,7 +33,7 @@ from wildintel_zooniverse.modules.zooniverse.domain.subjects import trapper_meta
 REQUIRED_METADATA_FIELDS = ("external_id", "preview", "link", "thumbnail", "origin", "license", "image_name")
 
 
-def metadata_issues(metadata: dict, media_id: int | None, trapper_url: str | None) -> list[str]:
+def metadata_issues(metadata: Mapping[str, object], media_id: int | None, trapper_url: str | None) -> list[str]:
     issues = []
     missing = [f for f in REQUIRED_METADATA_FIELDS if not metadata.get(f)]
     if missing:
@@ -53,10 +56,10 @@ class TrapperComparison:
 
 
 def report_of(
-    subject_set: dict, subjects: int, by_media: dict[int, list[int]], unmatched: list[int], issues: list[dict],
-    expected: dict[int, dict] | None, deployment_ids: list[str],
-) -> dict:
-    report = {
+    subject_set: SubjectSetInfo, subjects: int, by_media: dict[int, list[int]], unmatched: list[int],
+    issues: list[MetadataIssue], expected: dict[int, ExpectedImage] | None, deployment_ids: list[str],
+) -> Report:
+    report: Report = {
         "type": "report",
         "subject_set": {"id": subject_set["id"], "name": subject_set["display_name"]},
         "subjects": subjects,
@@ -72,12 +75,17 @@ def report_of(
     if expected is None:
         return report
     missing = [expected[m] for m in sorted(expected.keys() - by_media.keys())]
-    extra = [{"media_id": m, "subject_ids": by_media[m]} for m in sorted(by_media.keys() - expected.keys())]
-    per_deployment = {d: {"deployment_id": d, "expected": 0, "uploaded": 0, "missing": 0} for d in deployment_ids}
+    extra: list[MediaSubjects] = [{"media_id": m, "subject_ids": by_media[m]} for m in sorted(by_media.keys() - expected.keys())]
+    per_deployment: dict[str, DeploymentCounts] = {
+        d: {"deployment_id": d, "expected": 0, "uploaded": 0, "missing": 0} for d in deployment_ids
+    }
     for image in expected.values():
         row = per_deployment[image["deployment_id"]]
         row["expected"] += 1
-        row["uploaded" if image["media_id"] in by_media else "missing"] += 1
+        if image["media_id"] in by_media:
+            row["uploaded"] += 1
+        else:
+            row["missing"] += 1
     return {
         **report,
         "expected": len(expected),

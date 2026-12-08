@@ -6,6 +6,7 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
+from wildintel_zooniverse.modules.reports.domain.records import Report
 from wildintel_zooniverse.modules.reports.domain.ports import KeptReports, ReportError
 
 
@@ -14,7 +15,7 @@ class ReportFiles(KeptReports):
         """`folder` is asked each time: the user's folders aren't fixed when the app is put together."""
         self._folder = folder
 
-    def keep(self, report: dict) -> str:
+    def keep(self, report: Report) -> str:
         root = self._folder()
         root.mkdir(parents=True, exist_ok=True)
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -26,7 +27,7 @@ class ReportFiles(KeptReports):
         self.put(report)
         return report_id
 
-    def put(self, report: dict) -> None:
+    def put(self, report: Report) -> None:
         root = self._folder()
         root.mkdir(parents=True, exist_ok=True)
         tmp = root / f"{report['id']}.json.tmp"
@@ -39,10 +40,10 @@ class ReportFiles(KeptReports):
             raise ReportError(f"There is no report '{report_id}'.")
         return path
 
-    def read(self, report_id: str) -> dict:
+    def read(self, report_id: str) -> Report:
         return json.loads(self._path(report_id).read_text(encoding="utf-8"))
 
-    def all(self) -> list[dict]:
+    def all(self) -> list[Report]:
         root = self._folder()
         reports = []
         for path in sorted(root.glob("*.json"), reverse=True) if root.is_dir() else []:

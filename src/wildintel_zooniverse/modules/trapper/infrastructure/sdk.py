@@ -13,6 +13,7 @@ from pathlib import Path
 import httpx
 from trapper_client import TrapperClient, err
 
+from wildintel_zooniverse.modules.trapper.domain.records import ClassificationProject, CollectionInfo, DeploymentInfo, ResearchProject
 from wildintel_zooniverse.modules.trapper.domain.errors import ImportTimedOut
 from wildintel_zooniverse.modules.trapper.domain import errors
 
@@ -68,12 +69,12 @@ class SdkConnection(TrapperConnection):
         return self._client.research_projects.get(page=1, page_size=1).pagination.count
 
     @_translated()
-    def research_projects(self) -> list[dict]:
+    def research_projects(self) -> list[ResearchProject]:
         projects = self._client.research_projects.where(page_size=LIST_PAGE_SIZE)
         return [{"pk": p.pk, "name": p.name or f"#{p.pk}", "acronym": p.acronym} for p in projects]
 
     @_translated()
-    def classification_projects(self, research_project_pk: int) -> list[dict]:
+    def classification_projects(self, research_project_pk: int) -> list[ClassificationProject]:
         projects = self._client.classification_projects.where(research_project=research_project_pk, page_size=LIST_PAGE_SIZE)
         return [{"pk": p.pk, "name": p.name, "is_active": p.is_active} for p in projects]
 
@@ -82,7 +83,7 @@ class SdkConnection(TrapperConnection):
             classification_project_pk, page_size=LIST_PAGE_SIZE).results
 
     @_translated()
-    def collections(self, classification_project_pk: int) -> list[dict]:
+    def collections(self, classification_project_pk: int) -> list[CollectionInfo]:
         return [
             {
                 # The collection's own pk — the classification project's entry for it has a pk of its own too.
@@ -94,7 +95,7 @@ class SdkConnection(TrapperConnection):
         ]
 
     @_translated()
-    def deployments(self, research_project_pk: int, collection_pk: int) -> list[dict]:
+    def deployments(self, research_project_pk: int, collection_pk: int) -> list[DeploymentInfo]:
         pairs = self._client.deployments.by_collection_with_counts(
             collection_pk, research_project=research_project_pk, page_size=LIST_PAGE_SIZE)
         return [

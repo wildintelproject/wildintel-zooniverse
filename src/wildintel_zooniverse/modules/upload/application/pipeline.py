@@ -5,10 +5,11 @@ import logging
 import queue
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from wildintel_zooniverse.modules.upload.domain.records import ImageProgress
 from wildintel_zooniverse.modules.trapper.domain.sampling import Candidate
 from wildintel_zooniverse.modules.upload.domain.ports import Transfer
 from wildintel_zooniverse.modules.upload.domain.run import TransferSettings
@@ -33,7 +34,7 @@ class DryRunTransfer(Transfer):
     def download_retryable(self, exc: BaseException) -> bool:
         return False  # nothing is asked of anyone
 
-    def upload(self, path: Path, metadata: dict) -> str | None:
+    def upload(self, path: Path, metadata: Mapping[str, object]) -> str | None:
         time.sleep(DRY_RUN_STEP_DELAY)
         return None
 
@@ -41,7 +42,7 @@ class DryRunTransfer(Transfer):
         pass
 
 
-def image_event(image: Candidate) -> dict:
+def image_event(image: Candidate) -> ImageProgress:
     return {"type": "image", "media_id": image.media_id, "deployment_id": image.deployment_id,
             "file_name": zoo_filename(image)}
 
@@ -74,7 +75,7 @@ class Pipeline:
         self._slots = threading.Semaphore(settings.download_workers + settings.upload_workers)
         self._downloads = ThreadPoolExecutor(settings.download_workers, thread_name_prefix="download")
         self._uploads = ThreadPoolExecutor(settings.upload_workers, thread_name_prefix="upload")
-        self.events: queue.Queue[dict] = queue.Queue()
+        self.events: queue.Queue[ImageProgress] = queue.Queue()
 
     def submit(self, image: Candidate) -> None:
         self._downloads.submit(self._download, image)
