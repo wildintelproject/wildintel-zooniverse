@@ -1,0 +1,25 @@
+"""What each error of Trapper and Zooniverse tells a person, and the HTTP status it is: the web API and the command
+line say the same."""
+from __future__ import annotations
+
+from wildintel_zooniverse.modules.trapper.domain import errors as trapper
+from wildintel_zooniverse.modules.zooniverse.domain import errors as zooniverse
+
+# (error, status, words) — {} takes the error's own
+_KNOWN = (
+    (trapper.TrapperUnauthorized, 401, "Incorrect Trapper username or password."),
+    (trapper.TrapperForbidden, 403, "You don't have permission to access this Trapper resource."),
+    (trapper.TrapperNotFound, 404, "Trapper resource not found."),
+    (trapper.TrapperUnreachable, 502, "Could not connect to the Trapper server: {}"),
+    (trapper.TrapperTimedOut, 504, "Timed out connecting to the Trapper server: {}"),
+    (zooniverse.ZooniverseLoginFailed, 401, "Incorrect Zooniverse username or password."),
+    (zooniverse.ZooniverseUnreachable, 502, "Could not connect to Zooniverse: {}"),
+    (zooniverse.ZooniverseTimedOut, 504, "Timed out connecting to Zooniverse: {}"),
+)
+
+
+def status_and_words(exc: BaseException) -> tuple[int, str]:
+    for error, status, words in _KNOWN:
+        if isinstance(exc, error):
+            return status, words.format(exc)
+    return 400, str(exc)

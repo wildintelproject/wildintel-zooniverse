@@ -8,11 +8,15 @@ from pathlib import Path
 import httpx
 
 from wildintel_zooniverse.modules.zooniverse.domain.ports import ImageDownloads, ImageSession
+from wildintel_zooniverse.shared.http_errors import download_retryable
 
 
 class HttpImageSession(ImageSession):
     def __init__(self, client: httpx.Client) -> None:
         self._client = client
+
+    def retryable(self, exc: BaseException) -> bool:
+        return download_retryable(exc)
 
     def fetch(self, url: str, path: Path) -> None:
         with self._client.stream("GET", url) as response:

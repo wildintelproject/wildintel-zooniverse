@@ -6,11 +6,12 @@ import threading
 from pathlib import Path
 
 import httpx
-from panoptes_client.panoptes import PanoptesAPIException
 
 from wildintel_zooniverse.modules.trapper.domain.sampling import Candidate
 from wildintel_zooniverse.modules.upload.domain.ports import Transfer, Transfers
+from wildintel_zooniverse.modules.zooniverse.domain.errors import ZooniverseRefused
 from wildintel_zooniverse.modules.zooniverse.domain.ports import ZooniverseService
+from wildintel_zooniverse.shared.http_errors import download_retryable
 from wildintel_zooniverse.shared.logging_setup import debugging
 
 logger = logging.getLogger(__name__)
@@ -41,13 +42,16 @@ class ZooniverseTransfer(Transfer):
                 for chunk in response.iter_bytes():
                     f.write(chunk)
 
+    def download_retryable(self, exc: BaseException) -> bool:
+        return download_retryable(exc)
+
     def upload(self, path: Path, metadata: dict) -> str | None:
         client = getattr(self._local, "client", None)
         if client is None:
             client = self._local.client = self._zooniverse.new_client(*self._credentials)
         try:
             return self._zooniverse.create_subject(client, self._project_id, self._subject_set_id, path, metadata)
-        except PanoptesAPIException as exc:
+        except ZooniverseRefused as exc:
             if any(kw in str(exc).lower() for kw in _AUTH_KEYWORDS):
                 logger.warning("Zooniverse session expired (%s) — logging in again before retrying.", exc, exc_info=debugging())
                 self._local.client = None

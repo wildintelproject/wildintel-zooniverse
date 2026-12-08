@@ -4,8 +4,9 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
 
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection, UploadCriteria
+from wildintel_zooniverse.modules.upload.domain.destination import ZooniverseDestination
 from wildintel_zooniverse.modules.trapper.domain.sampling import Candidate
 from wildintel_zooniverse.modules.upload.domain.run import TransferSettings, UploadRun
 
@@ -46,6 +47,10 @@ class Transfer(ABC):
     """An image's two steps. Called from several threads at once."""
 
     @abstractmethod
+    def download_retryable(self, exc: BaseException) -> bool:
+        """Whether a failed download is worth asking again."""
+
+    @abstractmethod
     def download(self, image: Candidate, path: Path) -> None: ...
 
     @abstractmethod
@@ -66,5 +71,5 @@ class SessionRuns(ABC):
     """Reading what a session keeps as the run's records."""
 
     @abstractmethod
-    def read(self, manifest: dict) -> tuple[Any, Any, Any]:
+    def read(self, manifest: dict) -> tuple[TrapperSelection, UploadCriteria, ZooniverseDestination]:
         """Its selection, criteria and destination."""

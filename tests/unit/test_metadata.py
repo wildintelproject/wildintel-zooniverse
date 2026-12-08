@@ -5,10 +5,11 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
+from wildintel_zooniverse.modules.zooniverse.domain.errors import ZooniverseUnreachable
 from wildintel_zooniverse.modules.zooniverse.infrastructure import panoptes as panoptes_adapter
-from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
+from wildintel_zooniverse.entrypoints.wiring.container import zooniverse_api
 from wildintel_zooniverse.modules.zooniverse.domain.subjects import media_id_from_name
-from wildintel_zooniverse.entrypoints.wiring.metadata import metadata_api
+from wildintel_zooniverse.entrypoints.wiring.container import metadata_api
 from wildintel_zooniverse.modules.metadata.domain.changes import UpdateSettings, expected_metadata
 from wildintel_zooniverse.shared.retry import RetryPolicy
 
@@ -110,14 +111,11 @@ def test_updating_saves_only_the_fields_that_differ(fake):
 
 
 def test_a_failed_update_is_retried_then_reported(fake, monkeypatch):
-    import requests
-
-
     calls = []
 
     def failing(client, sid, changes):
         calls.append(sid)
-        raise requests.ConnectionError("reset")
+        raise ZooniverseUnreachable("reset")
 
     monkeypatch.setattr(zooniverse_api(), "update_subject_metadata", failing)
     lines = _ndjson(_client().post("/api/metadata/update", json={**BODY, "dry_run": False}))

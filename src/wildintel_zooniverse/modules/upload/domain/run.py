@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
 
+from wildintel_zooniverse.modules.upload.domain.destination import ZooniverseDestination
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection, UploadCriteria
 from wildintel_zooniverse.shared.id_lists import IdLists
 from wildintel_zooniverse.shared.retry import RetryPolicy
 
@@ -19,10 +20,10 @@ class TransferSettings:
 
 @dataclass
 class UploadRun:
-    """What a session says to upload, and where: the API's selection, criteria and destination."""
+    """What a session says to upload, and where."""
     task_id: str
-    selection: Any
-    criteria: Any
-    destination: Any
+    selection: TrapperSelection
+    criteria: UploadCriteria
+    destination: ZooniverseDestination
     # the run's whitelist/blacklist of Trapper media ids, applied after sampling
     media_lists: IdLists = IdLists()

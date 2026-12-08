@@ -6,21 +6,24 @@ settings.toml, sessions and log).
 """
 from __future__ import annotations
 
+from dataclasses import asdict
 from typing import Annotated, Optional
 
 import typer
-from pydantic import ValidationError
 from rich.table import Column, Table
 
-from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
-from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
-from wildintel_zooniverse.cli import commands_upload, commands_zooniverse
-from wildintel_zooniverse.cli.common import call, console, fail, id_list, trapper_credentials, zooniverse_credentials
+from wildintel_zooniverse.modules.settings.domain.rules import InvalidSettings
+from wildintel_zooniverse.entrypoints.wiring.container import connect_logging
+from wildintel_zooniverse.entrypoints.wiring.container import settings_service
+from wildintel_zooniverse.entrypoints.wiring.container import zooniverse_api
+from wildintel_zooniverse.entrypoints.wiring.container import trapper_api
+from wildintel_zooniverse.entrypoints.cli import commands_upload, commands_zooniverse
+from wildintel_zooniverse.entrypoints.cli.common import call, console, fail, id_list, trapper_credentials, zooniverse_credentials
 from wildintel_zooniverse.entrypoints.wiring import config
 from wildintel_zooniverse.shared import logging_setup
 from wildintel_zooniverse.shared.version import current_version
 
-from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
+from wildintel_zooniverse.entrypoints.wiring.container import sessions_service
 
 app = typer.Typer(
     name="wildintel-zooniverse",
@@ -43,6 +46,7 @@ def main(
 ) -> None:
     # The log file gets the settings' level; the terminal only warnings,
     # unless --verbose.
+    connect_logging()
     logging_setup.configure(console_level="DEBUG" if verbose else "WARNING")
 
 
@@ -74,7 +78,7 @@ _SECRET = ("user_password",)
 def config_show() -> None:
     """Show every setting (passwords never shown)."""
     settings = config.load_settings()
-    for section, values in settings.model_dump().items():
+    for section, values in asdict(settings).items():
         table = Table(title=section, title_justify="left", show_header=False, box=None, padding=(0, 2))
         for key, value in values.items():
             shown = ("(saved)" if value else "(not set)") if key in _SECRET else ("—" if value is None else str(value))
@@ -100,16 +104,16 @@ def config_set(
     """Change one setting."""
     section, _, field = key.partition(".")
     settings = config.load_settings()
-    data = settings.model_dump()
+    data = asdict(settings)
     if section not in data or field not in data[section]:
         raise fail(f"No setting {key}. See: wildintel-zooniverse config show")
     if value is None:
         value = typer.prompt(key, hide_input=field in _SECRET)
     data[section][field] = value if value != "" else None
     try:
-        new = config.Settings.model_validate(data)
-    except ValidationError as exc:
-        raise fail(f"Invalid {key}: {exc.errors()[0]['msg']}.") from exc
+        new = settings_service().from_data(data)
+    except InvalidSettings as exc:
+        raise fail(f"Invalid {key}: {exc.errors[0]['msg']}.") from exc
     config.save_settings(new)
     console.print(f"[green]✔[/green] {key} saved.")
 

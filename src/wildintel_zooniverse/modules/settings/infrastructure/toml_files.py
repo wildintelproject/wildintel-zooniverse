@@ -3,13 +3,25 @@ the environment overrides a setting) and validated with the schema."""
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import asdict
 from pathlib import Path
 
 from dynaconf import Dynaconf, loaders
+from pydantic import TypeAdapter, ValidationError
 
 from wildintel_zooniverse.modules.settings.domain import rules
+from wildintel_zooniverse.modules.settings.domain.models import Settings
 from wildintel_zooniverse.modules.settings.domain.ports import SettingsFiles
-from wildintel_zooniverse.modules.settings.infrastructure.schema import Settings
+from wildintel_zooniverse.modules.settings.domain.rules import InvalidSettings
+from wildintel_zooniverse.modules.settings.infrastructure.schema import Settings as Schema
+
+
+def _record(checked: Schema) -> Settings:
+    return TypeAdapter(Settings).validate_python(checked.model_dump())
+
+
+def _checked(settings: Settings) -> Schema:
+    return Schema.model_validate(asdict(settings))
 
 
 class TomlSettingsFiles(SettingsFiles):
@@ -39,25 +51,29 @@ class TomlSettingsFiles(SettingsFiles):
         if not path.exists():
             self.write(path, Settings())
         read = Dynaconf(settings_files=[str(path)], envvar_prefix="WILDINTEL_ZOONIVERSE")
-        return Settings.model_validate(read.to_dict())
+        return self.from_data(read.to_dict())
 
     def write(self, path: Path, settings: Settings) -> None:
+        data = _checked(settings).model_dump(mode="json", exclude_none=True)
         path.parent.mkdir(parents=True, exist_ok=True)
-        loaders.toml_loader.write(str(path), settings.model_dump(mode="json", exclude_none=True), merge=False)
+        loaders.toml_loader.write(str(path), data, merge=False)
 
     def defaults(self) -> Settings:
         return Settings()
 
     def from_data(self, data: dict) -> Settings:
-        return Settings.model_validate(data)
+        try:
+            return _record(Schema.model_validate(data))
+        except ValidationError as exc:
+            raise InvalidSettings([dict(e) for e in exc.errors(include_url=False, include_context=False)]) from exc
 
     def to_data(self, settings: Settings) -> dict:
-        return settings.model_dump(mode="json")
+        return _checked(settings).model_dump(mode="json")
 
     def secret_fields(self) -> dict[str, list[str]]:
         found = {
             section: [name for name, field in info.annotation.model_fields.items()
                       if isinstance(field.json_schema_extra, dict) and field.json_schema_extra.get("secret")]
-            for section, info in Settings.model_fields.items()
+            for section, info in Schema.model_fields.items()
         }
         return {section: names for section, names in found.items() if names}

@@ -1,6 +1,4 @@
 """FastAPI router — the reports (modules.reports), at /api/reports."""
-from __future__ import annotations
-
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException, Response
 

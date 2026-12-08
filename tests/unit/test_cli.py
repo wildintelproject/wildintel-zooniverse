@@ -7,17 +7,17 @@ from unittest.mock import patch
 import pytest
 from typer.testing import CliRunner
 
-from wildintel_zooniverse.entrypoints.wiring.upload import upload_api
-from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
-from wildintel_zooniverse.cli.app import app
+from wildintel_zooniverse.entrypoints.wiring.container import upload_api
+from wildintel_zooniverse.entrypoints.wiring.container import trapper_api
+from wildintel_zooniverse.entrypoints.cli.app import app
 from wildintel_zooniverse.entrypoints.wiring import config
-from wildintel_zooniverse.core.schemas.requests import TrapperSelection
-from wildintel_zooniverse.entrypoints.wiring.metadata import metadata_api
-from wildintel_zooniverse.entrypoints.wiring.validation import validation_api
-from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection
+from wildintel_zooniverse.entrypoints.wiring.container import metadata_api
+from wildintel_zooniverse.entrypoints.wiring.container import validation_api
+from wildintel_zooniverse.entrypoints.wiring.container import sessions_service
 from wildintel_zooniverse.modules.sessions.domain.session import new_task_id
-from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
-from wildintel_zooniverse.entrypoints.wiring.zooniverse import downloads_api
+from wildintel_zooniverse.entrypoints.wiring.container import zooniverse_api
+from wildintel_zooniverse.entrypoints.wiring.container import downloads_api
 
 runner = CliRunner()
 
@@ -257,6 +257,6 @@ def test_check_missing_media_report_is_a_media_list(fake_trapper, tmp_path):
     assert result.exit_code == 0, result.output
     assert stream.call_args.args[2].selection.collection.pk == 33
 
-    from wildintel_zooniverse.core.id_parsing import parse_ids
+    from wildintel_zooniverse.entrypoints.cli.id_parsing import parse_ids
     # What import --media @FILE reads.
     assert parse_ids(out.read_text(), "media") == ([3], 0)

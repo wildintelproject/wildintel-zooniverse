@@ -21,17 +21,15 @@ from dataclasses import dataclass
 from http import HTTPStatus
 from typing import Any
 
-import httpx
-import requests
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
-from panoptes_client.panoptes import PanoptesAPIException
 from pydantic import BaseModel, ConfigDict
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import JSONResponse
-from trapper_client import err as trapper
 
+from wildintel_zooniverse.modules.trapper.domain import errors as trapper
+from wildintel_zooniverse.modules.zooniverse.domain import errors as zooniverse
 from wildintel_zooniverse.modules.backup.domain.archive import BackupError
 from wildintel_zooniverse.modules.classifications.domain.registry import UnsupportedWorkflow
 from wildintel_zooniverse.modules.reports.domain.ports import BadFormat, ReportError
@@ -83,16 +81,16 @@ KINDS: dict[type[BaseException], Kind] = {
     SessionMissing: Kind("session-missing", "The unfinished run is not there"),
     UnsupportedWorkflow: Kind("workflow-not-exportable", "The workflow can't be exported"),
     # Trapper
-    trapper.UnauthorizedError: Kind("trapper-not-authorized", "Trapper refused the account"),
-    trapper.ForbiddenError: Kind("trapper-forbidden", "Trapper doesn't allow it"),
-    trapper.NotFoundError: Kind("trapper-not-there", "Trapper doesn't have it"),
-    trapper.ServerError: Kind("trapper-failed", "Trapper failed"),
-    httpx.ConnectError: Kind("trapper-unreachable", "Trapper can't be reached"),
-    httpx.TimeoutException: Kind("trapper-timed-out", "Trapper took too long to answer"),
+    trapper.TrapperUnauthorized: Kind("trapper-not-authorized", "Trapper refused the account"),
+    trapper.TrapperForbidden: Kind("trapper-forbidden", "Trapper doesn't allow it"),
+    trapper.TrapperNotFound: Kind("trapper-not-there", "Trapper doesn't have it"),
+    trapper.TrapperFailed: Kind("trapper-failed", "Trapper failed"),
+    trapper.TrapperUnreachable: Kind("trapper-unreachable", "Trapper can't be reached"),
+    trapper.TrapperTimedOut: Kind("trapper-timed-out", "Trapper took too long to answer"),
     # Zooniverse
-    PanoptesAPIException: Kind("zooniverse-refused", "Zooniverse refused it"),
-    requests.ConnectionError: Kind("zooniverse-unreachable", "Zooniverse can't be reached"),
-    requests.Timeout: Kind("zooniverse-timed-out", "Zooniverse took too long to answer"),
+    zooniverse.ZooniverseRefused: Kind("zooniverse-refused", "Zooniverse refused it"),
+    zooniverse.ZooniverseUnreachable: Kind("zooniverse-unreachable", "Zooniverse can't be reached"),
+    zooniverse.ZooniverseTimedOut: Kind("zooniverse-timed-out", "Zooniverse took too long to answer"),
     # this computer
     FolderPickerUnavailable: Kind("no-folder-picker", "There is no folder picker"),
 }

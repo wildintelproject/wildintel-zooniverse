@@ -30,17 +30,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 from itertools import pairwise
-from typing import Protocol
 
-
-class Criteria(Protocol):
-    """The upload criteria of a run: the API's UploadCriteria."""
-    max_interval: int
-    images_per_sequence: int
-    only_classified: bool
-    remove_middle_humans: bool
-    remove_middle_vehicles: bool
-    collapse_empty_sequences: bool
+from wildintel_zooniverse.modules.trapper.domain.selection import UploadCriteria
 
 
 @dataclass
@@ -110,7 +101,7 @@ class DeploymentSelection:
         }
 
 
-def is_candidate(c: Candidate, criteria: Criteria) -> bool:
+def is_candidate(c: Candidate, criteria: UploadCriteria) -> bool:
     if not c.public:
         return False
     return not criteria.only_classified or bool(c.observation_types - {"unclassified"})
@@ -172,7 +163,7 @@ def _removed_as(c: Candidate, removed_types: set[str]) -> str | None:
 
 
 def select_deployment(
-    deployment_id: str, images: list[Candidate], criteria: Criteria, *, detail: bool = False,
+    deployment_id: str, images: list[Candidate], criteria: UploadCriteria, *, detail: bool = False,
 ) -> DeploymentSelection:
     result = DeploymentSelection(deployment_id=deployment_id, images=len(images))
     candidates = [c for c in images if is_candidate(c, criteria)]

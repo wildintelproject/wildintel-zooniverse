@@ -1,4 +1,4 @@
-"""services.folder_picker — the actual dialog tools are all mocked, so
+"""shared.desktop's folder picker — the actual dialog tools are all mocked, so
 these never pop a real window."""
 from unittest.mock import MagicMock, patch
 

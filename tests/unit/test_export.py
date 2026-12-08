@@ -12,7 +12,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
-from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
+from wildintel_zooniverse.entrypoints.wiring.container import zooniverse_api
 
 TRAPPER = "https://trapper.example.org"
 SELECTION = {
@@ -268,7 +268,7 @@ def test_workflows_say_which_can_be_exported(monkeypatch):
 
 def test_the_export_folder_is_the_settings_when_it_has_one(tmp_path: Path):
     from wildintel_zooniverse.entrypoints.wiring import config
-    from wildintel_zooniverse.entrypoints.wiring.classifications import export_service
+    from wildintel_zooniverse.entrypoints.wiring.container import export_service
 
     before = config.load_settings()
     assert export_service().default_output_dir() == config.get_app_documents_dir() / "exports"
@@ -283,8 +283,8 @@ def test_the_export_folder_is_the_settings_when_it_has_one(tmp_path: Path):
 
 
 def test_the_export_folder_can_be_opened(tmp_path: Path, monkeypatch):
-    from wildintel_zooniverse.entrypoints.wiring.classifications import export_service
-    from wildintel_zooniverse.web.api.routers import export as router
+    from wildintel_zooniverse.entrypoints.wiring.container import export_service
+    from wildintel_zooniverse.entrypoints.api import export as router
 
     opened = []
     monkeypatch.setattr(export_service(), "default_output_dir", lambda: tmp_path)
@@ -298,7 +298,7 @@ def test_the_export_folder_can_be_opened(tmp_path: Path, monkeypatch):
 
 
 def test_a_missing_export_folder_is_reported(tmp_path: Path, monkeypatch):
-    from wildintel_zooniverse.entrypoints.wiring.classifications import export_service
+    from wildintel_zooniverse.entrypoints.wiring.container import export_service
 
     monkeypatch.setattr(export_service(), "default_output_dir", lambda: tmp_path / "nope")
     response = _client().post("/api/export/open-folder")
@@ -351,8 +351,8 @@ def test_a_half_downloaded_raw_csv_is_not_kept(fake, tmp_path: Path, monkeypatch
 
 
 def test_only_the_export_folder_and_what_is_in_it_can_be_opened(tmp_path: Path, monkeypatch):
-    from wildintel_zooniverse.entrypoints.wiring.classifications import export_service
-    from wildintel_zooniverse.web.api.routers import export as router
+    from wildintel_zooniverse.entrypoints.wiring.container import export_service
+    from wildintel_zooniverse.entrypoints.api import export as router
 
     opened = []
     mine = tmp_path / "wf1_cp2_col3_x"

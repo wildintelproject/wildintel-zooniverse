@@ -1,12 +1,10 @@
-"""The settings and folders for the code not moved into modules yet (core/, cli/), which has no container to ask. No
-module uses it."""
+"""The settings and folders, as short functions for the command line and the tests. No module uses it."""
 from __future__ import annotations
 
 from pathlib import Path
 
-from wildintel_zooniverse.entrypoints.wiring.settings import settings_service
-from wildintel_zooniverse.modules.settings.domain.models import ConfigInfo  # noqa: F401
-from wildintel_zooniverse.modules.settings.infrastructure.schema import Settings  # noqa: F401
+from wildintel_zooniverse.entrypoints.wiring.container import settings_service
+from wildintel_zooniverse.modules.settings.domain.models import ConfigInfo, Settings  # noqa: F401
 from wildintel_zooniverse.shared import folders
 
 

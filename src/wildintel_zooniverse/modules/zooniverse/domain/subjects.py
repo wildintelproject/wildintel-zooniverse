@@ -12,6 +12,8 @@ from pathlib import Path
 EXPORT_COOLDOWN_S = 24 * 60 * 60
 EXPORT_DONE_STATES = ("ready", "finished")
 
+LICENSE = "http://creativecommons.org/licenses/by-nc/4.0/legalcode"
+
 _NAME_RE = re.compile(r"^(\d+)_x_")
 _EXTERNAL_ID_RE = re.compile(r":(\d+)$")
 _MEDIA_ID_RE = re.compile(r":media:(\d+)\s*$")
@@ -68,3 +70,19 @@ def subject_file_name(subject_id, metadata: dict, url: str | None) -> str:
 def folder_name(subject_set: dict) -> str:
     safe = re.sub(r"[^\w.-]+", "_", subject_set["display_name"] or "").strip("_")
     return f"{subject_set['id']}_{safe}" if safe else str(subject_set["id"])
+
+
+def trapper_metadata(trapper_url: str, media_id: int, image_name: str) -> dict:
+    """A subject's metadata for a Trapper media — also what validation
+    expects to find."""
+    base = trapper_url.rstrip("/") + "/"
+    media = f"{base}storage/resource/media/{media_id}"
+    return {
+        "external_id": f"{base}:media:{media_id}",
+        "preview": f"{media}/pfile/",
+        "link": f"{media}/file/",
+        "thumbnail": f"{media}/tfile/",
+        "origin": base,
+        "license": LICENSE,
+        "image_name": image_name,
+    }

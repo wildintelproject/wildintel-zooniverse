@@ -8,7 +8,6 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 
-import httpx
 from tenacity import Retrying, before_sleep_log, retry_if_exception, stop_after_attempt, wait_exponential
 
 logger = logging.getLogger(__name__)
@@ -50,11 +49,3 @@ class RetryPolicy:
             sleep=cancel.wait,
             before_sleep=before_sleep_log(logger, logging.WARNING),
         )
-
-
-def download_retryable(exc: BaseException) -> bool:
-    """Network failures and server-side errors — never a 4xx (a missing
-    file stays missing)."""
-    if isinstance(exc, httpx.HTTPStatusError):
-        return exc.response.status_code >= 500 or exc.response.status_code == 429
-    return isinstance(exc, httpx.TransportError)

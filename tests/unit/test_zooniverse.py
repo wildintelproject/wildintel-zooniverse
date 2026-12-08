@@ -5,8 +5,9 @@ from unittest.mock import patch
 import pytest
 from fastapi.testclient import TestClient
 from panoptes_client.panoptes import PanoptesAPIException
+from wildintel_zooniverse.modules.zooniverse.domain.errors import ZooniverseRefused
 from wildintel_zooniverse.modules.zooniverse.infrastructure import panoptes as panoptes_adapter
-from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
+from wildintel_zooniverse.entrypoints.wiring.container import zooniverse_api
 from wildintel_zooniverse.shared.retry import RetryPolicy
 
 CREDS = {"username": "alice", "password": "s3cret"}
@@ -158,9 +159,9 @@ def test_a_listing_gives_up_after_the_attempts_and_never_retries_a_4xx(monkeypat
 
     zoo, _ = _listing(monkeypatch, [PanoptesAPIException("Received HTTP status code 502 from API")] * 3 + [_subject(1)])
     import pytest
-    with pytest.raises(PanoptesAPIException, match="502"):
+    with pytest.raises(ZooniverseRefused, match="502"):
         list(zoo.iter_subjects("u", "p", 8))
 
     zoo, _ = _listing(monkeypatch, [PanoptesAPIException("Received HTTP status code 404 from API"), _subject(1)])
-    with pytest.raises(PanoptesAPIException, match="404"):
+    with pytest.raises(ZooniverseRefused, match="404"):
         list(zoo.iter_subjects("u", "p", 8))

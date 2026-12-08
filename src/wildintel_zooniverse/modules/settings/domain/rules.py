@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
-from typing import Any
+
+from wildintel_zooniverse.modules.settings.domain.models import Settings
 
 DEFAULT_CONFIG_ID = "default"
 DEFAULT_CONFIG_NAME = "Default config"
@@ -38,7 +39,7 @@ def check_names_a_file(config_id: str) -> None:
         raise BadConfigName(f"{config_id!r} can't name a config.")
 
 
-def keep_what_is_saved(new: Any, saved: Any, secrets: dict[str, list[str]]) -> None:
+def keep_what_is_saved(new: Settings, saved: Settings, secrets: dict[str, list[str]]) -> None:
     """Before saving what the settings page sends: a secret left blank keeps the saved one, and a blank URL or user name
     becomes none. `new` is changed in place."""
     for section, names in secrets.items():
@@ -49,3 +50,11 @@ def keep_what_is_saved(new: Any, saved: Any, secrets: dict[str, list[str]]) -> N
         for name in BLANK_IS_NONE:
             if hasattr(new_section, name) and not getattr(new_section, name):
                 setattr(new_section, name, None)
+
+
+class InvalidSettings(ValueError):
+    """Values the settings can't have: each one's place (``loc``) and what is wrong with it (``msg``)."""
+
+    def __init__(self, errors: list[dict]) -> None:
+        super().__init__("; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in errors))
+        self.errors = errors

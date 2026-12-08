@@ -6,12 +6,17 @@ wildintel-tools' "deployment_id starts with <collection>-" rule, which also list
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import httpx
-from trapper_client import TrapperClient
+from trapper_client import TrapperClient, err
 
-from wildintel_zooniverse.modules.trapper.domain.ports import ImportTimedOut, TrapperConnection, TrapperServer
+from wildintel_zooniverse.modules.trapper.domain.errors import ImportTimedOut
+from wildintel_zooniverse.modules.trapper.domain import errors
+
+from wildintel_zooniverse.modules.trapper.domain.ports import TrapperConnection, TrapperServer
 from wildintel_zooniverse.modules.trapper.domain.sampling import Candidate
 
 logger = logging.getLogger(__name__)
@@ -21,6 +26,26 @@ LIST_PAGE_SIZE = 200
 # Batch size for a deployment's media and observations — far more rows. Trapper's media endpoint ignores it and returns
 # every row in one page.
 MEDIA_PAGE_SIZE = 1000
+
+# The SDK's and the network's errors, as the domain's: the first class that fits.
+_ERRORS = (
+    (err.UnauthorizedError, errors.TrapperUnauthorized),
+    (err.ForbiddenError, errors.TrapperForbidden),
+    (err.NotFoundError, errors.TrapperNotFound),
+    (err.ServerError, errors.TrapperFailed),
+    (err.APIError, errors.TrapperError),
+    (httpx.ConnectError, errors.TrapperUnreachable),
+    (httpx.TimeoutException, errors.TrapperTimedOut),
+    (httpx.HTTPError, errors.TrapperError),
+)
+
+
+@contextmanager
+def _translated() -> Iterator[None]:
+    try:
+        yield
+    except (err.APIError, httpx.HTTPError) as exc:
+        raise next(ours for theirs, ours in _ERRORS if isinstance(exc, theirs))(str(exc)) from exc
 
 
 def _client(url: str, username: str, password: str, timeout: int | None = None) -> TrapperClient:
@@ -37,14 +62,17 @@ class SdkConnection(TrapperConnection):
     def __init__(self, client: TrapperClient) -> None:
         self._client = client
 
+    @_translated()
     def count_research_projects(self) -> int:
         # a one-item page: its pagination still says how many there are
         return self._client.research_projects.get(page=1, page_size=1).pagination.count
 
+    @_translated()
     def research_projects(self) -> list[dict]:
         projects = self._client.research_projects.where(page_size=LIST_PAGE_SIZE)
         return [{"pk": p.pk, "name": p.name or f"#{p.pk}", "acronym": p.acronym} for p in projects]
 
+    @_translated()
     def classification_projects(self, research_project_pk: int) -> list[dict]:
         projects = self._client.classification_projects.where(research_project=research_project_pk, page_size=LIST_PAGE_SIZE)
         return [{"pk": p.pk, "name": p.name, "is_active": p.is_active} for p in projects]
@@ -53,6 +81,7 @@ class SdkConnection(TrapperConnection):
         return self._client.classification_projects.get_all_project_collections(
             classification_project_pk, page_size=LIST_PAGE_SIZE).results
 
+    @_translated()
     def collections(self, classification_project_pk: int) -> list[dict]:
         return [
             {
@@ -64,6 +93,7 @@ class SdkConnection(TrapperConnection):
             for c in self._links(classification_project_pk)
         ]
 
+    @_translated()
     def deployments(self, research_project_pk: int, collection_pk: int) -> list[dict]:
         pairs = self._client.deployments.by_collection_with_counts(
             collection_pk, research_project=research_project_pk, page_size=LIST_PAGE_SIZE)
@@ -75,6 +105,7 @@ class SdkConnection(TrapperConnection):
             for d, count in pairs
         ]
 
+    @_translated()
     def collection_link(self, classification_project_pk: int, collection_pk: int) -> int | None:
         return next((link.pk for link in self._links(classification_project_pk) if link.collection_pk == collection_pk), None)
 
@@ -86,6 +117,7 @@ class SdkConnection(TrapperConnection):
             private_human="False", private_vehicle="False", page_size=MEDIA_PAGE_SIZE,
         )
 
+    @_translated()
     def images(self, project_pk: int, link_pk: int, deployment_pk: int) -> list[Candidate]:
         by_media: dict[int, Candidate] = {}
         for m in self._media(project_pk, link_pk, deployment_pk):
@@ -101,9 +133,11 @@ class SdkConnection(TrapperConnection):
                 candidate.observation_types.add(obs.observationType)
         return list(by_media.values())
 
+    @_translated()
     def media_names(self, project_pk: int, link_pk: int, deployment_pk: int) -> dict[int, str]:
         return {m.mediaID: m.fileName for m in self._media(project_pk, link_pk, deployment_pk)}
 
+    @_translated()
     def observation_ids(self, project_pk: int, link_pk: int, deployment_pk: int) -> dict[int, list[int]]:
         # in Trapper's own format (camtrapdp=False), the one that carries each row's _id
         by_media: dict[int, list[int]] = {}
@@ -113,12 +147,15 @@ class SdkConnection(TrapperConnection):
             by_media.setdefault(obs.mediaID, []).append(obs.id)
         return by_media
 
+    @_translated()
     def check_project(self, classification_project_pk: int) -> None:
         self._client.classification_projects.get_project_collections(classification_project_pk, page=1, page_size=1)
 
+    @_translated()
     def species(self) -> set[str]:
         return {sp.latin_name for sp in self._client.species.where(page_size=500) if getattr(sp, "latin_name", None)}
 
+    @_translated()
     def import_file(self, classification_project_pk: int, path: Path, *, approve: bool) -> tuple[str | None, str | None]:
         try:
             result = self._client.classification_results.import_classifications(
@@ -135,5 +172,6 @@ class SdkConnection(TrapperConnection):
 
 
 class SdkTrapperServer(TrapperServer):
+    @_translated()
     def connect(self, url: str, username: str, password: str, timeout: int | None = None) -> TrapperConnection:
         return SdkConnection(_client(url, username, password, timeout) if timeout else _client(url, username, password))

@@ -2,8 +2,6 @@
 observations CSV (the "Retrieve classifications" task; see
 modules.classifications), and importing it into Trapper
 (modules.trapper)."""
-from __future__ import annotations
-
 import json
 import logging
 from collections.abc import Iterator
@@ -15,13 +13,15 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
+from wildintel_zooniverse.entrypoints.error_messages import status_and_words
+from wildintel_zooniverse.modules.trapper.domain.ports import TrapperService
+from wildintel_zooniverse.modules.zooniverse.domain.ports import ZooniverseService
+from wildintel_zooniverse.entrypoints.api.errors import http_error
 from wildintel_zooniverse.entrypoints.api import problems
-from wildintel_zooniverse.entrypoints.api import upload
 from wildintel_zooniverse.entrypoints.api import zooniverse
 from wildintel_zooniverse.entrypoints.api import trapper
 from wildintel_zooniverse.shared.desktop import open_folder
-from wildintel_zooniverse.core.schemas.requests import ExportClassificationsRequest, ImportToTrapperRequest
-from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
+from wildintel_zooniverse.entrypoints.api.api_schemas import ExportClassificationsRequest, ImportToTrapperRequest
 from wildintel_zooniverse.shared.logging_setup import debugging
 from wildintel_zooniverse.modules.classifications.domain.export import TrapperSource
 from wildintel_zooniverse.modules.classifications.domain.ports import ClassificationsExportService
@@ -56,6 +56,7 @@ def open_export_folder(exports: FromDishka[ClassificationsExportService], req: O
 @router.post("/classifications")
 def export_classifications(
     req: ExportClassificationsRequest, reports: FromDishka[ReportsService], exports: FromDishka[ClassificationsExportService],
+    trapper_service: FromDishka[TrapperService], zooniverse_service: FromDishka[ZooniverseService],
 ) -> StreamingResponse:
     """Writes the workflow's classifications as a Trapper observations CSV,
     as NDJSON (see ClassificationsExportService.export_stream for its
@@ -63,10 +64,11 @@ def export_classifications(
     midway. A workflow the app can't export, bad credentials, a failing
     connection or a folder that can't be created is still a plain HTTP
     error."""
-    zoo_creds = zooniverse._resolve(req)
+    zoo_creds = zooniverse.resolve(zooniverse_service, req)
     t = req.trapper
-    url, username, password = trapper._resolve(t.model_copy(update={"url": t.url or t.selection.url}))
-    source = TrapperSource(url, username, password, t.selection)
+    url, username, password = trapper.resolve(trapper_service, t.model_copy(update={"url": t.url or t.selection.url}))
+    selection = t.selection.to_domain()
+    source = TrapperSource(url, username, password, selection)
     output_dir = Path(req.output_dir).expanduser() if req.output_dir and req.output_dir.strip() else (
         exports.default_output_dir()
     )
@@ -80,11 +82,11 @@ def export_classifications(
         raise HTTPException(400, f"Can't use the folder {output_dir}: {exc}") from exc
     except Exception as exc:
         logger.warning("Export failed to start: %s", exc, exc_info=debugging())
-        raise upload._http_exc(exc) from exc
+        raise http_error(exc) from exc
 
     recorder = Recorder("export_classifications", {
         "workflow_id": req.workflow_id, "regenerate": req.regenerate, "save_zoo_annotations": req.save_zoo_annotations,
-        "save_raw_export": req.save_raw_export, **selection_parameters(t.selection),
+        "save_raw_export": req.save_raw_export, **selection_parameters(selection),
     })
 
     def lines() -> Iterator[str]:
@@ -94,7 +96,7 @@ def export_classifications(
                 yield json.dumps(event) + "\n"
         except Exception as exc:
             logger.warning("Export failed midway: %s", exc, exc_info=debugging())
-            detail = upload._http_exc(exc).detail
+            detail = status_and_words(exc)[1]
             recorder.fail(str(detail))
             yield problems.stream_error(exc, detail)
         finally:
@@ -105,23 +107,23 @@ def export_classifications(
 
 
 @router.post("/import")
-def import_to_trapper(req: ImportToTrapperRequest) -> StreamingResponse:
+def import_to_trapper(req: ImportToTrapperRequest, trapper_service: FromDishka[TrapperService]) -> StreamingResponse:
     """Imports the CSVs into Trapper, one after another, as NDJSON (see
     TrapperService.import_stream for its lines). A file that isn't
     a CSV, bad credentials or a project that can't be reached is a plain
     HTTP error; a file Trapper refuses is reported, and the rest still go."""
     try:
-        files = trapper_api().check_files(req.files)
+        files = trapper_service.check_files(req.files)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
-    url, username, password = trapper._resolve(req)
+    url, username, password = trapper.resolve(trapper_service, req)
     try:
-        events = trapper_api().import_stream(
+        events = trapper_service.import_stream(
             (url, username, password), req.classification_project_id, files, approve=req.approve,
         )
     except Exception as exc:
         logger.warning("Trapper import failed to start: %s", exc, exc_info=debugging())
-        raise upload._http_exc(exc) from exc
+        raise http_error(exc) from exc
 
     def lines() -> Iterator[str]:
         try:
@@ -129,7 +131,7 @@ def import_to_trapper(req: ImportToTrapperRequest) -> StreamingResponse:
                 yield json.dumps(event) + "\n"
         except Exception as exc:
             logger.warning("Trapper import failed midway: %s", exc, exc_info=debugging())
-            yield problems.stream_error(exc, upload._http_exc(exc).detail)
+            yield problems.stream_error(exc, status_and_words(exc)[1])
         finally:
             events.close()
 

@@ -15,8 +15,9 @@ def _client() -> TestClient:
 @pytest.fixture(autouse=True)
 def settings():
     from wildintel_zooniverse.entrypoints.wiring import config
+    from wildintel_zooniverse.entrypoints.wiring.container import settings_service
 
-    config.save_settings(config.Settings.model_validate({
+    config.save_settings(settings_service().from_data({
         "TRAPPER": {"user_name": "alice", "user_password": "s3cret"},
         "ZOONIVERSE": {"user_password": "pw", "export_output_dir": "/here"},
     }))

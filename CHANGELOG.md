@@ -38,7 +38,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   unfinished runs, the settings, the export of classifications, the upload, the validation, the metadata and
   what is asked of Trapper and Zooniverse are now modules (`modules/reports`, `modules/sessions`,
   `modules/settings`, `modules/classifications`, `modules/trapper`, `modules/zooniverse`,
-  `modules/upload`, `modules/validation`, `modules/metadata`). Nothing changes for users. Adds the `dishka` dependency.
+  `modules/upload`, `modules/validation`, `modules/metadata`); the routers and the command line are in
+  `entrypoints/`. The modules pass each other typed records, Trapper's and Zooniverse's errors are the app's own, and which
+  module may use which is tested. Nothing changes for users. Adds the `dishka` dependency.
 - **Look of the app**, as the other WildINTEL apps: its own logo (a bear), the same header — with
   where you are and a language button (English only for now) — and footer, a new welcome page that can
   be turned off, a segmented progress bar in the wizard and wider pages.

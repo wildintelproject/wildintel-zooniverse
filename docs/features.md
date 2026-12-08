@@ -155,7 +155,7 @@ the app's own `settings.toml`, editable from the ⚙️ page.
 ## Command line
 
 Everything above is also a command of `wildintel-zooniverse` — wildintel-tools' `zooniverse`
-commands and options, on the same core as the web app: the same selection and sampling, the
+commands and options, on the same modules as the web app: the same selection and sampling, the
 same pipeline, the same settings, and the same sessions, so an upload started in one can be
 resumed in the other. Progress is shown as rich progress bars (a total, one per deployment, and
 the files in flight); Ctrl+C stops cleanly. Id options take files and the checks' reports

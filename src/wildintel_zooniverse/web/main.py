@@ -11,9 +11,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from wildintel_zooniverse.entrypoints.api import app_settings, backup, metadata, problems, reports, sessions, trapper, upload, validation, zooniverse
-from wildintel_zooniverse.entrypoints.wiring.container import make_app_container
-from wildintel_zooniverse.web.api.routers import export, health
+from wildintel_zooniverse.entrypoints.api import (
+    app_settings, backup, export, health, metadata, problems, reports, sessions, trapper, upload, validation, zooniverse,
+)
+from wildintel_zooniverse.entrypoints.wiring.container import app_container
 from wildintel_zooniverse.web.access import LocalAccess
 from wildintel_zooniverse.web.settings import configure_logging, settings
 
@@ -39,7 +40,7 @@ for _router in [
     app.include_router(_router)
 
 # The modules, given to the routers that ask for them as FromDishka[...] (see entrypoints/wiring).
-setup_dishka(make_app_container(), app)
+setup_dishka(app_container(), app)
 
 
 def _static_dir() -> Path | None:

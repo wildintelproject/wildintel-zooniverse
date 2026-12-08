@@ -9,24 +9,24 @@ from typing import Annotated, Optional
 import typer
 from rich.table import Column, Table
 
-from wildintel_zooniverse.entrypoints.wiring.metadata import metadata_api
-from wildintel_zooniverse.entrypoints.wiring.validation import validation_api
+from wildintel_zooniverse.entrypoints.wiring.container import metadata_api
+from wildintel_zooniverse.entrypoints.wiring.container import validation_api
 from wildintel_zooniverse.modules.metadata.domain.changes import TrapperSource as MetadataSource
 from wildintel_zooniverse.modules.validation.domain.report import TrapperComparison
-from wildintel_zooniverse.entrypoints.wiring.zooniverse import downloads_api
-from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
-from wildintel_zooniverse.entrypoints.wiring.classifications import export_service
+from wildintel_zooniverse.entrypoints.wiring.container import downloads_api
+from wildintel_zooniverse.entrypoints.wiring.container import trapper_api
+from wildintel_zooniverse.entrypoints.wiring.container import export_service
 from wildintel_zooniverse.modules.classifications.domain.export import TrapperSource
-from wildintel_zooniverse.cli.common import (
+from wildintel_zooniverse.entrypoints.cli.common import (
     call, console, fail, id_list, output_path, pk_list, resolve_selection, trapper_credentials, write_json,
     zooniverse_credentials,
 )
-from wildintel_zooniverse.cli.commands_upload import (
+from wildintel_zooniverse.entrypoints.cli.commands_upload import (
     ClassificationProject, CollapseEmpty, Deployments, ExcludeDeployments, ImagesPerSequence, MaxInterval,
     MiddleHumans, MiddleVehicles, OnlyClassified, ResearchProject,
 )
-from wildintel_zooniverse.cli.common import criteria as make_criteria
-from wildintel_zooniverse.cli.render import ItemsView, progress_bars, run
+from wildintel_zooniverse.entrypoints.cli.common import criteria as make_criteria
+from wildintel_zooniverse.entrypoints.cli.render import ItemsView, progress_bars, run
 from wildintel_zooniverse.shared.id_lists import IdLists
 
 CollectionOption = Annotated[Optional[int], typer.Option("--collection", "-c", help="Trapper collection pk.")]

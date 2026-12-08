@@ -1,6 +1,4 @@
-"""The contract of Trapper (TrapperService), what it refuses, and its ports: the server and the files to import.
-
-A selection is the run's own record of what was chosen (the API's TrapperSelection)."""
+"""The contract of Trapper (TrapperService), what it refuses, and its ports: the server and the files to import."""
 from __future__ import annotations
 
 import builtins
@@ -8,13 +6,9 @@ from abc import ABC, abstractmethod
 from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
 
-from wildintel_zooniverse.modules.trapper.domain.sampling import Candidate, Criteria, DeploymentSelection
-
-
-class ImportTimedOut(Exception):
-    """Trapper didn't answer an import in time — it may still be doing it."""
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection, UploadCriteria
+from wildintel_zooniverse.modules.trapper.domain.sampling import Candidate, DeploymentSelection
 
 
 class TrapperService(ABC):
@@ -56,7 +50,7 @@ class TrapperService(ABC):
 
     @abstractmethod
     def selections_stream(
-        self, url: str, username: str, password: str, selection: Any, criteria: Criteria,
+        self, url: str, username: str, password: str, selection: TrapperSelection, criteria: UploadCriteria,
         *, detail: bool = False, task_id: str | None = None,
     ) -> Iterator[DeploymentSelection]:
         """The images the criteria keep of each chosen deployment. With task_id, each deployment's images are cached in
@@ -64,17 +58,17 @@ class TrapperService(ABC):
 
     @abstractmethod
     def preview_stream(
-        self, url: str, username: str, password: str, selection: Any, criteria: Criteria,
+        self, url: str, username: str, password: str, selection: TrapperSelection, criteria: UploadCriteria,
         *, detail: bool = False, task_id: str | None = None,
     ) -> Iterator[dict]:
         """How many images of each deployment the criteria keep; with detail, also its sequences."""
 
     @abstractmethod
-    def media_index_stream(self, url: str, username: str, password: str, selection: Any) -> Iterator[tuple[str, dict[int, str]]]:
+    def media_index_stream(self, url: str, username: str, password: str, selection: TrapperSelection) -> Iterator[tuple[str, dict[int, str]]]:
         """Every image of each deployment, not only those an upload keeps: (deployment id, {media id: file name})."""
 
     @abstractmethod
-    def observation_index_stream(self, url: str, username: str, password: str, selection: Any) -> Iterator[tuple[str, dict[int, builtins.list[int]]]]:
+    def observation_index_stream(self, url: str, username: str, password: str, selection: TrapperSelection) -> Iterator[tuple[str, dict[int, builtins.list[int]]]]:
         """Each deployment's observations: (deployment id, {media id: [observation _id]})."""
 
     @abstractmethod

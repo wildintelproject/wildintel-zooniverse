@@ -63,7 +63,8 @@ settings = ServerSettings()
 def configure_logging() -> None:
     """Console + log file, at the settings page's level (see logging_setup).
     `log_level` here is only uvicorn's own, in development (wzcli)."""
-    from wildintel_zooniverse.entrypoints.wiring import settings as _  # noqa: F401 — tells the log the saved level
+    from wildintel_zooniverse.entrypoints.wiring.container import connect_logging
     from wildintel_zooniverse.shared import logging_setup
 
+    connect_logging()
     logging_setup.configure()

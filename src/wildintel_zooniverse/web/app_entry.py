@@ -53,7 +53,7 @@ def _serve() -> None:
 
 if __name__ == "__main__":
     if sys.argv[1:]:
-        from wildintel_zooniverse.cli.app import run
+        from wildintel_zooniverse.entrypoints.cli.app import run
 
         run()
     else:

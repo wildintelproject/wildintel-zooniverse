@@ -13,7 +13,8 @@ go to Zooniverse (`domain/sampling.py` says the rules) and importing an export's
 ## What it refuses
 
 `ValueError` for missing credentials, a collection that isn't in the project or a file that isn't a CSV. What Trapper
-itself refuses comes as the SDK's errors, which the API answers by their kind.
+itself refuses, or a failed connection, comes as a `TrapperError` (`domain/errors.py`): the adapter translates the
+SDK's and the network's errors.
 
 ## How it is made
 

@@ -10,7 +10,7 @@ from rich.progress import BarColumn, Progress, ProgressColumn, SpinnerColumn, Ta
 from rich.table import Column
 from rich.text import Text
 
-from wildintel_zooniverse.cli.common import console, err_console
+from wildintel_zooniverse.entrypoints.cli.common import console, err_console
 
 
 class CountColumn(ProgressColumn):

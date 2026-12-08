@@ -22,7 +22,7 @@ from wildintel_zooniverse.modules.zooniverse.domain.subjects import folder_name
 from wildintel_zooniverse.modules.settings.domain.ports import SettingsService
 from wildintel_zooniverse.shared.id_lists import IdLists
 from wildintel_zooniverse.shared.logging_setup import debugging
-from wildintel_zooniverse.shared.retry import RetryPolicy, download_retryable
+from wildintel_zooniverse.shared.retry import RetryPolicy
 
 logger = logging.getLogger(__name__)
 
@@ -66,7 +66,7 @@ class _Downloader:
         self.events.put({**event, "type": "step"})
         part = target.with_name(target.name + ".part")
         try:
-            self._settings.retry.call(self._images.fetch, subject["url"], part, retry_if=download_retryable, cancel=self._cancel)
+            self._settings.retry.call(self._images.fetch, subject["url"], part, retry_if=self._images.retryable, cancel=self._cancel)
             part.replace(target)
         except Exception as exc:
             part.unlink(missing_ok=True)

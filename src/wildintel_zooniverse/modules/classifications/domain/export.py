@@ -22,8 +22,8 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
 
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection
 from wildintel_zooniverse.modules.classifications.domain.models import ClassificationInfo
 from wildintel_zooniverse.modules.zooniverse.domain.subjects import media_id_of
 
@@ -38,11 +38,11 @@ SKIP_REASONS = ("not_in_trapper", "no_media_id", "no_valid_classifications", "no
 
 @dataclass
 class TrapperSource:
-    """Where in Trapper the media of the export are. `selection` is the run's own record of them."""
+    """Where in Trapper the media of the export are."""
     url: str
     username: str
     password: str
-    selection: Any
+    selection: TrapperSelection
 
 
 def parse_subject_ids(value: str | None) -> list[int]:

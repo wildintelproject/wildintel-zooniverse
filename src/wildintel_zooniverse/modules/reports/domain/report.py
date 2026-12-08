@@ -20,7 +20,8 @@ import logging
 import re
 from datetime import datetime, timezone
 from pathlib import PurePath
-from typing import Any
+
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +32,7 @@ MAX_ENTRIES = 20000
 _ID = re.compile(r"^\d{8}-\d{6}_(update_metadata|validation|download_subject_sets|export_classifications)(-\d+)?$")
 
 
-def selection_parameters(selection: Any) -> dict:
+def selection_parameters(selection: TrapperSelection) -> dict:
     """What a Trapper selection says of itself, for a report's parameters."""
     return {
         "trapper": selection.url, "research_project": selection.research_project.name,
