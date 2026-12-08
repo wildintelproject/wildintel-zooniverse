@@ -1,0 +1,56 @@
+"""The reports as JSON files, one each, in a folder."""
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from datetime import datetime
+from pathlib import Path
+
+from wildintel_zooniverse.modules.reports.domain.ports import KeptReports, ReportError
+
+
+class ReportFiles(KeptReports):
+    def __init__(self, folder: Callable[[], Path]) -> None:
+        """`folder` is asked each time: the user's folders aren't fixed when the app is put together."""
+        self._folder = folder
+
+    def keep(self, report: dict) -> str:
+        root = self._folder()
+        root.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        report_id, n = f"{stamp}_{report['kind']}", 1
+        while (root / f"{report_id}.json").exists():
+            n += 1
+            report_id = f"{stamp}_{report['kind']}-{n}"
+        report["id"] = report_id
+        self.put(report)
+        return report_id
+
+    def put(self, report: dict) -> None:
+        root = self._folder()
+        root.mkdir(parents=True, exist_ok=True)
+        tmp = root / f"{report['id']}.json.tmp"
+        tmp.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(root / f"{report['id']}.json")
+
+    def _path(self, report_id: str) -> Path:
+        path = self._folder() / f"{report_id}.json"
+        if not path.is_file():
+            raise ReportError(f"There is no report '{report_id}'.")
+        return path
+
+    def read(self, report_id: str) -> dict:
+        return json.loads(self._path(report_id).read_text(encoding="utf-8"))
+
+    def all(self) -> list[dict]:
+        root = self._folder()
+        reports = []
+        for path in sorted(root.glob("*.json"), reverse=True) if root.is_dir() else []:
+            try:
+                reports.append(json.loads(path.read_text(encoding="utf-8")))
+            except (OSError, ValueError):
+                continue
+        return reports
+
+    def delete(self, report_id: str) -> None:
+        self._path(report_id).unlink()

@@ -1,8 +1,5 @@
-"""The reports: a record of what a run of the Utils tasks (update metadata, validation, download of subject sets,
-export of classifications) found and did — what the screen shows of it, kept so it can be looked at, downloaded
-or deleted afterwards.
-
-A report is a JSON file in config.get_reports_dir():
+"""What a report is: a record of what a run of the Utils tasks (update metadata, validation, download of subject
+sets, export of classifications) found and did.
 
     {"id", "kind": "update_metadata" | "validation" | "download_subject_sets" | "export_classifications",
      "title", "created_at", "finished_at", "status": "done" | "stopped" | "error", "error"?,
@@ -11,22 +8,19 @@ A report is a JSON file in config.get_reports_dir():
 
 `parameters` says what was asked (never a password); `totals` are the counts the screen shows; `outputs` where
 the run left its files; `entries` the rows worth keeping — the changes made, the problems found, the failures —
-at most MAX_ENTRIES of them (`entries_total` counts them all). The same file gives the CSV.
+at most MAX_ENTRIES of them (`entries_total` counts them all). The same report gives the CSV.
 
-A Recorder is fed the events of a run's stream, as they go by, and writes the report when the stream ends — also
+A Recorder is fed the events of a run's stream, as they go by, and makes the report when the stream ends — also
 when it is stopped or fails, so what was done up to then is kept."""
 from __future__ import annotations
 
 import csv
 import io
-import json
 import logging
 import re
-from datetime import datetime, timedelta, timezone
-from pathlib import Path
+from datetime import datetime, timezone
+from pathlib import PurePath
 from typing import Any
-
-from wildintel_zooniverse.core import config
 
 logger = logging.getLogger(__name__)
 
@@ -35,10 +29,6 @@ KINDS = ("update_metadata", "validation", "download_subject_sets", "export_class
 MAX_ENTRIES = 20000
 
 _ID = re.compile(r"^\d{8}-\d{6}_(update_metadata|validation|download_subject_sets|export_classifications)(-\d+)?$")
-
-
-class ReportError(ValueError):
-    """A report that isn't there, or isn't a report's id — reported to the user."""
 
 
 def selection_parameters(selection: Any) -> dict:
@@ -55,10 +45,8 @@ def lists_parameters(include: list[int] | None, exclude: list[int]) -> dict:
     return {"only_subjects": None if include is None else len(include), "never_subjects": len(exclude)}
 
 
-# ── recording ────────────────────────────────────────────────────────────────
-
 class Recorder:
-    """Collects a run's events into a report, and saves it with save() — once, when the run ends."""
+    """Collects a run's events into a report, which ReportsService.save_run keeps — once, when the run ends."""
 
     def __init__(self, kind: str, parameters: dict) -> None:
         assert kind in KINDS, kind
@@ -174,10 +162,15 @@ class Recorder:
                                  "detail": " ".join(str(i) for i in event.get("samples", {}).get(reason, [])[:10])})
             files = list(event["files"]) + [f for f in (event.get("zoo_annotations_file"), event.get("raw_export_file")) if f]
             for f in files:
-                self._entry({"kind": "file", "what": Path(f["path"]).name, "count": f.get("rows", ""), "detail": f"{f['bytes']} bytes"})
+                self._entry({"kind": "file", "what": PurePath(f["path"]).name, "count": f.get("rows", ""), "detail": f"{f['bytes']} bytes"})
             self.outputs["folder"] = event.get("run_dir") or event.get("output_dir") or ""
 
-    # --- saving
+    # --- the report
+
+    @property
+    def started(self) -> bool:
+        """Whether the run got going: one that never did leaves no report."""
+        return self.events > 0 or bool(self.error)
 
     @property
     def status(self) -> str:
@@ -207,80 +200,14 @@ class Recorder:
             report["error"] = self.error
         return report
 
-    def save(self) -> str | None:
-        """Writes the report — nothing if the run never got going. Never raises."""
-        if self.events == 0 and not self.error:
-            return None
-        try:
-            return save(self.report())
-        except Exception:
-            logger.warning("Could not save the report of a %s run", self.kind, exc_info=True)
-            return None
+
+def is_report_id(report_id: str) -> bool:
+    return bool(_ID.match(report_id))
 
 
-# ── the files ────────────────────────────────────────────────────────────────
-
-def save(report: dict, root: Path | None = None) -> str:
-    """Writes the report to the reports folder and returns its id — also set in the report."""
-    root = root or config.get_reports_dir()
-    root.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    report_id, n = f"{stamp}_{report['kind']}", 1
-    while (root / f"{report_id}.json").exists():
-        n += 1
-        report_id = f"{stamp}_{report['kind']}-{n}"
-    report["id"] = report_id
-    tmp = root / f"{report_id}.json.tmp"
-    tmp.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(root / f"{report_id}.json")
-    return report_id
-
-
-def _path(report_id: str, root: Path | None) -> Path:
-    if not _ID.match(report_id):
-        raise ReportError(f"'{report_id}' isn't a report.")
-    path = (root or config.get_reports_dir()) / f"{report_id}.json"
-    if not path.is_file():
-        raise ReportError(f"There is no report '{report_id}'.")
-    return path
-
-
-def read(report_id: str, root: Path | None = None) -> dict:
-    """Raises:
-        ReportError: it isn't a report's id, or there is no such report.
-    """
-    return json.loads(_path(report_id, root).read_text(encoding="utf-8"))
-
-
-def list_reports(root: Path | None = None) -> list[dict]:
-    """What each report says of itself, newest first — without its entries."""
-    root = root or config.get_reports_dir()
-    out = []
-    for path in sorted(root.glob("*.json"), reverse=True) if root.is_dir() else []:
-        try:
-            report = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        out.append({k: report.get(k) for k in ("id", "kind", "title", "created_at", "finished_at", "status", "totals", "entries_total")})
-    return out
-
-
-def delete(report_id: str, root: Path | None = None) -> None:
-    _path(report_id, root).unlink()
-
-
-def delete_older_than(days: int, root: Path | None = None) -> int:
-    """Deletes the reports older than `days` days, and says how many."""
-    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
-    gone = 0
-    for item in list_reports(root):
-        try:
-            if datetime.fromisoformat(item["created_at"]) < cutoff:
-                delete(item["id"], root)
-                gone += 1
-        except (TypeError, ValueError, ReportError):
-            continue
-    return gone
+def summary(report: dict) -> dict:
+    """What a report says of itself, without its entries."""
+    return {k: report.get(k) for k in ("id", "kind", "title", "created_at", "finished_at", "status", "totals", "entries_total")}
 
 
 def to_csv(report: dict) -> str:

@@ -42,7 +42,7 @@ def get_sessions_dir() -> Path:
 
 
 def get_reports_dir() -> Path:
-    """Where the reports of the runs are kept — see services.report_service."""
+    """Where the reports of the runs are kept — see modules.reports."""
     return get_app_documents_dir() / "reports"
 
 

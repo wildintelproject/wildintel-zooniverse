@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import TypeVar
 
 import requests
+from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from panoptes_client.panoptes import PanoptesAPIException
@@ -19,12 +20,14 @@ from wildintel_zooniverse.core.schemas.requests import (
     DownloadSubjectSetsRequest, LookupSubjectsRequest, SubjectSetPageRequest, SubjectSetsRequest, WorkflowExportRequest,
     WorkflowsRequest, ZooniverseCredentials,
 )
-from wildintel_zooniverse.core.services import report_service, subject_download_service, subjects_service, zooniverse_service
+from wildintel_zooniverse.core.services import subject_download_service, subjects_service, zooniverse_service
 from wildintel_zooniverse.core.services.annotations import registry
 from wildintel_zooniverse.core.services.id_lists import IdLists
 from wildintel_zooniverse.core.logging_setup import debugging
+from wildintel_zooniverse.modules.reports.domain.ports import ReportsService
+from wildintel_zooniverse.modules.reports.domain.report import Recorder, lists_parameters
 
-router = APIRouter(prefix="/api/zooniverse", tags=["zooniverse"])
+router = APIRouter(prefix="/api/zooniverse", tags=["zooniverse"], route_class=DishkaSyncRoute)
 logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
@@ -123,7 +126,7 @@ def download_defaults() -> dict:
 
 
 @router.post("/download-subject-sets")
-def download_subject_sets(req: DownloadSubjectSetsRequest) -> StreamingResponse:
+def download_subject_sets(req: DownloadSubjectSetsRequest, reports: FromDishka[ReportsService]) -> StreamingResponse:
     """Downloads the subject sets' images to a folder, as NDJSON (see
     subject_download_service.download_stream for its lines), then {"type":
     "error", "detail": ...} if something fails midway. A missing subject
@@ -144,9 +147,9 @@ def download_subject_sets(req: DownloadSubjectSetsRequest) -> StreamingResponse:
         logger.warning("Zooniverse call failed: %s", exc, exc_info=debugging())
         raise _http_exc(exc) from exc
 
-    recorder = report_service.Recorder("download_subject_sets", {
+    recorder = Recorder("download_subject_sets", {
         "subject_set_ids": req.subject_set_ids, "folder": str(output_dir), "overwrite": req.overwrite,
-        **report_service.lists_parameters(req.include_subjects, req.exclude_subjects),
+        **lists_parameters(req.include_subjects, req.exclude_subjects),
     })
 
     def lines() -> Iterator[str]:
@@ -161,6 +164,6 @@ def download_subject_sets(req: DownloadSubjectSetsRequest) -> StreamingResponse:
             yield json.dumps({"type": "error", "detail": detail}) + "\n"
         finally:
             events.close()
-            recorder.save()
+            reports.save_run(recorder)
 
     return StreamingResponse(lines(), media_type="application/x-ndjson")
