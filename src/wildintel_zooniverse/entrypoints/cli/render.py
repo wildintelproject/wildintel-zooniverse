@@ -5,12 +5,18 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
+from typing import TypeVar
 
 from rich.progress import BarColumn, Progress, ProgressColumn, SpinnerColumn, Task, TaskID, TextColumn, TimeElapsedColumn
 from rich.table import Column
 from rich.text import Text
 
+from wildintel_zooniverse.modules.metadata.domain.records import SubjectChanged
+from wildintel_zooniverse.modules.upload.domain.records import ImageProgress, SubjectSetTarget, UploadDone, UploadEvent
+from wildintel_zooniverse.modules.zooniverse.domain.records import SubjectDownload
 from wildintel_zooniverse.entrypoints.cli.common import console, err_console
+
+Event = TypeVar("Event")
 
 
 class CountColumn(ProgressColumn):
@@ -36,14 +42,14 @@ def progress_bars() -> Iterator[Progress]:
         yield progress
 
 
-def run(events: Iterator[Mapping[str, object]], handle: Callable[[dict], None]) -> bool:
+def run(events: Iterator[Event], handle: Callable[[Event], None]) -> bool:
     """Feeds each event to handle. Ctrl+C closes the stream — the core then
     stops the work cleanly (what's done stays done). Returns whether it ran
     to the end. An {"type": "error"} can't come from the core itself (only
     the web routers make those), so errors raise as exceptions."""
     try:
         for event in events:
-            handle(dict(event))
+            handle(event)
     except KeyboardInterrupt:
         close = getattr(events, "close", None)
         if close:
@@ -65,11 +71,11 @@ class UploadView:
         self.tasks: dict[str, TaskID] = {}
         self.selected: dict[str, int] = {}
         self.done: dict[str, int] = {}
-        self.in_flight: dict[str, dict[int, str]] = {}
+        self.in_flight: dict[str, dict[str, str]] = {}
         self.checking: TaskID | None = None
-        self.subject_set: dict | None = None
-        self.failures: list[dict] = []
-        self.totals: dict | None = None
+        self.subject_set: SubjectSetTarget | None = None
+        self.failures: list[ImageProgress] = []
+        self.totals: UploadDone | None = None
 
     def _describe(self, deployment_id: str) -> None:
         flying = self.in_flight.get(deployment_id) or {}
@@ -81,31 +87,31 @@ class UploadView:
             self.progress.update(self.tasks[deployment_id], description=f"[green]✓[/green] {deployment_id}")
             self.progress.advance(self.total)
 
-    def __call__(self, event: dict) -> None:
-        kind = event["type"]
-        if kind == "start":
+    def __call__(self, event: UploadEvent) -> None:
+        if event["type"] == "start":
             self.subject_set = event["subject_set"]
-        elif kind == "checking":
+        elif event["type"] == "checking":
             if self.checking is None:
                 self.checking = self.progress.add_task("Listing the subject set's subjects (slow)…", total=event["total"])
             self.progress.update(self.checking, completed=event["done"])
-        elif kind == "checked":
+        elif event["type"] == "checked":
+            assert self.checking is not None  # "checking" always comes first
             self.progress.update(self.checking, completed=event["subjects"],
                                  description=f"[green]✓[/green] {event['media']} Trapper images already in the subject set")
-        elif kind == "fetching":
+        elif event["type"] == "fetching":
             d = event["deployment_id"]
             self.tasks[d] = self.progress.add_task(f"{d} [dim]fetching images from Trapper…[/dim]", total=None)
             self.done[d] = 0
-        elif kind == "deployment":
+        elif event["type"] == "deployment":
             d = event["deployment_id"]
             self.selected[d] = event["selected"]
             self.progress.update(self.tasks[d], total=event["selected"], description=d)
             self._finish_if_done(d)
-        elif kind == "step":
+        elif event["type"] == "step":
             d = event["deployment_id"]
             self.in_flight.setdefault(d, {})[event["file_name"]] = "↓" if event["step"] == "download" else "↑"
             self._describe(d)
-        elif kind == "image":
+        elif event["type"] == "image":
             d = event["deployment_id"]
             (self.in_flight.get(d) or {}).pop(event["file_name"], None)
             self.done[d] += 1
@@ -116,7 +122,7 @@ class UploadView:
                 self.progress.console.print(f"  {event['status']:9} {event['file_name']}" + (f" — {event['detail']}" if event.get("detail") else ""))
             self._describe(d)
             self._finish_if_done(d)
-        elif kind == "done":
+        elif event["type"] == "done":
             self.totals = event
 
 
@@ -127,15 +133,14 @@ class ItemsView:
     def __init__(self, progress: Progress, verbose: bool = False):
         self.progress = progress
         self.verbose = verbose
-        self.tasks: dict = {}
-        self.failures: list[dict] = []
+        self.tasks: dict[object, TaskID] = {}
+        self.failures: list[Mapping[str, object]] = []
         self.counts: dict[str, int] = {}
-        self.result: dict | None = None
 
-    def group(self, key, label: str, total: int | None) -> None:
+    def group(self, key: object, label: str, total: int | None) -> None:
         self.tasks[key] = self.progress.add_task(label, total=total)
 
-    def item(self, key, status: str, event: dict, label: str) -> None:
+    def item(self, key: object, status: str, event: SubjectDownload | SubjectChanged, label: str) -> None:
         self.counts[status] = self.counts.get(status, 0) + 1
         if key in self.tasks:
             self.progress.advance(self.tasks[key])

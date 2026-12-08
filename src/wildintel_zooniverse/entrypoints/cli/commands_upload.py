@@ -8,17 +8,19 @@ import csv
 import io
 from dataclasses import asdict
 from pathlib import Path
-from typing import Annotated, Optional
+from typing import Annotated, Literal, Optional
 
 import typer
 from rich.table import Column, Table
 
+from wildintel_zooniverse.modules.trapper.domain.records import DeploymentSummary
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection, UploadCriteria
 from wildintel_zooniverse.entrypoints.wiring.container import zooniverse_api
 from wildintel_zooniverse.entrypoints.wiring.container import upload_api
 from wildintel_zooniverse.entrypoints.wiring.container import trapper_api
 from wildintel_zooniverse.entrypoints.cli.common import (
-    call, console, criteria, default_subject_set_name, fail, id_list, output_path, pk_list, resolve_selection,
-    trapper_credentials, zooniverse_credentials,
+    TrapperLogin, call, console, criteria, default_subject_set_name, fail, id_list, output_path, pk_list,
+    resolve_selection, trapper_credentials, zooniverse_credentials,
 )
 from wildintel_zooniverse.entrypoints.cli.render import UploadView, progress_bars, run
 from wildintel_zooniverse.modules.upload.domain.destination import ZooniverseDestination, ZooniverseProjectRef
@@ -40,17 +42,23 @@ MiddleVehicles = Annotated[Optional[bool], typer.Option("--remove-middle-vehicle
 CollapseEmpty = Annotated[Optional[bool], typer.Option("--collapse-empty-sequences/--keep-empty-sequences", help="Reduce sequences with only 'empty' images to their second image (default: settings').")]
 
 
-def _selection(rp, cp, collection, deployments, exclude_deployments):
+def _selection(
+    rp: int | None, cp: int | None, collection: int | None, deployments: str | None, exclude_deployments: str | None,
+) -> tuple[TrapperLogin, TrapperSelection]:
     if rp is None or cp is None or collection is None:
         raise fail("Give the collection, --rp and --cp.")
     trapper = trapper_credentials()
     return trapper, resolve_selection(trapper, rp, cp, collection, pk_list(deployments), pk_list(exclude_deployments))
 
 
-def _counts_table(title: str, rows: list[dict]) -> Table:
+COUNTS: tuple[Literal["images", "candidates", "sequences", "removed_middle", "selected"], ...] = (
+    "images", "candidates", "sequences", "removed_middle", "selected")
+
+
+def _counts_table(title: str, rows: list[DeploymentSummary]) -> Table:
     table = Table(Column("Deployment", no_wrap=True), "Images", "Candidates", "Sequences", "Removed", "Upload",
                   title=title, title_justify="left")
-    totals = dict.fromkeys(("images", "candidates", "sequences", "removed_middle", "selected"), 0)
+    totals = dict.fromkeys(COUNTS, 0)
     for r in rows:
         table.add_row(r["deployment_id"], *(f"{r[k]:,}" for k in totals))
         for k in totals:
@@ -60,13 +68,13 @@ def _counts_table(title: str, rows: list[dict]) -> Table:
     return table
 
 
-def _preview(selection, crit, trapper, detail: bool) -> list[dict]:
+def _preview(selection: TrapperSelection, crit: UploadCriteria, trapper: TrapperLogin, detail: bool) -> list[DeploymentSummary]:
     summaries = call(lambda: trapper_api().preview_stream(*trapper, selection, crit, detail=detail))
-    rows: list[dict] = []
+    rows: list[DeploymentSummary] = []
     with progress_bars() as progress:
         task = progress.add_task("Counting deployments (one at a time)", total=len(selection.deployments))
 
-        def handle(summary: dict) -> None:
+        def handle(summary: DeploymentSummary) -> None:
             rows.append(summary)
             progress.advance(task)
 
@@ -100,7 +108,7 @@ SEQUENCE_FIELDS = [
 ]
 
 
-def sequences_csv(rows: list[dict]) -> str:
+def sequences_csv(rows: list[DeploymentSummary]) -> str:
     """wildintel-tools' analyze-sequences columns (media_ids: the uploaded
     ones), plus why the other images aren't — the web app's CSV."""
     buf = io.StringIO()
@@ -154,7 +162,10 @@ def analyze_sequences(
 
 # ── import ────────────────────────────────────────────────────────────────────
 
-def _new_session(selection, crit, destination, media, exclude_media) -> str:
+def _new_session(
+    selection: TrapperSelection, crit: UploadCriteria, destination: ZooniverseDestination,
+    media: list[int] | None, exclude_media: list[int] | None,
+) -> str:
     task_id = new_task_id()
     sessions_service().save_selection(task_id, task="upload", source_type="trapper", selection=asdict(selection))
     sessions_service().save_criteria(task_id, asdict(crit))

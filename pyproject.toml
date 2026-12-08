@@ -54,7 +54,7 @@ wzcli = "wildintel_zooniverse.wzcli:app"
 wildintel-trapper-sdk = { path = "../wildintel-trapper-sdk", editable = true }
 
 [tool.mypy]
-# The modules that keep to their types — checked in CI (uv run mypy). One at a time: a module joins when mypy finds nothing in it.
+# What keeps to its types — checked in CI (uv run mypy). One at a time: a module joins when mypy finds nothing in it.
 files = [
     "src/wildintel_zooniverse/shared",
     "src/wildintel_zooniverse/modules/backup",
@@ -67,6 +67,9 @@ files = [
     "src/wildintel_zooniverse/modules/upload",
     "src/wildintel_zooniverse/modules/validation",
     "src/wildintel_zooniverse/modules/zooniverse",
+    "src/wildintel_zooniverse/entrypoints",
+    "src/wildintel_zooniverse/web",
+    "src/wildintel_zooniverse/wzcli.py",
 ]
 python_version = "3.13"
 # panoptes-client, the Trapper SDK and others ship no types.

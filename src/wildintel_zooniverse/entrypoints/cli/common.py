@@ -54,7 +54,10 @@ def call(fn: Callable[[], T]) -> T:
 
 # ── Credentials ───────────────────────────────────────────────────────────────
 
-def trapper_credentials(url: str | None = None) -> tuple[str, str, str]:
+TrapperLogin = tuple[str, str, str]  # url, username, password
+
+
+def trapper_credentials(url: str | None = None) -> TrapperLogin:
     try:
         return trapper_api().resolve_credentials(url, None, None)
     except ValueError as exc:
