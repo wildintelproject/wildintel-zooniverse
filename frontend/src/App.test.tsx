@@ -5,6 +5,7 @@ import { api } from './api'
 import { APP_SETTINGS } from './test/fixtures'
 
 vi.mock('./api', () => ({
+  ACCESS_REFUSED: 'wildintel-access-refused',
   api: { checkHealth: vi.fn(), checkVersion: vi.fn(), listSessions: vi.fn(), getSettings: vi.fn() },
 }))
 const mockedApi = vi.mocked(api, true)

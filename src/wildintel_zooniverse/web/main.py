@@ -11,14 +11,17 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from wildintel_zooniverse.entrypoints.api import backup, reports
+from wildintel_zooniverse.entrypoints.api import backup, problems, reports
 from wildintel_zooniverse.entrypoints.wiring.container import make_app_container
 from wildintel_zooniverse.web.api.routers import app_settings, export, health, metadata, sessions, trapper, upload, validation, zooniverse
+from wildintel_zooniverse.web.access import LocalAccess
 from wildintel_zooniverse.web.settings import configure_logging, settings
 
 configure_logging()
 
-app = FastAPI(title="WildINTEL Zooniverse API")
+app = FastAPI(title="WildINTEL Zooniverse API", responses=problems.RESPONSES)
+# Every error as a problem detail (RFC 9457): see entrypoints/api/problems.py.
+problems.install(app)
 
 app.add_middleware(
     CORSMiddleware,
@@ -26,6 +29,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+# Added last, so it runs first: only this computer's names, and — when the app was started with a token — only who has its cookie.
+app.add_middleware(LocalAccess, allowed_hosts=settings.allowed_hosts)
 
 for _router in [
     health.router, trapper.router, zooniverse.router, sessions.router, upload.router, app_settings.router,

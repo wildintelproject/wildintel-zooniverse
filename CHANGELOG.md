@@ -28,6 +28,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   out, as before. Unclassified images can contain people or vehicles, and they are uploaded.
 
 #### Changed
+- **Security**: the app now opens the browser at an address with a token, and only that browser can use
+  it. It answers only requests for this computer, and other sites cannot load what it serves.
+- **API errors** are now problem details (RFC 9457, `application/problem+json`), documented in
+  *API errors*.
 - **Code**: first step towards a hexagonal architecture — the reports of the runs are now a module
   (`modules/reports`). Nothing changes for users. Adds the `dishka` dependency.
 - **Look of the app**, as the other WildINTEL apps: its own logo (a bear), the same header — with

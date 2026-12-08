@@ -15,6 +15,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
+from wildintel_zooniverse.entrypoints.api import problems
 from wildintel_zooniverse.web.api.routers import trapper, upload, zooniverse
 from wildintel_zooniverse.web.api.routers.app_settings import open_folder
 from wildintel_zooniverse.core.schemas.requests import ExportClassificationsRequest, ImportToTrapperRequest
@@ -89,7 +90,7 @@ def export_classifications(req: ExportClassificationsRequest, reports: FromDishk
             logger.warning("Export failed midway: %s", exc, exc_info=debugging())
             detail = upload._http_exc(exc).detail
             recorder.fail(str(detail))
-            yield json.dumps({"type": "error", "detail": detail}) + "\n"
+            yield problems.stream_error(exc, detail)
         finally:
             events.close()
             reports.save_run(recorder)
@@ -122,7 +123,7 @@ def import_to_trapper(req: ImportToTrapperRequest) -> StreamingResponse:
                 yield json.dumps(event) + "\n"
         except Exception as exc:
             logger.warning("Trapper import failed midway: %s", exc, exc_info=debugging())
-            yield json.dumps({"type": "error", "detail": upload._http_exc(exc).detail}) + "\n"
+            yield problems.stream_error(exc, upload._http_exc(exc).detail)
         finally:
             events.close()
 

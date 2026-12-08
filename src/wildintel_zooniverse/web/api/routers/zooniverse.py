@@ -16,6 +16,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from panoptes_client.panoptes import PanoptesAPIException
 
+from wildintel_zooniverse.entrypoints.api import problems
 from wildintel_zooniverse.core.schemas.requests import (
     DownloadSubjectSetsRequest, LookupSubjectsRequest, SubjectSetPageRequest, SubjectSetsRequest, WorkflowExportRequest,
     WorkflowsRequest, ZooniverseCredentials,
@@ -161,7 +162,7 @@ def download_subject_sets(req: DownloadSubjectSetsRequest, reports: FromDishka[R
             logger.warning("Subject set download failed midway: %s", exc, exc_info=debugging())
             detail = _http_exc(exc).detail
             recorder.fail(str(detail))
-            yield json.dumps({"type": "error", "detail": detail}) + "\n"
+            yield problems.stream_error(exc, detail)
         finally:
             events.close()
             reports.save_run(recorder)
