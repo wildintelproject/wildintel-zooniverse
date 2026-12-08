@@ -11,8 +11,10 @@ from wildintel_zooniverse.cli.app import app
 from wildintel_zooniverse.core import config
 from wildintel_zooniverse.core.schemas.requests import TrapperSelection
 from wildintel_zooniverse.core.services import (
-    session_store, subject_download_service, trapper_service, upload_service, validation_service, zooniverse_service,
+    subject_download_service, trapper_service, upload_service, validation_service, zooniverse_service,
 )
+from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
+from wildintel_zooniverse.modules.sessions.domain.session import new_task_id
 
 runner = CliRunner()
 
@@ -156,7 +158,7 @@ def test_import_creates_a_session_with_the_media_lists(fake_trapper, tmp_path):
     assert trapper == ("https://trapper.example.org/", "alice", "s3cret") and zoo == ("bob", "pw")
     assert run.destination.subject_set_name.startswith("Doñana_2_R0033_33_")
     assert run.media_lists.include == {1, 2} and run.media_lists.exclude == {2}
-    assert session_store.read_manifest(run.task_id)["destination"]["project"]["id"] == 30567
+    assert sessions_service().read(run.task_id)["destination"]["project"]["id"] == 30567
     assert "1 value(s) that aren't ids" in result.output
     assert "would be uploaded" in result.output
 
@@ -176,12 +178,12 @@ def test_import_needs_confirmation_and_offers_to_resume(fake_trapper):
 
 
 def test_import_resumes_a_session():
-    task_id = session_store.new_task_id()
+    task_id = new_task_id()
     selection = {"url": "https://other-trapper.example.org/", "research_project": {"pk": 2, "name": "D"},
                  "classification_project": {"pk": 10, "name": "C"}, "collection": {"pk": 33, "name": "R0033"},
                  "deployments": [{"pk": 4, "deployment_id": "R0033-DONA_0001_A"}], "all_deployments": True}
-    session_store.write_selection_phase(task_id, task="upload", source_type="trapper", selection=selection)
-    session_store.write_destination_phase(task_id, destination={
+    sessions_service().save_selection(task_id, task="upload", source_type="trapper", selection=selection)
+    sessions_service().save_destination(task_id, {
         "project": {"id": 1, "name": "P", "slug": "p"}, "subject_set_name": "SS"})
     with patch.object(upload_service, "run_stream", side_effect=lambda *a, **k: _upload_events(False)) as stream:
         result = runner.invoke(app, ["import", "--resume", task_id, "--yes"])

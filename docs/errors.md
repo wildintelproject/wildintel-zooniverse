@@ -17,6 +17,10 @@ It was deleted, or the address is not a report's.
 
 A report is downloaded as `json` or `csv`.
 
+## The unfinished run is not there { #session-missing }
+
+It finished or was discarded. Start a new one.
+
 ## Trapper refused the account { #trapper-not-authorized }
 
 Check the username and password in **Settings → Trapper**.

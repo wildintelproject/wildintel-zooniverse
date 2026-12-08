@@ -1,0 +1,106 @@
+"""The contract of the sessions (SessionsService), what it refuses, and its port: where they are kept."""
+from __future__ import annotations
+
+import builtins
+from abc import ABC, abstractmethod
+
+
+class SessionMissing(LookupError):
+    """There is no session with that id — reported to the user."""
+
+
+class SessionsService(ABC):
+    """All that the module of the sessions offers. The ones that change a session give it back as it is kept."""
+
+    @abstractmethod
+    def save_selection(self, task_id: str | None, *, task: str, source_type: str, selection: dict) -> dict:
+        """Keeps the chosen images; None as id makes a new session. `selection` must already be secret-free.
+        Raises SessionMissing if the id is not one of the app's."""
+
+    @abstractmethod
+    def save_criteria(self, task_id: str, criteria: dict) -> dict:
+        """Keeps which of the images get uploaded. Raises SessionMissing."""
+
+    @abstractmethod
+    def save_destination(self, task_id: str, destination: dict) -> dict:
+        """Keeps where in Zooniverse they go. Raises SessionMissing."""
+
+    @abstractmethod
+    def save_media_lists(self, task_id: str, *, include: list[int] | None, exclude: list[int]) -> dict:
+        """Keeps the only media ids to upload (None: no such list) and those never to. Raises SessionMissing."""
+
+    @abstractmethod
+    def save_dry_run(self, task_id: str, result: dict) -> dict:
+        """Keeps how the last dry run went. Raises SessionMissing."""
+
+    @abstractmethod
+    def save_upload(self, task_id: str, upload: dict, *, done: bool = False) -> dict:
+        """Adds to what is known of the upload; `done` once every image is uploaded. Raises SessionMissing."""
+
+    @abstractmethod
+    def record_uploaded(self, task_id: str, *, media_id: int, subject_id: str) -> None:
+        """Notes one uploaded image as soon as it is, so a later run skips it. Safe from several threads."""
+
+    @abstractmethod
+    def uploaded(self, task_id: str) -> set[int]:
+        """The media ids already uploaded."""
+
+    @abstractmethod
+    def read(self, task_id: str) -> dict | None:
+        """The session, or None if there is none that can be read."""
+
+    @abstractmethod
+    def list(self) -> builtins.list[dict]:
+        """The unfinished sessions, newest first. A finished one left behind is removed."""
+
+    @abstractmethod
+    def discard(self, task_id: str) -> None:
+        """Removes a session; nothing happens if there is none."""
+
+    @abstractmethod
+    def cached_deployment(self, task_id: str, deployment_pk: int) -> builtins.list[dict] | None:
+        """A deployment's images as fetched from Trapper in this session, or None."""
+
+    @abstractmethod
+    def cache_deployment(self, task_id: str, deployment_pk: int, images: builtins.list[dict]) -> None:
+        """Keeps them, so Trapper is not asked again. Raises OSError."""
+
+    @abstractmethod
+    def now(self) -> str:
+        """The moment, as the sessions write it (ISO 8601, UTC)."""
+
+
+class KeptSessions(ABC):
+    """Where the sessions are kept. The ids it is given are already checked."""
+
+    @abstractmethod
+    def ids(self) -> list[str]:
+        """The ids of all that is kept."""
+
+    @abstractmethod
+    def read(self, task_id: str) -> dict | None:
+        """The session, or None."""
+
+    @abstractmethod
+    def write(self, task_id: str, manifest: dict) -> None:
+        """Writes it, whole or not at all."""
+
+    @abstractmethod
+    def remove(self, task_id: str) -> None:
+        """Removes everything of it."""
+
+    @abstractmethod
+    def add_uploaded(self, task_id: str, record: dict) -> None:
+        """Appends a record of an uploaded image."""
+
+    @abstractmethod
+    def uploaded(self, task_id: str) -> list[dict]:
+        """The records that can be read."""
+
+    @abstractmethod
+    def read_cache(self, task_id: str, deployment_pk: int) -> list[dict] | None:
+        """A cached deployment, or None."""
+
+    @abstractmethod
+    def write_cache(self, task_id: str, deployment_pk: int, images: list[dict]) -> None:
+        """Caches a deployment."""

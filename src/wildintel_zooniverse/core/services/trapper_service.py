@@ -25,7 +25,8 @@ from trapper_client import TrapperClient
 
 from wildintel_zooniverse.core import config
 from wildintel_zooniverse.core.schemas.requests import TrapperSelection, UploadCriteria
-from wildintel_zooniverse.core.services import sampling, session_store
+from wildintel_zooniverse.core.services import sampling
+from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
 
 logger = logging.getLogger(__name__)
 
@@ -203,19 +204,19 @@ def _fetch_deployment_cached(
     client: TrapperClient, cp_pk: int, link_pk: int, deployment_pk: int, task_id: str | None,
 ) -> list[sampling.Candidate]:
     """_fetch_deployment, through this session's own cache (see
-    session_store.read_deployment_cache) when task_id is given: a deployment's
+    SessionsService.cached_deployment) when task_id is given: a deployment's
     images and observations don't change while its criteria are tweaked and
     re-previewed, or between the Filters step and the upload itself, so
     Trapper is only asked once per deployment per session."""
     if task_id:
-        cached = session_store.read_deployment_cache(task_id, deployment_pk)
+        cached = sessions_service().cached_deployment(task_id, deployment_pk)
         if cached is not None:
             logger.debug("Deployment %s: %d images from this session's cache", deployment_pk, len(cached))
             return [_candidate_from_dict(c) for c in cached]
 
     images = _fetch_deployment(client, cp_pk, link_pk, deployment_pk)
     if task_id:
-        session_store.write_deployment_cache(task_id, deployment_pk, [_candidate_to_dict(c) for c in images])
+        sessions_service().cache_deployment(task_id, deployment_pk, [_candidate_to_dict(c) for c in images])
     return images
 
 

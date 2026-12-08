@@ -16,7 +16,8 @@ from wildintel_zooniverse.cli import commands_upload, commands_zooniverse
 from wildintel_zooniverse.cli.common import call, console, fail, id_list, trapper_credentials, zooniverse_credentials
 from wildintel_zooniverse.core import config, logging_setup
 from wildintel_zooniverse.core.version import current_version
-from wildintel_zooniverse.core.services import session_store, subjects_service, trapper_service, zooniverse_service
+from wildintel_zooniverse.core.services import subjects_service, trapper_service, zooniverse_service
+from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
 
 app = typer.Typer(
     name="wildintel-zooniverse",
@@ -125,7 +126,7 @@ _PHASES = {
 @sessions_app.command("list")
 def sessions_list() -> None:
     """Unfinished uploads, newest first — resume one with: import --resume ID."""
-    sessions = session_store.list_sessions()
+    sessions = sessions_service().list()
     if not sessions:
         console.print("No unfinished uploads.")
         return
@@ -148,9 +149,9 @@ def sessions_list() -> None:
 @sessions_app.command("discard")
 def sessions_discard(task_id: Annotated[str, typer.Argument(help="The session's id (see: sessions list).")]) -> None:
     """Forget an unfinished upload (what it uploaded stays in Zooniverse)."""
-    if session_store.read_manifest(task_id) is None:
+    if sessions_service().read(task_id) is None:
         raise fail(f"No session {task_id}.")
-    session_store.discard_session(task_id)
+    sessions_service().discard(task_id)
     console.print(f"[green]✔[/green] Session {task_id} discarded.")
 
 

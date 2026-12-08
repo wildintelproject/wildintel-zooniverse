@@ -72,8 +72,10 @@ wildintel-uploader:
 - `entrypoints/api/` — the routers of the modules, which ask for a contract as `FromDishka[…]`.
 - `entrypoints/wiring/` — the one place that chooses each adapter (Dishka).
 
-Moved so far: [`reports`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/reports/README.md) and
-[`backup`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/backup/README.md).
+Moved so far:
+[`reports`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/reports/README.md),
+[`backup`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/backup/README.md) and
+[`sessions`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/sessions/README.md).
 `core/`, `cli/` and `web/` hold what is still to move. `tests/unit/test_architecture.py` holds the rules between
 layers; new code goes into a module.
 
@@ -181,7 +183,6 @@ In `core/services/` — shared by the web routers and the command line.
 | `sampling` | The image selection — candidates, sequences, middle-sequence filter, sampling. Pure functions. |
 | `zooniverse_service` | Everything panoptes-client: login, projects, subject sets, subjects, workflows, exports, creating/updating subjects. |
 | `upload_service` | The upload pipeline (dry run and real) — see below. |
-| `session_store` | Wizard sessions on disk. |
 | `retry` | `RetryPolicy` — tenacity with exponential backoff, cancellable. |
 | `subject_download_service` | Download subject sets. |
 | `validation_service` | Validation & audit. |
@@ -230,10 +231,10 @@ flowchart LR
 
 ### Sessions
 
-`session_store` keeps `Documents/wildintel-zooniverse/sessions/<task_id>/session.json`, merged
+The `sessions` module keeps `Documents/wildintel-zooniverse/sessions/<task_id>/session.json`, merged
 section by section as the wizard goes: `selected` → `filtered` → `destination` → `uploading` →
 `done`. Only `done` means finished (its directory is removed on the next listing); anything
-else is offered back on startup. Writes are atomic (`.tmp` + rename). No credentials, ever.
+else is offered back on startup. An id names a folder, so only UUIDs are accepted. Writes are atomic (`.tmp` + rename). No credentials, ever.
 
 ### Logging
 

@@ -10,6 +10,9 @@ import pytest
 import requests
 from fastapi.testclient import TestClient
 
+from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
+from wildintel_zooniverse.modules.sessions.domain.session import new_task_id
+
 SELECTION = {
     "url": "https://trapper.example.org/",
     "research_project": {"pk": 2, "name": "Doñana"},
@@ -35,15 +38,14 @@ def _ndjson(response):
 
 
 def _session(destination=True) -> str:
-    from wildintel_zooniverse.core.services import session_store
 
-    task_id = session_store.new_task_id()
-    session_store.write_selection_phase(task_id, task="upload", source_type="trapper", selection=SELECTION)
-    session_store.write_criteria_phase(task_id, criteria={"max_interval": 60, "images_per_sequence": 5,
+    task_id = new_task_id()
+    sessions_service().save_selection(task_id, task="upload", source_type="trapper", selection=SELECTION)
+    sessions_service().save_criteria(task_id, {"max_interval": 60, "images_per_sequence": 5,
                                                           "only_classified": True, "remove_middle_humans": True,
                                                           "remove_middle_vehicles": False})
     if destination:
-        session_store.write_destination_phase(task_id, destination=DESTINATION)
+        sessions_service().save_destination(task_id, DESTINATION)
     return task_id
 
 
@@ -108,7 +110,6 @@ def _images(lines):
 
 
 def test_dry_run_streams_every_kept_image_and_records_the_result(fake_trapper, fake_panoptes):
-    from wildintel_zooniverse.core.services import session_store
 
     task_id = _session()
     response = _client().post("/api/upload/dry-run", json={**BODY, "task_id": task_id})
@@ -132,11 +133,11 @@ def test_dry_run_streams_every_kept_image_and_records_the_result(fake_trapper, f
     fake_trapper.factory.assert_called_with("https://trapper.example.org/", "alice", "s3cret")
     fake_panoptes.where.assert_called_with(project_id=30567)
     fake_panoptes.return_value.save.assert_not_called()
-    manifest = session_store.read_manifest(task_id)
+    manifest = sessions_service().read(task_id)
     assert manifest["phase"] == "destination"
     assert manifest["last_dry_run"]["uploaded"] == 2
     assert manifest["last_dry_run"]["subject_set_id"] == 8
-    assert session_store.read_uploaded(task_id) == set()
+    assert sessions_service().uploaded(task_id) == set()
 
 
 def test_each_image_says_when_its_download_and_its_upload_start(fake_trapper, fake_panoptes):
@@ -224,7 +225,6 @@ def fake_zooniverse_upload(monkeypatch):
 
 
 def test_upload_creates_a_subject_per_image_and_records_each(fake_trapper, fake_panoptes, fake_zooniverse_upload):
-    from wildintel_zooniverse.core.services import session_store
 
     task_id = _session()
     lines = _ndjson(_client().post("/api/upload/start", json={**BODY, "task_id": task_id}))
@@ -237,8 +237,8 @@ def test_upload_creates_a_subject_per_image_and_records_each(fake_trapper, fake_
         "1_x_IMG_1.JPG", "2_x_IMG_2.JPG",
     ]
     assert {(project, subject_set) for project, subject_set, _, _ in fake_zooniverse_upload} == {(30567, 8)}
-    assert session_store.read_uploaded(task_id) == {1, 2}
-    manifest = session_store.read_manifest(task_id)
+    assert sessions_service().uploaded(task_id) == {1, 2}
+    manifest = sessions_service().read(task_id)
     assert manifest["phase"] == "done"
     assert manifest["upload"]["subject_set_id"] == 8
 
@@ -255,10 +255,9 @@ def test_upload_creates_the_subject_set_when_there_is_none(fake_trapper, fake_pa
 
 
 def test_upload_again_skips_what_was_already_uploaded(fake_trapper, fake_panoptes, fake_zooniverse_upload):
-    from wildintel_zooniverse.core.services import session_store
 
     task_id = _session()
-    session_store.append_uploaded(task_id, media_id=1, subject_id="91")
+    sessions_service().record_uploaded(task_id, media_id=1, subject_id="91")
 
     lines = _ndjson(_client().post("/api/upload/start", json={**BODY, "task_id": task_id}))
 
@@ -268,7 +267,6 @@ def test_upload_again_skips_what_was_already_uploaded(fake_trapper, fake_panopte
 
 
 def test_upload_with_failures_stays_resumable(fake_trapper, fake_panoptes, fake_zooniverse_upload, instant_retries):
-    from wildintel_zooniverse.core.services import session_store
 
     fake_trapper.client.classification_media.where_project_media.side_effect = lambda *a, **k: iter([
         _media(1, 0), _media(2, 10, url=None),
@@ -278,10 +276,10 @@ def test_upload_with_failures_stays_resumable(fake_trapper, fake_panoptes, fake_
     lines = _ndjson(_client().post("/api/upload/start", json={**BODY, "task_id": task_id}))
 
     assert lines[-1]["failed"] == 1
-    manifest = session_store.read_manifest(task_id)
+    manifest = sessions_service().read(task_id)
     assert manifest["phase"] == "uploading"
     assert manifest["upload"]["failed"] == 1
-    assert [s["task_id"] for s in session_store.list_sessions()].count(task_id) == 1
+    assert [s["task_id"] for s in sessions_service().list()].count(task_id) == 1
 
 
 class FlakyTransfer:
@@ -539,14 +537,13 @@ def test_a_blacklist_never_uploads_those_and_wins_over_the_whitelist(fake_trappe
 
 
 def test_the_lists_stay_in_the_session_and_can_be_cleared():
-    from wildintel_zooniverse.core.services import session_store
 
     task_id = _session()
     _lists(task_id, include=[3, 1, 3], exclude=[5])
-    assert session_store.read_manifest(task_id)["media_lists"] == {"include": [1, 3], "exclude": [5]}
-    assert session_store.read_manifest(task_id)["phase"] == "destination"
+    assert sessions_service().read(task_id)["media_lists"] == {"include": [1, 3], "exclude": [5]}
+    assert sessions_service().read(task_id)["phase"] == "destination"
     _lists(task_id)
-    assert session_store.read_manifest(task_id)["media_lists"] == {"include": None, "exclude": []}
+    assert sessions_service().read(task_id)["media_lists"] == {"include": None, "exclude": []}
 
 
 def test_media_lists_of_an_unknown_session_are_a_404():
