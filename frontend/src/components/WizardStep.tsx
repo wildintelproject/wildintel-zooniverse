@@ -31,8 +31,9 @@ export default function WizardStep({ n, title, description, status, summary, can
     idle: 'bg-zinc-200 dark:bg-zinc-700 text-zinc-500 dark:text-zinc-400',
   }[status]
   const pill = 'text-xs font-medium px-2 py-0.5 rounded-full'
+  // Under the page's title, which has its own line, the first step draws none.
   return (
-    <section className="py-5 border-t first:border-t-0 border-zinc-200 dark:border-zinc-700">
+    <section className="py-5 border-t first:border-t-0 [header+&]:border-t-0 [header+&]:pt-0 border-zinc-200 dark:border-zinc-700">
       <div className="flex items-start gap-3">
         <span className={`w-8 h-8 rounded-full text-sm flex items-center justify-center font-bold flex-shrink-0 ${circle}`}>
           {status === 'done'

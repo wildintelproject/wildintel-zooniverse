@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { PageTitle } from '../components/PageBar'
 import { api, type WorkflowExport } from '../api'
 import BackButton from '../components/BackButton'
 import ChoiceCard from '../components/ChoiceCard'
@@ -424,10 +425,10 @@ export default function ExportClassificationsPage({ onBack }: Props) {
 
   return (
     <div>
-      <h4 className="text-lg font-semibold mb-1">Retrieve classifications</h4>
-      <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">
-        Turn the classifications volunteers made in a Zooniverse workflow into observations ready to import into Trapper.
-      </p>
+      <PageTitle
+        title="Retrieve classifications"
+        description="Turn the classifications volunteers made in a Zooniverse workflow into observations ready to import into Trapper."
+      />
 
       <Step
         n={1} title="Zooniverse project" status={status(1)} canEdit={!running} onEdit={() => setOpen(1)}

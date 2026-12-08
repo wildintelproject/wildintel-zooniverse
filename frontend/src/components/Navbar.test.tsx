@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Navbar, { DOCS_URL } from './Navbar'
+import { TrailProvider, usePageTrail } from './Trail'
 
 describe('Navbar', () => {
   it('links to the documentation in a new tab, left of the settings button', () => {
@@ -41,5 +42,18 @@ describe('Navbar', () => {
     expect(trail).toHaveTextContent('Home›Settings')
     await userEvent.click(screen.getByRole('button', { name: 'Home' }))
     expect(onHome).toHaveBeenCalled()
+  })
+
+  it('says what the page is beside the path, on large screens', () => {
+    function Page() {
+      usePageTrail({ title: 'Utilities', description: 'Maintenance and checks' })
+      return null
+    }
+    render(<TrailProvider><Navbar version={null} settingsOpen={false} onOpenSettings={vi.fn()} /><Page /></TrailProvider>)
+
+    const said = screen.getByTitle('Maintenance and checks')
+    expect(said).toHaveTextContent('— Maintenance and checks')
+    expect(said).toHaveClass('hidden', 'lg:inline', 'truncate')
+    expect(screen.getByRole('navigation', { name: 'You are here' })).toContainElement(said)
   })
 })

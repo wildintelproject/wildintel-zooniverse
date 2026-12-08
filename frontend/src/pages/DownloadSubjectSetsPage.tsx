@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { PageTitle } from '../components/PageBar'
 import { api } from '../api'
 import BackButton from '../components/BackButton'
 import ChoiceCard from '../components/ChoiceCard'
@@ -407,10 +408,10 @@ export default function DownloadSubjectSetsPage({ onBack }: Props) {
 
   return (
     <div>
-      <h4 className="text-lg font-semibold mb-1">Download subject sets</h4>
-      <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">
-        Download the images of one or more Zooniverse subject sets to this computer — each subject set into a folder of its own.
-      </p>
+      <PageTitle
+        title="Download subject sets"
+        description="Download the images of one or more Zooniverse subject sets to this computer — each subject set into a folder of its own."
+      />
 
       <Step
         n={1} title="Subject sets" status={status(1)} canEdit={!running} onEdit={() => setOpen(1)}
