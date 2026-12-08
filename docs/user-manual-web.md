@@ -38,8 +38,11 @@ Download the package for your system from the
     features, not for production use.
 
 When started, the app finds a free port (from 8768 up), prints its address in the terminal —
-`Server on http://127.0.0.1:8768` — and opens it in your browser. Keep the terminal window
-open while you use it: closing it stops the app.
+`Server on http://127.0.0.1:8768 — open it at http://127.0.0.1:8768/?token=…` — and opens it in
+your browser. Keep the terminal window open while you use it: closing it stops the app.
+
+Only the browser that opened that full address can use the app; the token changes at every start.
+If a page says it was not opened by the app, open the address printed in the terminal.
 
 Run with any argument (`--help`, `import …`), the same package is the
 [command line](user-manual-cli.md) instead.

@@ -77,6 +77,7 @@ Moved so far: [`reports`](https://github.com/wildintelproject/wildintel-zooniver
 `core/`, `cli/` and `web/` hold what is still to move. `tests/unit/test_architecture.py` holds the rules between
 layers; new code goes into a module.
 
+
 ## 2. Development setup
 
 Requirements: [uv](https://docs.astral.sh/uv/), Node.js ≥ 18 (20 in CI), git.
@@ -264,13 +265,25 @@ def lines():
         for event in events:
             yield json.dumps(event) + "\n"
     except Exception as exc:          # midway — the 200 is already sent
-        yield json.dumps({"type": "error", "detail": ...}) + "\n"
+        yield problems.stream_error(exc, ...)   # {"type": "error", "detail", "problem"}
     finally:
         events.close()                 # stops the work when the client goes away
 return StreamingResponse(lines(), media_type="application/x-ndjson")
 ```
 
 Services return a generator whose `finally` shuts its thread pools down.
+
+### Errors
+
+Every error is a problem detail (RFC 9457), built in `entrypoints/api/problems.py`: raise an `HTTPException`
+*from* the error behind it, and its class gives the kind (`KINDS`). A new kind needs its entry in
+[API errors](errors.md); a test checks it. Streams end with `problems.stream_error(...)`.
+
+### Local access
+
+`web/access.py` answers only this computer's `Host` names and adds `Cross-Origin-Resource-Policy: same-origin`
+to every answer. The packaged app also makes a token at start and opens the browser at `/?token=…`, which sets
+the cookie the API then asks for (`/api/health` stays open). In development (`wzcli`) there is no token.
 
 ## 5. Frontend
 

@@ -15,6 +15,8 @@ os.environ["XDG_CONFIG_HOME"] = str(_FAKE_HOME / ".config")
 os.environ["XDG_DOCUMENTS_DIR"] = str(_FAKE_HOME / "Documents")
 os.environ["APPDATA"] = str(_FAKE_HOME / "AppData" / "Roaming")
 atexit.register(shutil.rmtree, _FAKE_HOME, True)
+# TestClient says Host: testserver — a name the app answers only in the tests (see web.access)
+os.environ["WILDINTEL_ZOONIVERSE_WEB_ALLOWED_HOSTS"] = '["127.0.0.1", "localhost", "[::1]", "testserver"]'
 
 
 import pytest  # noqa: E402

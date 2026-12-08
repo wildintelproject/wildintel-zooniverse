@@ -11,6 +11,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from panoptes_client.panoptes import PanoptesAPIException
 
+from wildintel_zooniverse.entrypoints.api import problems
 from wildintel_zooniverse.web.api.routers import trapper, zooniverse
 from wildintel_zooniverse.core.schemas.requests import UploadRunRequest
 from wildintel_zooniverse.core.services import upload_service
@@ -49,7 +50,7 @@ def _stream(req: UploadRunRequest, *, dry_run: bool) -> StreamingResponse:
                 yield json.dumps(event) + "\n"
         except Exception as exc:
             logger.warning("Upload failed midway: %s", exc, exc_info=debugging())
-            yield json.dumps({"type": "error", "detail": _http_exc(exc).detail}) + "\n"
+            yield problems.stream_error(exc, _http_exc(exc).detail)
         finally:
             # Stops the workers when the client goes away mid-stream.
             events.close()

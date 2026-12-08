@@ -13,6 +13,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from trapper_client import err
 
+from wildintel_zooniverse.entrypoints.api import problems
 from wildintel_zooniverse.core.schemas.requests import (
     ClassificationProjectsRequest, CollectionsRequest, DeploymentsRequest, TrapperCredentials, UploadPreviewRequest,
 )
@@ -120,7 +121,7 @@ def upload_preview(req: UploadPreviewRequest) -> StreamingResponse:
                 yield json.dumps({"type": "deployment", **summary}) + "\n"
         except Exception as exc:
             logger.warning("Trapper call failed: %s", exc, exc_info=debugging())
-            yield json.dumps({"type": "error", "detail": _http_exc(exc).detail}) + "\n"
+            yield problems.stream_error(exc, _http_exc(exc).detail)
             return
         yield json.dumps({"type": "done"}) + "\n"
 

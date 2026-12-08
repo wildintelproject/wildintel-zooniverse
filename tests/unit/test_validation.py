@@ -147,7 +147,8 @@ def test_a_trapper_failure_midway_is_the_last_line(fake):
     lines = _ndjson(_client().post("/api/validation/subject-set", json={
         **CREDS, "subject_set_id": 8, "trapper": COMPARE,
     }))
-    assert lines[-1] == {"type": "error", "detail": "boom"}
+    assert (lines[-1]["type"], lines[-1]["detail"]) == ("error", "boom")
+    assert lines[-1]["problem"]["type"].endswith("#trapper-failed")
 
 
 def test_an_unknown_subject_set_is_an_error(fake, monkeypatch):
