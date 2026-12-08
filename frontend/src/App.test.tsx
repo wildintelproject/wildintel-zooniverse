@@ -1,0 +1,32 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import App from './App'
+import { api } from './api'
+import { APP_SETTINGS } from './test/fixtures'
+
+vi.mock('./api', () => ({
+  api: { checkHealth: vi.fn(), checkVersion: vi.fn(), listSessions: vi.fn(), getSettings: vi.fn() },
+}))
+const mockedApi = vi.mocked(api, true)
+
+describe('App', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockedApi.checkHealth.mockResolvedValue(true)
+    mockedApi.checkVersion.mockRejectedValue(new Error('offline'))
+    mockedApi.listSessions.mockResolvedValue([])
+  })
+
+  it('opens on the welcome page', async () => {
+    mockedApi.getSettings.mockResolvedValue(APP_SETTINGS)
+    render(<App />)
+    expect(await screen.findByRole('button', { name: /get started/i })).toBeInTheDocument()
+  })
+
+  it('opens straight on the wizard when the welcome page is turned off', async () => {
+    mockedApi.getSettings.mockResolvedValue({ ...APP_SETTINGS, GENERAL: { ...APP_SETTINGS.GENERAL, show_welcome: false } })
+    render(<App />)
+    expect(await screen.findByText(/what do you want to do/i)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /get started/i })).not.toBeInTheDocument()
+  })
+})

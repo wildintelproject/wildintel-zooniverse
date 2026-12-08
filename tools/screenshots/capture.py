@@ -56,7 +56,7 @@ def save(page: Page, name: str, *, top: Locator | None = None, bottom: Locator |
 
 def heading(page: Page, text: str) -> Locator:
     """A step heading — its accessible name starts with the step's number."""
-    return page.get_by_role("heading", name=re.compile(rf"^\d*\s*{re.escape(text)}$")).first
+    return page.get_by_role("heading", name=re.compile(rf"^(\d+\.?\s*)?{re.escape(text)}(\s*Completed)?$")).first
 
 
 # ── Pages ─────────────────────────────────────────────────────────────────────
@@ -96,12 +96,7 @@ def to_images(page: Page) -> None:
     to_task(page)
     page.get_by_text("Upload images to Zooniverse").click()
     page.get_by_text("Trapper Instance").click()
-    page.get_by_role("button", name="Test Connection").click()
-    expect(page.get_by_text("research project(s) available")).to_be_visible()
-    page.get_by_label("Research project").select_option("2")
-    page.get_by_label("Classification project").select_option("10")
-    page.get_by_label("Collection").select_option("33")
-    expect(page.get_by_label("R0033-DONA_0001_A")).to_be_visible()
+    pick_trapper(page)
 
 
 @shot("step-images")
@@ -129,9 +124,7 @@ def to_zooniverse(page: Page) -> None:
     to_filters(page)
     page.get_by_role("button", name="Next").click()
     expect(page.get_by_text("Where to upload them")).to_be_visible()
-    page.get_by_role("button", name="Test Connection").click()
-    expect(page.get_by_text("Connected as field.team")).to_be_visible()
-    page.get_by_label("Zooniverse project").select_option("30567")
+    choose(page, "Zooniverse project", re.compile("European Camera Trap Project"))
 
 
 @shot("step-zooniverse")
@@ -185,7 +178,7 @@ def classifications_zooniverse(page: Page) -> None:
     to_classifications(page)
     choose(page, "Project", re.compile("European Camera Trap Project"))
     choose(page, "Workflow", re.compile("Species identification \\(#29186\\)"))
-    expect(page.get_by_text("Classification export available")).to_be_visible()
+    expect(page.get_by_text("Use the available export")).to_be_visible()
 
 
 def pick_trapper(page: Page) -> None:
@@ -193,36 +186,36 @@ def pick_trapper(page: Page) -> None:
     choose(page, "Research project", re.compile("DONA"))
     choose(page, "Classification project", re.compile("Doñana 2024"))
     choose(page, "Collection", re.compile("R0033"))
-    expect(page.get_by_label("R0033-DONA_0001_A")).to_be_visible()
+    expect(page.get_by_text("6 of 6 deployments selected")).to_be_visible()
 
 
 def classifications_trapper(page: Page) -> None:
     classifications_zooniverse(page)
-    page.get_by_role("button", name="Next", exact=True).click()
+    page.get_by_role("button", name="Continue to Trapper deployments", exact=True).click()
     pick_trapper(page)
 
 
 @shot("classifications-zooniverse")
 def classifications_zooniverse_shot(page: Page) -> None:
     classifications_zooniverse(page)
-    save(page, "classifications-zooniverse", top=page.get_by_role("heading", name="Zooniverse project"),
-         bottom=page.get_by_role("button", name="Next", exact=True))
+    save(page, "classifications-zooniverse", top=heading(page, "Zooniverse project"),
+         bottom=page.get_by_role("button", name="Continue to Trapper deployments", exact=True))
 
 
 @shot("classifications-trapper")
 def classifications_trapper_shot(page: Page) -> None:
     classifications_trapper(page)
-    save(page, "classifications-trapper", top=page.get_by_role("heading", name="Trapper images"),
-         bottom=page.get_by_role("button", name="Next", exact=True))
+    save(page, "classifications-trapper", top=heading(page, "Trapper deployments"),
+         bottom=page.get_by_role("button", name="Continue to export", exact=True))
 
 
 @shot("export")
 def export(page: Page) -> None:
     classifications_trapper(page)
-    page.get_by_role("button", name="Next", exact=True).click()
-    page.get_by_role("button", name="Export CSV").click()
+    page.get_by_role("button", name="Continue to export", exact=True).click()
+    page.get_by_role("button", name="Export classifications", exact=True).click()
     expect(page.get_by_role("button", name="Import into Trapper")).to_be_visible()
-    save(page, "export", top=heading(page, "Summary"), bottom=page.get_by_role("button", name="Back", exact=True))
+    save(page, "export", top=heading(page, "Export results"))
 
 
 def to_util(page: Page, title: str) -> None:
@@ -249,41 +242,44 @@ def download_subject_sets(page: Page) -> None:
     choose(page, "Project", re.compile("European Camera Trap Project"))
     page.get_by_text("Pilot — autumn 2025").click()
     page.get_by_text("Doñana_2_R0031_31_2025-12").click()
+    page.get_by_role("button", name="Continue to download", exact=True).click()
     page.get_by_role("button", name="Download", exact=True).click()
     expect(page.get_by_label("Doñana_2_R0031_31_2025-12 in progress")).to_be_visible()
-    save(page, "download-subject-sets", top=heading(page, "Download"), bottom=page.get_by_role("button", name="Back", exact=True))
+    save(page, "download-subject-sets", top=heading(page, "Download results"))
 
 
 @shot("validation")
 def validation(page: Page) -> None:
     to_util(page, "Validation & audit")
     pick_subject_set(page, re.compile("#134791"))
-    page.get_by_role("button", name="Validate", exact=True).click()
-    compare = page.get_by_role("button", name="Compare", exact=True)
-    expect(compare).to_be_visible()
+    page.get_by_role("button", name="Continue to the checks", exact=True).click()
     pick_trapper(page)
-    compare.click()
+    page.get_by_role("button", name="Run comparison", exact=True).click()
     expect(page.get_by_role("button", name="Download report (JSON)")).to_be_visible()
-    save(page, "validation", top=heading(page, "Validate the subject set"), bottom=page.get_by_role("button", name="Back", exact=True))
+    save(page, "validation", top=heading(page, "Validation results"))
 
 
 @shot("update-metadata")
 def update_metadata(page: Page) -> None:
     to_util(page, "Update metadata")
     pick_subject_set(page, re.compile("#134791"))
+    page.get_by_role("button", name="Continue to Trapper images", exact=True).click()
     pick_trapper(page)
-    page.get_by_role("button", name="Dry run", exact=True).click()
-    expect(page.get_by_role("button", name="Download log (JSON)")).to_be_visible()
-    save(page, "update-metadata", top=heading(page, "Update"), bottom=page.get_by_role("button", name="Back", exact=True))
+    page.get_by_role("button", name="Continue to review", exact=True).click()
+    page.get_by_role("button", name="Run preview", exact=True).click()
+    expect(page.get_by_role("button", name="Export report")).to_be_visible()
+    save(page, "update-metadata", top=heading(page, "Update results"))
 
 
 @shot("subjects")
 def subjects(page: Page) -> None:
     to_util(page, "Subjects")
-    page.get_by_label("Subject ids", exact=True).fill("98000004, 98000005\n98999999")
-    page.get_by_role("button", name="Look up").click()
+    pick_subject_set(page, re.compile("#134791"))
+    page.get_by_role("button", name="Continue to the subjects", exact=True).click()
+    page.get_by_label("Filter by id", exact=True).fill("98000004, 98000005\n98999999")
+    page.get_by_role("button", name="Apply filter", exact=True).click()
     page.get_by_text("Metadata (6 fields)").first.click()
-    save(page, "subjects", top=heading(page, "Look up subjects by id"), bottom=page.get_by_role("button", name="Back", exact=True))
+    save(page, "subjects", top=heading(page, "Browse the subjects"))
 
 
 # ── Main ──────────────────────────────────────────────────────────────────────

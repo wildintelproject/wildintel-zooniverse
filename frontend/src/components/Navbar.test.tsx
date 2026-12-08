@@ -21,10 +21,25 @@ describe('Navbar', () => {
     expect(onOpenSettings).toHaveBeenCalled()
   })
 
-  it('goes back to the first page when the app’s name is clicked', async () => {
+  it('goes back to the first page when the app’s logo is clicked', async () => {
     const onHome = vi.fn()
     render(<Navbar version="1.2.3" settingsOpen={false} onOpenSettings={vi.fn()} onHome={onHome} />)
-    await userEvent.click(screen.getByRole('button', { name: /WildINTEL Zooniverse/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Back to the first page' }))
     expect(onHome).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers the interface in English, the only language for now', async () => {
+    render(<Navbar version={null} settingsOpen={false} onOpenSettings={vi.fn()} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Language' }))
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['✓ English'])
+  })
+
+  it('says where the page is, with Home going back', async () => {
+    const onHome = vi.fn()
+    render(<Navbar version={null} settingsOpen onOpenSettings={vi.fn()} onHome={onHome} />)
+    const trail = screen.getByRole('navigation', { name: 'You are here' })
+    expect(trail).toHaveTextContent('Home›Settings')
+    await userEvent.click(screen.getByRole('button', { name: 'Home' }))
+    expect(onHome).toHaveBeenCalled()
   })
 })

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import MediaListsEditor from '../components/MediaListsEditor'
 import OptionCards from '../components/OptionCards'
-import Stepper from '../components/Stepper'
+import { PAGE_CLASS } from '../components/pageClass'
+import StepBar from '../components/StepBar'
+import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
 import type { Option } from '../components/OptionCards'
 import TrapperSelectionForm from '../components/TrapperSelectionForm'
 import ExportClassificationsPage from './ExportClassificationsPage'
@@ -143,6 +145,15 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
 
   // Past the task choice, or in a screen of its own: leaving would lose it (a saved session can be resumed).
   const inProgress = step > 0 || utilsOpen || exportOpen
+  // Where the header says we are; the utilities say it themselves.
+  usePageTrail({
+    active: !utilsOpen,
+    ...(exportOpen
+      ? { title: 'Retrieve classifications', icon: TRAIL_ICONS.download }
+      : step > 0
+        ? { title: STEP_LABELS[step - 1], parents: ['Upload images'], icon: TRAIL_ICONS.upload }
+        : { title: 'Choose a task' }),
+  })
   useEffect(() => { onProgressChange?.(inProgress) }, [inProgress, onProgressChange])
   const [error, setError] = useState<string | null>(null)
 
@@ -228,12 +239,12 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
   }
 
   return (
-    <div className="mx-auto px-4 py-4" style={{ maxWidth: 700 }}>
+    <div className={PAGE_CLASS}>
       {utilsOpen && <UtilsPage onBack={() => setUtilsOpen(false)} />}
       {exportOpen && <ExportClassificationsPage onBack={() => { setExportOpen(false); setTask(null) }} />}
       <div className={utilsOpen || exportOpen ? 'hidden' : ''}>
         {/* Step indicator — not on the first screen: nothing has started yet */}
-        {step > 0 && <Stepper labels={STEP_LABELS} current={step - 1} />}
+        {step > 0 && <StepBar labels={STEP_LABELS} current={step - 1} />}
 
         {/* ── Step 0: task ── */}
         {step === 0 && (

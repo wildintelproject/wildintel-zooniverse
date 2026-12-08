@@ -67,6 +67,19 @@ def save_settings(new: config.Settings) -> dict:
     return _public(new)
 
 
+class ShowWelcomeRequest(BaseModel):
+    show: bool
+
+
+@router.put("/show-welcome")
+def set_show_welcome(req: ShowWelcomeRequest) -> dict:
+    """Saves only GENERAL.show_welcome — the welcome page's own tick."""
+    settings = config.load_settings()
+    settings.GENERAL.show_welcome = req.show
+    config.save_settings(settings)
+    return {"show_welcome": req.show}
+
+
 class BrowseFolderRequest(BaseModel):
     # None uses the picker's own default title.
     title: str | None = None

@@ -200,3 +200,17 @@ def test_browse_folder_says_when_there_is_no_dialog(monkeypatch):
     monkeypatch.setattr(folder_picker, "pick_folder", unavailable)
     response = TestClient(app).post("/api/settings/browse-folder", json={})
     assert response.status_code == 501 and "No folder dialog" in response.json()["detail"]
+
+
+def test_the_welcome_page_can_be_turned_off_without_touching_the_rest():
+    from wildintel_zooniverse.core import config
+
+    client = _client()
+    client.put("/api/settings", json=_body())
+    assert client.get("/api/settings").json()["GENERAL"]["show_welcome"] is True
+
+    assert client.put("/api/settings/show-welcome", json={"show": False}).json() == {"show_welcome": False}
+
+    saved = config.load_settings()
+    assert saved.GENERAL.show_welcome is False
+    assert saved.TRAPPER.user_password == "s3cret"

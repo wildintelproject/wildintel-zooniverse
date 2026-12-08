@@ -258,6 +258,9 @@ Services return a generator whose `finally` shuts its thread pools down.
 
 ## 5. Frontend
 
+The header says where you are (`components/Trail.tsx`: a page calls `usePageTrail`) and offers the language
+(`i18n.ts`, `locales/en.json`). English is the only language, and only the header is translated so far.
+
 - `App.tsx` — the top bar, and which page shows: welcome, unfinished sessions, the wizard, or
   settings (shown over the rest, which stays mounted — nothing in progress is lost).
 - `pages/WizardPage.tsx` — the upload wizard's steps. Its forms stay mounted (hidden) once
@@ -281,6 +284,7 @@ The full, live reference is FastAPI's own, at `/docs` while the backend runs. In
 | GET | `/api/health`, `/api/version` | Health check; the running version. |
 | GET, PUT | `/api/settings` | The ⚙️ settings (never passwords; a blank one keeps the saved one). |
 | GET, DELETE | `/api/settings/log` | The current log file; deleting it (and its rotated copies) starts a new one. |
+| PUT | `/api/settings/show-welcome` | Shows or hides the welcome page. |
 | GET | `/api/trapper/config` | Saved Trapper server and user. |
 | POST | `/api/trapper/test-connection` | Checks — and saves — Trapper credentials. |
 | POST | `/api/trapper/research-projects`, `…/classification-projects`, `…/collections`, `…/deployments` | Trapper navigation. |

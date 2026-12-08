@@ -77,7 +77,7 @@ describe('SettingsPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(mockedApi.saveSettings).toHaveBeenCalledWith({
-      GENERAL: { log_level: 'INFO' },
+      GENERAL: { log_level: 'INFO', show_welcome: true },
       TRAPPER: {
         base_url: 'https://trapper.example.org', user_name: 'alice', user_password: '',
         download_workers: 8, download_attempts: 5, download_retry_delay: 15,
@@ -120,7 +120,7 @@ describe('SettingsPage', () => {
     await userEvent.click(screen.getByRole('radio', { name: /^Debug/ }))
     expect(screen.getByRole('radio', { name: /^Debug/ })).toBeChecked()
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(mockedApi.saveSettings.mock.calls[0][0].GENERAL).toEqual({ log_level: 'DEBUG' })
+    expect(mockedApi.saveSettings.mock.calls[0][0].GENERAL).toEqual({ log_level: 'DEBUG', show_welcome: true })
   })
 
   it('clears the log only once confirmed', async () => {

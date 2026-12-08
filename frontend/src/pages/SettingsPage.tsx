@@ -93,6 +93,7 @@ const BackIcon = () => (
 
 /** Every field as typed — numbers can be briefly empty or invalid. */
 interface Draft {
+  showWelcome: boolean
   logLevel: LogLevel
   trapperUrl: string
   trapperUser: string
@@ -123,6 +124,7 @@ type BoolKey = { [K in keyof Draft]: Draft[K] extends boolean ? K : never }[keyo
 function toDraft(s: AppSettings): Draft {
   return {
     logLevel: s.GENERAL.log_level,
+    showWelcome: s.GENERAL.show_welcome,
     trapperUrl: s.TRAPPER.base_url ?? '',
     trapperUser: s.TRAPPER.user_name ?? '',
     trapperPassword: '',
@@ -174,7 +176,7 @@ function toUpdate(d: Draft): AppSettingsUpdate | null {
   if (!SECTIONS.every((s) => sectionValid(d, s.id))) return null
   const n = (key: NumberKey) => Number(d[key])
   return {
-    GENERAL: { log_level: d.logLevel },
+    GENERAL: { log_level: d.logLevel, show_welcome: d.showWelcome },
     TRAPPER: {
       base_url: d.trapperUrl.trim() || null, user_name: d.trapperUser.trim() || null, user_password: d.trapperPassword,
       download_workers: n('downloadWorkers'), download_attempts: n('downloadAttempts'), download_retry_delay: n('downloadDelay'),
@@ -413,12 +415,7 @@ function AboutBlock() {
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 p-6" aria-label="About the app" role="group">
       <div>
         <div className="flex items-center gap-3">
-          <span aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-white">
-            <svg viewBox="0 0 24 24" className="h-8 w-8 fill-current">
-              <circle cx="5.5" cy="11" r="2" /><circle cx="9.5" cy="6.5" r="2" /><circle cx="14.5" cy="6.5" r="2" /><circle cx="18.5" cy="11" r="2" />
-              <path d="M12 12c-3 0-6 3-6 5.5 0 1.7 1.5 2.5 3 2.5 1.2 0 2-.5 3-.5s1.8.5 3 .5c1.5 0 3-.8 3-2.5 0-2.5-3-5.5-6-5.5z" />
-            </svg>
-          </span>
+          <img src="/logo.png" alt="" width={56} height={56} className="h-14 w-14 rounded-2xl" />
           <div>
             <h4 className="text-2xl font-semibold leading-tight">WildINTEL Zooniverse</h4>
             {version !== null && (
@@ -649,6 +646,9 @@ export default function SettingsPage({ onClose }: Props) {
         {draft && saved && section === 'general' && (
           <div className="space-y-5 pt-5">
             <AboutBlock />
+            <GroupCard title="Welcome page" description="What the app opens on. Off, it goes straight to the wizard.">
+              <CheckOption label="Show the welcome page" checked={draft.showWelcome} onChange={flag('showWelcome')} />
+            </GroupCard>
             <GroupCard title="Activity log" description="The app writes down what it does, so a problem can be tracked down. Raise the detail only while you look for one, then lower it again. It applies right away.">
               <div role="radiogroup" aria-label="Level" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {LOG_LEVELS.map((l) => (

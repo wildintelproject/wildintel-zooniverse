@@ -54,6 +54,10 @@ class GeneralSettings(BaseModel):
         default="INFO",
         description="How much the app logs, to the console and its log file. (GENERAL.log_level)",
     )
+    show_welcome: bool = Field(
+        default=True,
+        description="Whether the welcome page is shown when the app opens: off, it opens straight on the wizard. (GENERAL.show_welcome)",
+    )
 
 
 class TrapperSettings(BaseModel):

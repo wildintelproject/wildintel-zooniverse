@@ -49,7 +49,8 @@ account that owns — or collaborates on — the Zooniverse project.
 
 ## 2. Getting started
 
-The welcome page lists what the app does. Press **Get Started**.
+The welcome page lists the steps of the app. Press **Get Started**. Tick **Do not show this page
+again** to open straight on the first step from then on; **Settings → General** turns it back on.
 
 ![The welcome page](img/screenshots/welcome.png){ loading=lazy }
 

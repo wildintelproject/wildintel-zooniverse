@@ -226,6 +226,8 @@ export interface ConfigInfo {
 export interface AppSettings {
   GENERAL: {
     log_level: LogLevel
+    /** Off, the app opens straight on the wizard. */
+    show_welcome: boolean
     /** Where the log goes (read-only). */
     log_file: string
     /** The level WILDINTEL_ZOONIVERSE_WEB_LOG_LEVEL sets instead, if any. */
@@ -262,7 +264,7 @@ export interface AppSettings {
 
 /** What saving sends: a blank password keeps the saved one. */
 export type AppSettingsUpdate = {
-  GENERAL: { log_level: LogLevel }
+  GENERAL: { log_level: LogLevel; show_welcome: boolean }
   TRAPPER: Omit<AppSettings['TRAPPER'], 'has_password'> & { user_password: string }
   ZOONIVERSE: Omit<AppSettings['ZOONIVERSE'], 'has_password'> & { user_password: string }
   SEQUENCES: UploadCriteria
