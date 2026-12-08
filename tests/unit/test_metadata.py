@@ -8,7 +8,6 @@ from fastapi.testclient import TestClient
 from wildintel_zooniverse.modules.zooniverse.domain.errors import ZooniverseUnreachable
 from wildintel_zooniverse.modules.zooniverse.infrastructure import panoptes as panoptes_adapter
 from wildintel_zooniverse.entrypoints.wiring.container import zooniverse_api
-from wildintel_zooniverse.modules.zooniverse.domain.subjects import media_id_from_name
 from wildintel_zooniverse.entrypoints.wiring.container import metadata_api
 from wildintel_zooniverse.modules.metadata.domain.changes import UpdateSettings, expected_metadata
 from wildintel_zooniverse.shared.retry import RetryPolicy
@@ -125,16 +124,6 @@ def test_a_failed_update_is_retried_then_reported(fake, monkeypatch):
     assert lines[-1]["failed"] == 1
 
 
-@pytest.mark.parametrize(("metadata", "expected"), [
-    ({"Filename": "12_x_D_x_IMG.JPG", "external_id": "x:99"}, 12),
-    ({"Filename": "IMG.JPG", "image_name": "13_x_D_x_IMG.JPG"}, 13),
-    ({"Filename": "IMG.JPG", "external_id": f"{TRAPPER}/:media:14"}, 14),
-    ({"Filename": "IMG.JPG"}, None),
-])
-def test_media_ids_are_read_as_wildintel_tools_update_metadata_does(metadata, expected):
-    assert media_id_from_name(metadata) == expected
-
-
 def test_the_whole_metadata_is_assigned_so_panoptes_saves_it():
 
     subject = MagicMock(metadata={"#extra": "kept", "link": "old"})
@@ -178,3 +167,16 @@ def test_every_run_leaves_a_report(fake):
     assert csv.splitlines()[0] == "subject_id,media_id,status,field,old,new,detail"
     client.delete(f"/api/reports/{listed[0]['id']}")
     assert client.get("/api/reports").json() == []
+
+
+def test_a_media_id_only_in_origin_is_matched_and_written_where_it_belongs(fake, monkeypatch):
+    old = {"id": 105, "metadata": {"Filename": "IMG_3.JPG", "origin": f"{TRAPPER}/:media:3"}}
+    monkeypatch.setattr(zooniverse_api(), "iter_subjects", lambda u, p, ss_id: iter([{**old, "url": None, "file_name": ""}]))
+
+    event = _subjects(_ndjson(_client().post("/api/metadata/update", json={**BODY, "dry_run": False})))[105]
+
+    assert (event["media_id"], event["status"]) == (3, "updated")
+    # origin becomes the Trapper address, and the id stays in external_id and the file name
+    assert fake[0][1]["origin"] == f"{TRAPPER}/"
+    assert fake[0][1]["external_id"] == f"{TRAPPER}/:media:3"
+    assert fake[0][1]["Filename"] == "3_x_IMG_3.JPG"

@@ -7,7 +7,6 @@ from unittest.mock import MagicMock, patch
 import pytest
 from fastapi.testclient import TestClient
 from wildintel_zooniverse.entrypoints.wiring.container import zooniverse_api
-from wildintel_zooniverse.modules.zooniverse.domain.subjects import media_id_from_origin
 
 TRAPPER = "https://trapper.example.org"
 CREDS = {"username": "bob", "password": "pw"}
@@ -162,16 +161,6 @@ def test_an_unknown_subject_set_is_an_error(fake, monkeypatch):
     response = _client().post("/api/validation/subject-set", json={**CREDS, "subject_set_id": 77})
     assert response.status_code == 400
     assert "77" in response.json()["detail"]
-
-
-@pytest.mark.parametrize(("metadata", "expected"), [
-    ({"external_id": f"{TRAPPER}/:media:42"}, 42),
-    ({"origin": "https://t/:media:7 ", "external_id": f"{TRAPPER}/:media:42"}, 7),
-    ({"origin": f"{TRAPPER}/", "external_id": "nope"}, None),
-    ({}, None),
-])
-def test_media_ids_are_read_as_wildintel_tools_does(metadata, expected):
-    assert media_id_from_origin(metadata) == expected
 
 
 def test_older_uploads_are_matched_by_their_filename_and_their_duplicates_found(fake, monkeypatch):

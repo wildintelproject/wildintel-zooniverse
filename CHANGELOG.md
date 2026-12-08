@@ -30,6 +30,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   out, as before. Unclassified images can contain people or vehicles, and they are uploaded.
 
 #### Changed
+- **Update metadata** matches a subject with its Trapper image as the rest of the app does: also when
+  the media id is only in `origin` (`…:media:<id>`). Such subjects were left as unmatched before, and
+  are now updated.
 - **Security**: the app now opens the browser at an address with a token, and only that browser can use
   it. It answers only requests for this computer, and other sites cannot load what it serves.
 - **API errors** are now problem details (RFC 9457, `application/problem+json`), documented in

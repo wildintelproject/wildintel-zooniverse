@@ -1,8 +1,7 @@
 """What the app knows of a Zooniverse subject: its image, its file name and which Trapper media it is.
 
-A subject's media is read from its metadata in every way the app and wildintel-tools have recorded it: the
-Filename/image_name prefix ("<media id>_x_…", as update-metadata reads it) or the external_id / origin
-(…:media:<id>, as validation reads it)."""
+A subject's media is read from its metadata in every way the app and wildintel-tools have recorded it
+(see media_id_of)."""
 from __future__ import annotations
 
 import re
@@ -17,35 +16,25 @@ EXPORT_DONE_STATES = ("ready", "finished")
 
 LICENSE = "http://creativecommons.org/licenses/by-nc/4.0/legalcode"
 
-_NAME_RE = re.compile(r"^(\d+)_x_")
-_EXTERNAL_ID_RE = re.compile(r":(\d+)$")
-_MEDIA_ID_RE = re.compile(r":media:(\d+)\s*$")
-
-
-def media_id_from_name(metadata: Document) -> int | None:
-    """wildintel-tools' own (_get_trapper_resource_id_from_subjec)."""
-    for key in ("Filename", "filename", "image_name"):
-        value = metadata.get(key)
-        if isinstance(value, str) and (match := _NAME_RE.match(value)):
-            return int(match.group(1))
-    value = metadata.get("external_id")
-    if isinstance(value, str) and (match := _EXTERNAL_ID_RE.search(value.strip())):
-        return int(match.group(1))
-    return None
-
-
-def media_id_from_origin(metadata: Document) -> int | None:
-    """wildintel-tools' own (_media_id_from_subject_row): from origin, then external_id."""
-    for key in ("origin", "external_id"):
-        match = _MEDIA_ID_RE.search(str(metadata.get(key) or "").strip())
-        if match:
-            return int(match.group(1))
-    return None
+# Where a subject's metadata says its Trapper media, the first that does wins: the "<media id>_x_…" prefix of
+# its file name (older uploads have only this), external_id ("…:<media id>") and origin ("…:media:<media id>").
+_NAME_PREFIX = re.compile(r"^(\d+)_x_")
+_MEDIA_ID_PLACES = (
+    ("Filename", _NAME_PREFIX),
+    ("filename", _NAME_PREFIX),
+    ("image_name", _NAME_PREFIX),
+    ("external_id", re.compile(r":(\d+)$")),
+    ("origin", re.compile(r":media:(\d+)$")),
+)
 
 
 def media_id_of(metadata: Document) -> int | None:
-    """The media by any of the ways it was recorded — older uploads only have the Filename's prefix."""
-    return media_id_from_name(metadata) or media_id_from_origin(metadata)
+    """The Trapper media a subject is of, or None. The one way to match them, for every module."""
+    for key, pattern in _MEDIA_ID_PLACES:
+        value = metadata.get(key)
+        if isinstance(value, str) and (match := pattern.search(value.rstrip())):
+            return int(match.group(1))
+    return None
 
 
 def image_url(locations: list | None) -> str | None:

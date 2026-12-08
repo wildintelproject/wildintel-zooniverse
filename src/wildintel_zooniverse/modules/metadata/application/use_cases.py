@@ -2,11 +2,11 @@
 wildintel-tools' update-metadata (TrapperZooniverseConnector.
 update_subject_metadata), e.g. for subjects uploaded by older tools.
 
-Each subject's Trapper media id is read from its metadata as wildintel-tools
-does (Filename, then image_name, "<media id>_x_…"; then external_id,
-"…:<media id>"), and its metadata is set to what an upload would set today
-(see domain.changes) — only the fields that
-differ, the rest of its metadata kept.
+Each subject's Trapper media id is read from its metadata as everywhere in
+the app (zooniverse's media_id_of), and its metadata is set to what an upload
+would set today (see domain.changes) — only the fields that differ, the rest
+of its metadata kept. Unlike wildintel-tools' own update, a media id recorded
+only in origin is matched too.
 
 Unlike wildintel-tools, the file name comes from the Trapper selection's
 own media — one query per deployment (media_index_stream), not one per
@@ -29,7 +29,7 @@ from wildintel_zooniverse.modules.metadata.domain.ports import MetadataService
 from wildintel_zooniverse.modules.settings.domain.ports import SettingsService
 from wildintel_zooniverse.modules.trapper.domain.ports import TrapperService
 from wildintel_zooniverse.modules.zooniverse.domain.ports import ZooniverseService
-from wildintel_zooniverse.modules.zooniverse.domain.subjects import media_id_from_name
+from wildintel_zooniverse.modules.zooniverse.domain.subjects import media_id_of
 from wildintel_zooniverse.shared.id_lists import IdLists
 from wildintel_zooniverse.shared.logging_setup import debugging
 from wildintel_zooniverse.shared.retry import RetryPolicy
@@ -120,7 +120,7 @@ class MetadataUseCases(MetadataService):
                                "status": "filtered_out"}
                         continue
                     metadata = subject["metadata"]
-                    media_id = media_id_from_name(metadata)
+                    media_id = media_id_of(metadata)
                     event: SubjectChanged = {"type": "subject", "subject_id": subject["id"], "media_id": media_id, "changes": []}
                     status: SubjectStatus | None
                     if media_id is None:
