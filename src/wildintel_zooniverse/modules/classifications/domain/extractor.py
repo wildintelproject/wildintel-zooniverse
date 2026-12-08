@@ -8,9 +8,8 @@ import logging
 import re
 from collections.abc import Mapping
 from statistics import multimode
-from typing import Any
 
-from wildintel_zooniverse.modules.classifications.domain.models import ClassificationInfo
+from wildintel_zooniverse.modules.classifications.domain.models import ClassificationInfo, Opinions
 
 logger = logging.getLogger(__name__)
 
@@ -47,14 +46,14 @@ class AnnotationsExtractor:
         return re.findall(pattern, annotations_str)
 
     @staticmethod
-    def user_of(classification) -> Any:
+    def user_of(classification: ClassificationInfo) -> str | None:
         for attr in USER_ATTRS:
             user = getattr(classification, attr, None)
             if user not in (None, ""):
                 return user
         return None
 
-    def run(self, classifications: list[ClassificationInfo]) -> list[Any]:
+    def run(self, classifications: list[ClassificationInfo]) -> list[Opinions]:
         """[(k, subject id, [(name, answers), ...])] — or [] when every
         classification was discarded (wildintel-tools crashed there, on
         max() of nothing)."""

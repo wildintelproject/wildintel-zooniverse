@@ -20,15 +20,15 @@
 
 ## 1. Architecture
 
-One Python package, `wildintel_zooniverse`, with a **core** and two faces on top of it:
+One Python package, `wildintel_zooniverse`, with its **modules** and two ways into them:
 
 - **web** — a **FastAPI** backend serving a **React** frontend, both on the user's own computer;
 - **cli** — the `wildintel-zooniverse` command (**Typer** + rich): wildintel-tools' `zooniverse`
   commands.
 
-The core's services do the work and know nothing of either: long operations return **generators
-of event dicts**, which the web routers stream to the browser as NDJSON and the command line
-renders as progress bars. Both use the same `settings.toml`, sessions and log. Released as a
+The modules do the work and know nothing of either: long operations return **generators of event
+dicts**, which the web routers stream to the browser as NDJSON and the command line renders as
+progress bars. Both use the same `settings.toml`, sessions and log. Released as a
 single executable (PyInstaller) that runs the web app — starting the server and opening the
 browser — or, given any argument, the command line.
 
@@ -63,16 +63,17 @@ React 19, TypeScript, Vite, Tailwind CSS 4, Vitest, oxlint.
 
 ### Moving to a hexagonal architecture
 
-The code is moving, one concern at a time, to the ports-and-adapters layout of wildintel-publisher and
-wildintel-uploader:
+The ports-and-adapters layout of wildintel-publisher and wildintel-uploader:
 
 - `modules/<name>/domain/` — plain Python: the rules, the contract (`…Service`) and the ports out.
 - `modules/<name>/application/` — the use cases: the contract over the ports.
 - `modules/<name>/infrastructure/` — the adapters (files, external APIs).
-- `entrypoints/api/` — the routers of the modules, which ask for a contract as `FromDishka[…]`.
-- `entrypoints/wiring/` — the one place that chooses each adapter (Dishka).
+- `entrypoints/api/` — the routers, which ask for a contract as `FromDishka[…]`.
+- `entrypoints/cli/` — the command line.
+- `entrypoints/wiring/` — the one place that chooses each adapter (Dishka). `container.py` holds the app's one container, which
+  the command line asks too.
 
-Moved so far:
+The modules:
 [`reports`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/reports/README.md),
 [`backup`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/backup/README.md),
 [`sessions`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/sessions/README.md),
@@ -83,8 +84,12 @@ Moved so far:
 [`upload`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/upload/README.md),
 [`validation`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/validation/README.md) and
 [`metadata`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/metadata/README.md). `shared/` holds what every part may use (folders, log, version, desktop, retries, id lists).
-`core/`, `cli/` and `web/` hold what is still to move. `tests/unit/test_architecture.py` holds the rules between
-layers; new code goes into a module.
+`web/` is the server that hosts the API. `tests/unit/test_architecture.py` holds the rules between layers, and which
+modules each one may use; new code goes into a module.
+
+What modules pass each other are dataclasses of their domain (a Trapper selection, the upload criteria, the settings),
+not `Any`. Pydantic validates at the edges — the API's request models, a session's manifest, `settings.toml` — and the
+records check their own rules.
 
 
 ## 2. Development setup
@@ -144,24 +149,23 @@ wildintel-zooniverse/
 ├── src/wildintel_zooniverse/
 │   ├── modules/                 # reports, backup, sessions, settings, classifications, trapper, zooniverse, upload, validation, metadata — domain / application / infrastructure
 │   ├── entrypoints/
-│   │   ├── api/                 # the routers of the modules, and the errors (problems.py)
+│   │   ├── api/                 # one router per area — thin: resolve credentials, map errors, stream
+│   │   │   ├── api_schemas.py   # what the API receives, and how it becomes the domain's records
+│   │   │   └── problems.py      # the errors (RFC 9457)
+│   │   ├── cli/
+│   │   │   ├── app.py           # the Typer app: config, sessions, lookups…
+│   │   │   ├── commands_upload.py   # estimate-upload, analyze-sequences, import
+│   │   │   ├── commands_zooniverse.py  # export, download_ss, update-metadata, check-*…
+│   │   │   ├── common.py        # credentials, id options, the Trapper selection from ids, errors
+│   │   │   ├── id_parsing.py    # id lists from text, CSVs and reports (the frontend's mediaIds.ts)
+│   │   │   └── render.py        # event streams → rich progress bars
 │   │   └── wiring/              # what puts each module together
-│   ├── shared/                  # folders, log, version, desktop
-│   ├── core/                    # still to move
-│   │   ├── id_parsing.py        # id lists from text, CSVs and reports (the frontend's mediaIds.ts)
-│   │   ├── schemas/requests.py  # request/response models — also the CLI's selection model
-│   │   └── services/            # the actual work (see below)
+│   ├── shared/                  # folders, log, version, desktop, retries, id lists
 │   ├── web/
 │   │   ├── main.py              # FastAPI app: routers + the built frontend as static files
 │   │   ├── app_entry.py         # executable entry point: the web app — or, with arguments, the CLI
-│   │   ├── settings.py          # the server's settings (env vars / .env)
-│   │   └── api/routers/         # one router per area — thin: resolve credentials, map errors, stream
-│   ├── cli/
-│   │   ├── app.py               # the Typer app: config, sessions, lookups…
-│   │   ├── commands_upload.py   # estimate-upload, analyze-sequences, import
-│   │   ├── commands_zooniverse.py  # export, download_ss, update-metadata, check-*…
-│   │   ├── common.py            # credentials, id options, the Trapper selection from ids, errors
-│   │   └── render.py            # event streams → rich progress bars
+│   │   ├── access.py            # who the API answers
+│   │   └── settings.py          # the server's settings (env vars / .env)
 │   └── wzcli.py                 # the development CLI (uv run wzcli …)
 ├── tests/unit/                  # pytest — Trapper and Zooniverse always faked
 ├── frontend/
@@ -365,7 +369,7 @@ cd frontend && npx tsc -b && npm run lint
   and panoptes-client are **always faked**: no test touches the network. `conftest.py` points
   `HOME` and the config/documents folders at a temporary directory, so tests never touch a real
   `settings.toml` or sessions.
-- **Command line** — `tests/unit/test_cli.py`, Typer's `CliRunner`, with the core's services
+- **Command line** — `tests/unit/test_cli.py`, Typer's `CliRunner`, with the modules' contracts
   patched: the commands must turn their options into the calls the web app makes.
 - **Frontend** — each page/component has a `*.test.tsx` next to it; `api` is mocked with
   `vi.mock`, and streaming calls are driven by the test (`send()` an event, `finish()`).

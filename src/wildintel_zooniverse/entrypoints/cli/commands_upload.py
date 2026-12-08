@@ -6,22 +6,23 @@ from __future__ import annotations
 
 import csv
 import io
+from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated, Optional
 
 import typer
 from rich.table import Column, Table
 
-from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
-from wildintel_zooniverse.entrypoints.wiring.upload import upload_api
-from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
-from wildintel_zooniverse.cli.common import (
+from wildintel_zooniverse.entrypoints.wiring.container import zooniverse_api
+from wildintel_zooniverse.entrypoints.wiring.container import upload_api
+from wildintel_zooniverse.entrypoints.wiring.container import trapper_api
+from wildintel_zooniverse.entrypoints.cli.common import (
     call, console, criteria, default_subject_set_name, fail, id_list, output_path, pk_list, resolve_selection,
     trapper_credentials, zooniverse_credentials,
 )
-from wildintel_zooniverse.cli.render import UploadView, progress_bars, run
-from wildintel_zooniverse.core.schemas.requests import ZooniverseDestination, ZooniverseProjectRef
-from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
+from wildintel_zooniverse.entrypoints.cli.render import UploadView, progress_bars, run
+from wildintel_zooniverse.modules.upload.domain.destination import ZooniverseDestination, ZooniverseProjectRef
+from wildintel_zooniverse.entrypoints.wiring.container import sessions_service
 from wildintel_zooniverse.modules.sessions.domain.session import new_task_id
 
 # ── Shared options ────────────────────────────────────────────────────────────
@@ -155,9 +156,9 @@ def analyze_sequences(
 
 def _new_session(selection, crit, destination, media, exclude_media) -> str:
     task_id = new_task_id()
-    sessions_service().save_selection(task_id, task="upload", source_type="trapper", selection=selection.model_dump())
-    sessions_service().save_criteria(task_id, crit.model_dump())
-    sessions_service().save_destination(task_id, destination.model_dump())
+    sessions_service().save_selection(task_id, task="upload", source_type="trapper", selection=asdict(selection))
+    sessions_service().save_criteria(task_id, asdict(crit))
+    sessions_service().save_destination(task_id, asdict(destination))
     if media is not None or exclude_media:
         sessions_service().save_media_lists(task_id, include=media, exclude=exclude_media or [])
     return task_id

@@ -1,7 +1,7 @@
-"""core.id_parsing — the same rules as the frontend's mediaIds.ts."""
+"""entrypoints.cli.id_parsing — the same rules as the frontend's mediaIds.ts."""
 import json
 
-from wildintel_zooniverse.core.id_parsing import parse_ids
+from wildintel_zooniverse.entrypoints.cli.id_parsing import parse_ids
 
 
 def test_a_plain_list_however_separated():

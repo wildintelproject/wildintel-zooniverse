@@ -26,4 +26,7 @@ one left blank keeps the saved one. The download of a config is the exception: i
 - `infrastructure/` — `schema.py` (the shape of the file, validated with Pydantic) and `toml_files.py`.
 
 The web app has `/api/settings` (`entrypoints/api/app_settings.py`); `entrypoints/wiring/settings.py` puts it together,
-and `entrypoints/wiring/config.py` is what the code not moved yet (`core/`, `cli/`) uses.
+and `entrypoints/wiring/config.py` is what the command line uses.
+
+The settings are `Settings` (`domain/models.py`); the schema of their file (`infrastructure/schema.py`) validates them and
+is held to the same fields and defaults by a test.

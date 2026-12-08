@@ -79,7 +79,7 @@ def test_out_of_range_numbers_are_a_422_and_not_saved():
 
 
 def test_uploads_use_the_saved_settings():
-    from wildintel_zooniverse.entrypoints.wiring.upload import upload_api
+    from wildintel_zooniverse.entrypoints.wiring.container import upload_api
     from wildintel_zooniverse.shared.retry import RetryPolicy
 
     _client().put("/api/settings", json=_body())

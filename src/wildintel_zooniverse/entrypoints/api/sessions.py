@@ -1,12 +1,10 @@
 """/api/sessions — the wizard's runs that can be resumed (modules.sessions)."""
-from __future__ import annotations
-
 from collections.abc import Callable
 
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
-from wildintel_zooniverse.core.schemas.requests import SaveCriteriaRequest, SaveDestinationRequest, SaveMediaListsRequest, SaveSelectionRequest
+from wildintel_zooniverse.entrypoints.api.api_schemas import SaveCriteriaRequest, SaveDestinationRequest, SaveMediaListsRequest, SaveSelectionRequest
 from wildintel_zooniverse.modules.sessions.domain.ports import SessionMissing, SessionsService
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"], route_class=DishkaSyncRoute)

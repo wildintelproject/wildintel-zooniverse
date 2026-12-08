@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
-from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
+from wildintel_zooniverse.entrypoints.wiring.container import zooniverse_api
 from wildintel_zooniverse.modules.zooniverse.domain.subjects import media_id_from_origin
 
 TRAPPER = "https://trapper.example.org"
@@ -32,7 +32,7 @@ def _ndjson(response):
 
 
 def _metadata(media_id, **overrides):
-    from wildintel_zooniverse.modules.upload.domain.subject import trapper_metadata
+    from wildintel_zooniverse.modules.zooniverse.domain.subjects import trapper_metadata
 
     return {**trapper_metadata(TRAPPER, media_id, f"{media_id}_x_D_x_IMG.JPG"), "Filename": "x", **overrides}
 
@@ -55,7 +55,7 @@ def _media(media_id, minute, deployment="R0033-DONA_0001_A"):
 
 @pytest.fixture(autouse=True)
 def _no_listed_subjects():
-    from wildintel_zooniverse.entrypoints.wiring.validation import validation_api
+    from wildintel_zooniverse.entrypoints.wiring.container import validation_api
 
     validation_api()._listed.clear()
 
@@ -152,11 +152,11 @@ def test_a_trapper_failure_midway_is_the_last_line(fake):
 
 
 def test_an_unknown_subject_set_is_an_error(fake, monkeypatch):
-    from panoptes_client.panoptes import PanoptesAPIException
+    from wildintel_zooniverse.modules.zooniverse.domain.errors import ZooniverseRefused
 
 
     def missing(u, p, ss_id):
-        raise PanoptesAPIException("Could not find subject_set with id='77'")
+        raise ZooniverseRefused("Could not find subject_set with id='77'")
 
     monkeypatch.setattr(zooniverse_api(), "subject_set_info", missing)
     response = _client().post("/api/validation/subject-set", json={**CREDS, "subject_set_id": 77})

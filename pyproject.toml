@@ -41,7 +41,7 @@ dev = [
 
 [project.scripts]
 # Not "cli": wildintel-trapper-sdk, in the same environment, has its own.
-wildintel-zooniverse = "wildintel_zooniverse.cli.app:run"
+wildintel-zooniverse = "wildintel_zooniverse.entrypoints.cli.app:run"
 wzcli = "wildintel_zooniverse.wzcli:app"
 
 [tool.uv.sources]

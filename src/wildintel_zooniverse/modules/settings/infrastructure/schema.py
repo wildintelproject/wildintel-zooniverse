@@ -1,4 +1,4 @@
-"""The shape of settings.toml, validated with Pydantic: each section, its fields, their descriptions and which are
+"""The shape of settings.toml (domain.models.Settings), validated with Pydantic: each section, its fields, their descriptions and which are
 secrets (``json_schema_extra={"secret": True}``)."""
 from __future__ import annotations
 
@@ -72,7 +72,7 @@ class ZooniverseSettings(BaseModel):
 
 class SequencesSettings(BaseModel):
     """The upload criteria a new wizard run starts from (see
-    schemas.requests.UploadCriteria and the sampling) — each run can
+    the UploadCriteria of Trapper's domain) — each run can
     still change its own. The defaults are wildintel-tools' own, except only_classified: off here."""
 
     max_interval: int = Field(default=90, ge=1, description="Max. seconds between images of a sequence. (SEQUENCES.max_interval)")

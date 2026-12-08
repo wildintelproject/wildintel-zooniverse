@@ -5,14 +5,14 @@ from __future__ import annotations
 import math
 from collections import Counter, defaultdict
 from statistics import median
-from typing import Any, Optional
+from typing import Optional
 
-from wildintel_zooniverse.modules.classifications.domain.models import Zoo2TrapperObservation
+from wildintel_zooniverse.modules.classifications.domain.models import Opinions, Zoo2TrapperObservation
 
 
 class AnnotationsVoter:
     @staticmethod
-    def run(observations: list[Any]) -> Optional[list[Zoo2TrapperObservation]]:
+    def run(observations: list[Opinions]) -> Optional[list[Zoo2TrapperObservation]]:
         raise NotImplementedError
 
 
@@ -89,7 +89,7 @@ class SpeciesVoter(AnnotationsVoter):
         )
 
     @classmethod
-    def run(cls, observations: list[Any]) -> Optional[list[Zoo2TrapperObservation]]:
+    def run(cls, observations: list[Opinions]) -> Optional[list[Zoo2TrapperObservation]]:
         if not observations:
             return None
         k, sid, user_opinions = observations[0]

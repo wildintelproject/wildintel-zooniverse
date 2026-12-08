@@ -1,7 +1,7 @@
 """modules.settings — what the API's tests don't reach."""
 import pytest
 
-from wildintel_zooniverse.entrypoints.wiring.settings import settings_service
+from wildintel_zooniverse.entrypoints.wiring.container import settings_service
 from wildintel_zooniverse.modules.settings.domain.rules import BadConfigName
 
 

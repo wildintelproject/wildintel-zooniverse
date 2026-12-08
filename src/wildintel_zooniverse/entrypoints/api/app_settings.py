@@ -1,8 +1,6 @@
 """/api/settings — the app's own settings.toml (modules.settings), edited on
 the settings page. Passwords never go back to the frontend: each section
 says whether one is saved instead, and saving a blank one keeps it."""
-from __future__ import annotations
-
 from dataclasses import asdict
 from pathlib import Path
 
@@ -11,7 +9,8 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from wildintel_zooniverse.entrypoints.wiring import config
+from wildintel_zooniverse.entrypoints.api.api_schemas import SettingsBody
+from wildintel_zooniverse.modules.settings.domain.models import Settings
 from wildintel_zooniverse.modules.settings.domain.ports import SettingsService
 from wildintel_zooniverse.modules.settings.domain.rules import BadConfigName, UnknownConfig
 from wildintel_zooniverse.shared import desktop, logging_setup
@@ -25,8 +24,8 @@ class NewConfigRequest(BaseModel):
 _SECTIONS = ("TRAPPER", "ZOONIVERSE")
 
 
-def _public(settings: config.Settings) -> dict:
-    data = settings.model_dump(mode="json")
+def _public(service: SettingsService, settings: Settings) -> dict:
+    data = service.to_data(settings)
     for section in _SECTIONS:
         data[section]["has_password"] = bool(data[section].pop("user_password"))
     # Read-only: where the log goes, and whether the environment overrides
@@ -38,16 +37,17 @@ def _public(settings: config.Settings) -> dict:
 
 @router.get("")
 def get_settings(settings: FromDishka[SettingsService]) -> dict:
-    return _public(settings.load())
+    return _public(settings, settings.load())
 
 
 @router.put("")
-def save_settings(new: config.Settings, settings: FromDishka[SettingsService]) -> dict:
+def save_settings(new: SettingsBody, settings: FromDishka[SettingsService]) -> dict:
     """Replaces every setting — except a password left blank, which keeps
     the saved one. Blank URL/usernames are cleared."""
-    settings.replace(new)
+    record = settings.from_data(new.model_dump())
+    settings.replace(record)
     logging_setup.apply_level(logging_setup.effective_level())
-    return _public(new)
+    return _public(settings, record)
 
 
 class ShowWelcomeRequest(BaseModel):

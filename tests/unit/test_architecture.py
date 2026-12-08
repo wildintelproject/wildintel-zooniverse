@@ -6,7 +6,8 @@
 - Only the wiring chooses adapters.
 - shared/ is what every part may use: it needs nothing of the rest of the app.
 
-core/, cli/ and web/ are the code not moved into modules yet: that list only shrinks.
+entrypoints/ are the ways into the app (the API and the command line) and where it is put together; web/ is the server
+that hosts the API.
 """
 import ast
 from pathlib import Path
@@ -17,7 +18,8 @@ PACKAGE = "wildintel_zooniverse"
 SRC = Path(__file__).resolve().parents[2] / "src" / PACKAGE
 FRAMEWORKS = ("dishka", "dynaconf", "fastapi", "httpx", "panoptes_client", "pydantic", "rich", "starlette", "tenacity",
               "trapper_client", "typer", "uvicorn")
-LEGACY = {"core", "cli", "web"}
+# the server that hosts the API: modules and shared code know nothing of it
+SERVER = ("web",)
 
 
 def _imports(path: Path) -> set[str]:
@@ -48,7 +50,7 @@ def _of_the_app(name: str, *folders: str) -> bool:
 @pytest.mark.parametrize("path", _files("modules/*/domain/**/*.py") + _files("modules/*/application/**/*.py"), ids=_name)
 def test_the_domain_and_the_use_cases_are_plain_python(path: Path):
     wrong = {i for i in _imports(path)
-             if i.split(".")[0] in FRAMEWORKS or ".infrastructure" in i or _of_the_app(i, *LEGACY, "entrypoints")}
+             if i.split(".")[0] in FRAMEWORKS or ".infrastructure" in i or _of_the_app(i, *SERVER, "entrypoints")}
     if "domain" in path.parts:
         wrong |= {i for i in _imports(path) if ".application" in i}
     assert not wrong, f"{_name(path)} imports {sorted(wrong)}"
@@ -56,7 +58,7 @@ def test_the_domain_and_the_use_cases_are_plain_python(path: Path):
 
 @pytest.mark.parametrize("path", _files("modules/**/*.py"), ids=_name)
 def test_a_module_needs_nothing_outside_the_modules(path: Path):
-    wrong = {i for i in _imports(path) if _of_the_app(i, *LEGACY, "entrypoints")}
+    wrong = {i for i in _imports(path) if _of_the_app(i, *SERVER, "entrypoints")}
     assert not wrong, f"{_name(path)} imports {sorted(wrong)}"
 
 
@@ -88,9 +90,82 @@ def test_a_module_has_its_layers_and_its_readme_says_its_contract(module: Path):
 
 @pytest.mark.parametrize("path", _files("shared/**/*.py"), ids=_name)
 def test_the_shared_code_needs_nothing_of_the_rest_of_the_app(path: Path):
-    wrong = {i for i in _imports(path) if _of_the_app(i, *LEGACY, "entrypoints", "modules")}
+    wrong = {i for i in _imports(path) if _of_the_app(i, *SERVER, "entrypoints", "modules")}
     assert not wrong, f"{_name(path)} imports {sorted(wrong)}"
 
 
-def test_no_folder_but_those_of_the_architecture_and_the_ones_still_to_move():
-    assert {p.name for p in SRC.iterdir() if p.is_dir() and p.name != "__pycache__"} == {"entrypoints", "modules", "shared", *LEGACY}
+def test_no_folder_but_those_of_the_architecture():
+    assert {p.name for p in SRC.iterdir() if p.is_dir() and p.name != "__pycache__"} == {"entrypoints", "modules", "shared", *SERVER}
+
+
+# Which modules each one may ask. A new arrow is a decision to take: add it here knowingly — and never one that closes
+# a circle.
+MAY_USE = {
+    "backup": {"reports", "settings"},
+    "classifications": {"settings", "trapper", "zooniverse"},
+    "metadata": {"settings", "trapper", "zooniverse"},
+    "reports": {"trapper"},
+    "sessions": set(),
+    "settings": set(),
+    "trapper": {"sessions", "settings"},
+    "upload": {"sessions", "settings", "trapper", "zooniverse"},
+    "validation": {"trapper", "zooniverse"},
+    "zooniverse": {"settings"},
+}
+
+
+def test_each_module_uses_only_the_modules_it_may():
+    used = {}
+    for module in (p for p in _files("modules/*") if p.is_dir() and p.name != "__pycache__"):
+        imports = {i for f in module.rglob("*.py") for i in _imports(f) if i.startswith(f"{PACKAGE}.modules.")}
+        used[module.name] = {i.split(".")[2] for i in imports} - {module.name}
+    assert used == MAY_USE
+
+
+def test_the_modules_form_no_circle():
+    left = {m: set(uses) for m, uses in MAY_USE.items()}
+    while left:
+        free = {m for m, uses in left.items() if not uses & left.keys()}
+        assert free, f"a circle among {sorted(left)}"
+        left = {m: uses for m, uses in left.items() if m not in free}
+
+
+@pytest.mark.parametrize("path", _files("modules/*/domain/**/*.py") + _files("modules/*/application/**/*.py"), ids=_name)
+def test_the_contracts_say_their_types(path: Path):
+    assert "typing.Any" not in _imports(path), f"{_name(path)} uses Any"
+
+
+def _all_imports(path: Path) -> set[str]:
+    """What a file imports, and what the files of `shared` it imports import in turn."""
+    seen, left, found = set(), [path], set()
+    while left:
+        for name in _imports(left.pop()):
+            found.add(name)
+            parts = name.split(".")
+            if parts[:2] == [PACKAGE, "shared"] and len(parts) > 2 and parts[2] not in seen:
+                seen.add(parts[2])
+                module = _files(f"shared/{parts[2]}.py")
+                left.extend(module)
+    return found
+
+
+# The one exception, and only behind `shared`: tenacity drives the retries of RetryPolicy. It is control flow, and talks to
+# no one.
+THROUGH_SHARED = ("tenacity",)
+
+
+@pytest.mark.parametrize("path", _files("modules/*/domain/**/*.py") + _files("modules/*/application/**/*.py"), ids=_name)
+def test_the_core_brings_no_framework_through_shared(path: Path):
+    brought = {i.split(".")[0] for i in _all_imports(path)} & (set(FRAMEWORKS) - set(THROUGH_SHARED))
+    assert not brought, f"{_name(path)} brings {brought}"
+
+
+@pytest.mark.parametrize("path", _files("entrypoints/cli/**/*.py"), ids=_name)
+def test_the_command_line_does_not_lean_on_the_api(path: Path):
+    assert not [i for i in _imports(path) if i.startswith(f"{PACKAGE}.entrypoints.api")], _name(path)
+
+
+@pytest.mark.parametrize("path", _files("entrypoints/**/*.py"), ids=_name)
+def test_entrypoints_know_no_service_library(path: Path):
+    libraries = {i.split(".")[0] for i in _imports(path)} & {"panoptes_client", "requests", "trapper_client"}
+    assert not libraries, f"{_name(path)} imports {libraries}"

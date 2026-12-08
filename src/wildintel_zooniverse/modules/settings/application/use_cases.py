@@ -3,10 +3,9 @@ from __future__ import annotations
 
 import builtins
 from pathlib import Path
-from typing import Any
 
 from wildintel_zooniverse.modules.settings.domain import rules
-from wildintel_zooniverse.modules.settings.domain.models import ConfigInfo
+from wildintel_zooniverse.modules.settings.domain.models import ConfigInfo, Settings
 from wildintel_zooniverse.modules.settings.domain.ports import SettingsFiles, SettingsService
 
 
@@ -14,13 +13,13 @@ class SettingsUseCases(SettingsService):
     def __init__(self, files: SettingsFiles) -> None:
         self._files = files
 
-    def load(self, config_file: Path | None = None) -> Any:
+    def load(self, config_file: Path | None = None) -> Settings:
         return self._files.read(config_file or self.active_config_file())
 
-    def save(self, settings: Any, config_file: Path | None = None) -> None:
+    def save(self, settings: Settings, config_file: Path | None = None) -> None:
         self._files.write(config_file or self.active_config_file(), settings)
 
-    def replace(self, settings: Any) -> None:
+    def replace(self, settings: Settings) -> None:
         rules.keep_what_is_saved(settings, self.load(), self.secret_fields())
         self.save(settings)
 
@@ -29,13 +28,13 @@ class SettingsUseCases(SettingsService):
         settings.GENERAL.show_welcome = show
         self.save(settings)
 
-    def defaults(self) -> Any:
+    def defaults(self) -> Settings:
         return self._files.defaults()
 
-    def from_data(self, data: dict) -> Any:
+    def from_data(self, data: dict) -> Settings:
         return self._files.from_data(data)
 
-    def to_data(self, settings: Any) -> dict:
+    def to_data(self, settings: Settings) -> dict:
         return self._files.to_data(settings)
 
     def secret_fields(self) -> dict[str, builtins.list[str]]:

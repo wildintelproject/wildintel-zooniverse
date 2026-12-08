@@ -22,9 +22,9 @@ with the expected/uploaded/missing counts per deployment."""
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
 
-from wildintel_zooniverse.modules.upload.domain.subject import trapper_metadata
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection, UploadCriteria
+from wildintel_zooniverse.modules.zooniverse.domain.subjects import trapper_metadata
 
 # wildintel-tools' own.
 REQUIRED_METADATA_FIELDS = ("external_id", "preview", "link", "thumbnail", "origin", "license", "image_name")
@@ -44,12 +44,12 @@ def metadata_issues(metadata: dict, media_id: int | None, trapper_url: str | Non
 
 @dataclass
 class TrapperComparison:
-    """The Trapper images a subject set is compared with: the run's selection and criteria."""
+    """The Trapper images a subject set is compared with."""
     url: str
     username: str
     password: str
-    selection: Any
-    criteria: Any
+    selection: TrapperSelection
+    criteria: UploadCriteria
 
 
 def report_of(

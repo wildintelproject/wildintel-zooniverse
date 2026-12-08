@@ -15,8 +15,8 @@ The account, its projects, subject sets, subjects and workflows; downloading sub
 
 ## What it refuses
 
-`ValueError` for missing credentials. What Zooniverse itself refuses comes as panoptes-client's errors, which the API
-answers by their kind.
+`ValueError` for missing credentials. What Zooniverse itself refuses, or a failed connection, comes as a
+`ZooniverseError` (`domain/errors.py`): the adapter translates panoptes-client's and the network's errors.
 
 ## How it is made
 

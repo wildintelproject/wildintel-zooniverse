@@ -7,13 +7,14 @@ from unittest.mock import MagicMock, patch
 
 import httpx
 import pytest
-import requests
 from fastapi.testclient import TestClient
 
-from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
+from wildintel_zooniverse.modules.zooniverse.domain.errors import ZooniverseRefused, ZooniverseUnreachable
+from wildintel_zooniverse.shared.http_errors import download_retryable
+from wildintel_zooniverse.entrypoints.wiring.container import sessions_service
 from wildintel_zooniverse.modules.sessions.domain.session import new_task_id
 from wildintel_zooniverse.modules.zooniverse.infrastructure import panoptes as panoptes_adapter
-from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
+from wildintel_zooniverse.entrypoints.wiring.container import zooniverse_api
 from wildintel_zooniverse.modules.upload.application import pipeline as pipeline_module
 from wildintel_zooniverse.modules.upload.application import use_cases
 from wildintel_zooniverse.modules.upload.domain.run import TransferSettings
@@ -283,7 +284,7 @@ class FlakyTransfer:
     """Fails the first `failures` calls of each step with `errors`."""
 
     def __init__(self, failures, download_error=httpx.ConnectError("no route"),
-                 upload_error=requests.ConnectionError("reset")):
+                 upload_error=ZooniverseUnreachable("reset")):
         self.failures = failures
         self.errors = {"download": download_error, "upload": upload_error}
         self.calls = {"download": 0, "upload": 0}
@@ -292,6 +293,8 @@ class FlakyTransfer:
         self.calls[name] += 1
         if self.calls[name] <= self.failures:
             raise self.errors[name]
+
+    download_retryable = staticmethod(download_retryable)
 
     def download(self, image, path):
         self._step("download")
@@ -357,9 +360,7 @@ def test_a_missing_file_is_not_retried(tmp_path: Path):
 
 
 def test_a_zooniverse_quota_error_is_not_retried(tmp_path: Path):
-    from panoptes_client.panoptes import PanoptesAPIException
-
-    transfer = FlakyTransfer(failures=1, upload_error=PanoptesAPIException("Subject limit reached"))
+    transfer = FlakyTransfer(failures=1, upload_error=ZooniverseRefused("Subject limit reached"))
     [event] = _run_pipeline(transfer, tmp_path)
     assert (event["status"], event["step"]) == ("failed", "upload")
     assert transfer.calls["upload"] == 1
@@ -386,6 +387,8 @@ class RecordingTransfer:
     def _leave(self, step):
         with self.lock:
             self.active[step] -= 1
+
+    download_retryable = staticmethod(download_retryable)
 
     def download(self, image, path):
         import time

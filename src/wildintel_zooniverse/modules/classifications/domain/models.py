@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Literal, Optional
+from typing import Literal, Optional
+
+# An extractor's output for a subject: (choices per classification, subject id, [(name, answers), ...])
+Opinions = tuple[int, Optional[int], list[tuple[str, dict]]]
 
 
 @dataclass(kw_only=True)
@@ -13,7 +16,7 @@ class ClassificationInfo:
     user_name: Optional[str]
     user_id: Optional[str]
     created_at: Optional[str] = None
-    annotations: list[Any] = field(default_factory=list)
+    annotations: list[object] = field(default_factory=list)
     subject_name: Optional[str]
     retired: bool = False
     retirement_reason: Optional[str] = None

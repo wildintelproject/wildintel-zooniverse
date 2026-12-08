@@ -1,30 +1,28 @@
 """The contract of the settings (SettingsService) and its port: the files they are kept in.
 
-The settings themselves are a record with an attribute per section, whose shape the adapter validates
-(infrastructure.schema): the domain and the use cases only pass it along and read what they need."""
+The settings themselves are domain.models.Settings; the adapter validates what it reads (infrastructure.schema)."""
 from __future__ import annotations
 
 import builtins
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Any
 
-from wildintel_zooniverse.modules.settings.domain.models import ConfigInfo
+from wildintel_zooniverse.modules.settings.domain.models import ConfigInfo, Settings
 
 
 class SettingsService(ABC):
     """All that the module of the settings offers."""
 
     @abstractmethod
-    def load(self, config_file: Path | None = None) -> Any:
+    def load(self, config_file: Path | None = None) -> Settings:
         """The settings of a file, the active config's by default. A file that isn't there is written with the defaults."""
 
     @abstractmethod
-    def save(self, settings: Any, config_file: Path | None = None) -> None:
+    def save(self, settings: Settings, config_file: Path | None = None) -> None:
         """Writes them, into the active config by default."""
 
     @abstractmethod
-    def replace(self, settings: Any) -> None:
+    def replace(self, settings: Settings) -> None:
         """Saves what the settings page sends: its blank secrets are filled with the saved ones, in place."""
 
     @abstractmethod
@@ -32,15 +30,15 @@ class SettingsService(ABC):
         """Saves only whether the welcome page is shown."""
 
     @abstractmethod
-    def defaults(self) -> Any:
+    def defaults(self) -> Settings:
         """A record with every default."""
 
     @abstractmethod
-    def from_data(self, data: dict) -> Any:
+    def from_data(self, data: dict) -> Settings:
         """The record of that data, validated. Raises ValueError."""
 
     @abstractmethod
-    def to_data(self, settings: Any) -> dict:
+    def to_data(self, settings: Settings) -> dict:
         """The record as plain data."""
 
     @abstractmethod
@@ -96,23 +94,23 @@ class SettingsFiles(ABC):
         """Keeps which config is in use."""
 
     @abstractmethod
-    def read(self, path: Path) -> Any:
+    def read(self, path: Path) -> Settings:
         """The settings of a file, validated; written with the defaults first if it isn't there."""
 
     @abstractmethod
-    def write(self, path: Path, settings: Any) -> None:
+    def write(self, path: Path, settings: Settings) -> None:
         """Writes them."""
 
     @abstractmethod
-    def defaults(self) -> Any:
+    def defaults(self) -> Settings:
         """A record with every default."""
 
     @abstractmethod
-    def from_data(self, data: dict) -> Any:
+    def from_data(self, data: dict) -> Settings:
         """The record of that data, validated. Raises ValueError."""
 
     @abstractmethod
-    def to_data(self, settings: Any) -> dict:
+    def to_data(self, settings: Settings) -> dict:
         """The record as plain data."""
 
     @abstractmethod

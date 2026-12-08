@@ -6,11 +6,12 @@ import logging
 import time
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
 
+from wildintel_zooniverse.modules.trapper.domain.errors import ImportTimedOut
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection, UploadCriteria
 from wildintel_zooniverse.modules.trapper.domain import imports, sampling
 from wildintel_zooniverse.modules.trapper.domain.ports import (
-    ImportFiles, ImportTimedOut, TrapperConnection, TrapperServer, TrapperService,
+    ImportFiles, TrapperConnection, TrapperServer, TrapperService,
 )
 from wildintel_zooniverse.modules.sessions.domain.ports import SessionsService
 from wildintel_zooniverse.modules.settings.domain.ports import SettingsService
@@ -57,7 +58,7 @@ class TrapperUseCases(TrapperService):
     def list_deployments(self, url: str, username: str, password: str, research_project_pk: int, collection_pk: int) -> builtins.list[dict]:
         return _by(self._server.connect(url, username, password).deployments(research_project_pk, collection_pk), "deployment_id")
 
-    def _open(self, url: str, username: str, password: str, selection: Any) -> tuple[TrapperConnection, int, int]:
+    def _open(self, url: str, username: str, password: str, selection: TrapperSelection) -> tuple[TrapperConnection, int, int]:
         """The connection, the classification project and its link with the collection."""
         connection = self._server.connect(url, username, password)
         project_pk, collection_pk = selection.classification_project.pk, selection.collection.pk
@@ -84,7 +85,7 @@ class TrapperUseCases(TrapperService):
         return images
 
     def selections_stream(
-        self, url: str, username: str, password: str, selection: Any, criteria: sampling.Criteria,
+        self, url: str, username: str, password: str, selection: TrapperSelection, criteria: UploadCriteria,
         *, detail: bool = False, task_id: str | None = None,
     ) -> Iterator[sampling.DeploymentSelection]:
         connection, project_pk, link_pk = self._open(url, username, password, selection)
@@ -99,7 +100,7 @@ class TrapperUseCases(TrapperService):
         return selections()
 
     def preview_stream(
-        self, url: str, username: str, password: str, selection: Any, criteria: sampling.Criteria,
+        self, url: str, username: str, password: str, selection: TrapperSelection, criteria: UploadCriteria,
         *, detail: bool = False, task_id: str | None = None,
     ) -> Iterator[dict]:
         selections = self.selections_stream(url, username, password, selection, criteria, detail=detail, task_id=task_id)
@@ -113,7 +114,7 @@ class TrapperUseCases(TrapperService):
 
         return summaries()
 
-    def media_index_stream(self, url: str, username: str, password: str, selection: Any) -> Iterator[tuple[str, dict[int, str]]]:
+    def media_index_stream(self, url: str, username: str, password: str, selection: TrapperSelection) -> Iterator[tuple[str, dict[int, str]]]:
         connection, project_pk, link_pk = self._open(url, username, password, selection)
 
         def index() -> Iterator[tuple[str, dict[int, str]]]:
@@ -124,7 +125,7 @@ class TrapperUseCases(TrapperService):
 
         return index()
 
-    def observation_index_stream(self, url: str, username: str, password: str, selection: Any) -> Iterator[tuple[str, dict[int, builtins.list[int]]]]:
+    def observation_index_stream(self, url: str, username: str, password: str, selection: TrapperSelection) -> Iterator[tuple[str, dict[int, builtins.list[int]]]]:
         connection, project_pk, link_pk = self._open(url, username, password, selection)
 
         def index() -> Iterator[tuple[str, dict[int, builtins.list[int]]]]:

@@ -36,4 +36,4 @@ unfinished sessions. The reports keep the paths they speak of.
 - `application/use_cases.py` — `BackupUseCases`.
 - `infrastructure/` — `zip_files.py` and `reports_kept.py` (over the contract of `reports`).
 
-The settings are not a module yet, so their `Kept` is in `entrypoints/wiring/backup.py` until they are.
+The settings' `Kept` is `infrastructure/configs_kept.py`.

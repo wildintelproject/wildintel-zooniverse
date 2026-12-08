@@ -6,9 +6,17 @@ from abc import ABC, abstractmethod
 from collections.abc import Iterator
 from contextlib import AbstractContextManager
 from pathlib import Path
-from typing import Any
+from typing import Protocol
 
 from wildintel_zooniverse.shared.id_lists import IdLists
+
+
+class ZooniverseClient(Protocol):
+    """A logged-in client, which only the adapter looks inside."""
+
+    def __enter__(self) -> object: ...
+
+    def __exit__(self, *args: object) -> object: ...
 
 
 class ZooniverseAccount(ABC):
@@ -51,15 +59,15 @@ class ZooniverseAccount(ABC):
         """Asks for a new one."""
 
     @abstractmethod
-    def new_client(self, username: str, password: str) -> Any:
+    def new_client(self, username: str, password: str) -> ZooniverseClient:
         """A logged-in client of its own, for a worker thread's create_subject and update_subject_metadata."""
 
     @abstractmethod
-    def create_subject(self, client: Any, project_id: int, subject_set_id: int, path: Path, metadata: dict) -> str:
+    def create_subject(self, client: ZooniverseClient, project_id: int, subject_set_id: int, path: Path, metadata: dict) -> str:
         """Uploads an image as a new subject of the set; its id."""
 
     @abstractmethod
-    def update_subject_metadata(self, client: Any, subject_id: int, changes: dict) -> None:
+    def update_subject_metadata(self, client: ZooniverseClient, subject_id: int, changes: dict) -> None:
         """Merges the changes into the subject's metadata."""
 
     @abstractmethod
@@ -138,6 +146,10 @@ class SubjectDownloadsService(ABC):
 
 
 class ImageSession(ABC):
+    @abstractmethod
+    def retryable(self, exc: BaseException) -> bool:
+        """Whether a failed fetch is worth asking again."""
+
     @abstractmethod
     def fetch(self, url: str, path: Path) -> None:
         """Writes the file at the URL into the path."""

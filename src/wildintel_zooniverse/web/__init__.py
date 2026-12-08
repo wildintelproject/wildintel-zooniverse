@@ -1,2 +1,1 @@
-"""The web app: a FastAPI backend (routers over core) serving the React
-frontend."""
+"""The web server: a FastAPI app with the routers of entrypoints/api, serving the React frontend."""

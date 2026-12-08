@@ -5,9 +5,8 @@ import builtins
 import logging
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
 
-from wildintel_zooniverse.modules.zooniverse.domain.ports import ZooniverseServer, ZooniverseService
+from wildintel_zooniverse.modules.zooniverse.domain.ports import ZooniverseClient, ZooniverseServer, ZooniverseService
 from wildintel_zooniverse.modules.zooniverse.domain.subjects import media_id_of
 from wildintel_zooniverse.modules.settings.domain.ports import SettingsService
 
@@ -66,13 +65,13 @@ class ZooniverseUseCases(ZooniverseService):
     def generate_classifications_export(self, username: str, password: str, workflow_id: int) -> None:
         self._server.generate_classifications_export(username, password, workflow_id)
 
-    def new_client(self, username: str, password: str) -> Any:
+    def new_client(self, username: str, password: str) -> ZooniverseClient:
         return self._server.new_client(username, password)
 
-    def create_subject(self, client: Any, project_id: int, subject_set_id: int, path: Path, metadata: dict) -> str:
+    def create_subject(self, client: ZooniverseClient, project_id: int, subject_set_id: int, path: Path, metadata: dict) -> str:
         return self._server.create_subject(client, project_id, subject_set_id, path, metadata)
 
-    def update_subject_metadata(self, client: Any, subject_id: int, changes: dict) -> None:
+    def update_subject_metadata(self, client: ZooniverseClient, subject_id: int, changes: dict) -> None:
         self._server.update_subject_metadata(client, subject_id, changes)
 
     def write_retryable(self, exc: BaseException) -> bool:

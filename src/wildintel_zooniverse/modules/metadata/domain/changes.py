@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
 
-from wildintel_zooniverse.modules.upload.domain.subject import trapper_metadata
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection
+from wildintel_zooniverse.modules.zooniverse.domain.subjects import trapper_metadata
 from wildintel_zooniverse.shared.retry import RetryPolicy
 
 
@@ -29,8 +29,8 @@ class UpdateSettings:
 
 @dataclass
 class TrapperSource:
-    """The Trapper images the metadata is rebuilt from: the run's selection."""
+    """The Trapper images the metadata is rebuilt from."""
     url: str
     username: str
     password: str
-    selection: Any
+    selection: TrapperSelection

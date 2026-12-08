@@ -1,27 +1,25 @@
 """What every command of the command-line app shares: the console, friendly
 errors, credentials (settings.toml's — see `config`), id options, and the
-Trapper selection resolved from ids — the web wizard's own model, so both
+Trapper selection resolved from ids — the web wizard's own record, so both
 apps run the same core with the same inputs."""
 from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 from typing import TypeVar
 
-import httpx
-import requests
 import typer
-from panoptes_client.panoptes import PanoptesAPIException
 from rich.console import Console
-from trapper_client import err
 
-from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
-from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
+from wildintel_zooniverse.entrypoints.error_messages import status_and_words
+from wildintel_zooniverse.entrypoints.wiring.container import zooniverse_api
+from wildintel_zooniverse.entrypoints.wiring.container import trapper_api
 from wildintel_zooniverse.entrypoints.wiring import config
-from wildintel_zooniverse.core.id_parsing import IdKind, parse_ids
-from wildintel_zooniverse.core.schemas.requests import DeploymentRef, NamedRef, TrapperSelection, UploadCriteria
+from wildintel_zooniverse.entrypoints.cli.id_parsing import IdKind, parse_ids
+from wildintel_zooniverse.modules.trapper.domain.selection import DeploymentRef, NamedRef, TrapperSelection, UploadCriteria
 
 
 console = Console()
@@ -33,24 +31,8 @@ T = TypeVar("T")
 # ── Errors ────────────────────────────────────────────────────────────────────
 
 def describe(exc: BaseException) -> str:
-    """What went wrong, for a person — the web routers' own mapping."""
-    if isinstance(exc, err.UnauthorizedError):
-        return "Incorrect Trapper username or password."
-    if isinstance(exc, err.ForbiddenError):
-        return "You don't have permission to access this Trapper resource."
-    if isinstance(exc, err.NotFoundError):
-        return "Trapper resource not found."
-    if isinstance(exc, httpx.ConnectError):
-        return f"Could not connect to the Trapper server: {exc}"
-    if isinstance(exc, httpx.TimeoutException):
-        return f"Timed out connecting to the Trapper server: {exc}"
-    if isinstance(exc, PanoptesAPIException) and "invalid email or password" in str(exc).lower():
-        return "Incorrect Zooniverse username or password."
-    if isinstance(exc, requests.ConnectionError):
-        return f"Could not connect to Zooniverse: {exc}"
-    if isinstance(exc, requests.Timeout):
-        return f"Timed out connecting to Zooniverse: {exc}"
-    return str(exc) or type(exc).__name__
+    """What went wrong, for a person — the web API's own words."""
+    return status_and_words(exc)[1] or type(exc).__name__
 
 
 def fail(message: str, code: int = 1) -> typer.Exit:
@@ -165,7 +147,7 @@ def criteria(
     collapse_empty_sequences: bool | None = None,
 ) -> UploadCriteria:
     """The settings' own criteria (SEQUENCES), with what the options change."""
-    base = config.load_settings().SEQUENCES.model_dump()
+    base = asdict(config.load_settings().SEQUENCES)
     given = {
         "max_interval": max_interval, "images_per_sequence": n_images_seq, "only_classified": only_classified,
         "remove_middle_humans": remove_middle_humans, "remove_middle_vehicles": remove_middle_vehicles,

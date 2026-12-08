@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import copy
 import re
-from typing import Any
 
 FORMAT = "wildintel-zooniverse-backup"
 VERSION = 1
@@ -34,7 +33,7 @@ def entry_of(name: str) -> tuple[str, str]:
     return found.group(1), found.group(2)
 
 
-def checked_manifest(manifest: Any) -> dict:
+def checked_manifest(manifest: object) -> dict:
     """The manifest of a backup this version can read. Raises BackupError otherwise."""
     if not isinstance(manifest, dict) or manifest.get("format") != FORMAT or not isinstance(manifest.get("version"), int):
         raise BackupError("That file is not a backup of WildINTEL Zooniverse.")

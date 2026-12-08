@@ -7,8 +7,8 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 from wildintel_zooniverse.modules.zooniverse.infrastructure import panoptes as panoptes_adapter
-from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
-from wildintel_zooniverse.entrypoints.wiring.zooniverse import downloads_api
+from wildintel_zooniverse.entrypoints.wiring.container import zooniverse_api
+from wildintel_zooniverse.entrypoints.wiring.container import downloads_api
 from wildintel_zooniverse.modules.zooniverse.infrastructure import http_images
 from wildintel_zooniverse.modules.zooniverse.application.downloads import DownloadSettings
 from wildintel_zooniverse.shared.retry import RetryPolicy

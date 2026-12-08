@@ -14,7 +14,6 @@ from wildintel_zooniverse.modules.upload.domain.ports import Transfer
 from wildintel_zooniverse.modules.upload.domain.run import TransferSettings
 from wildintel_zooniverse.modules.upload.domain.subject import subject_metadata, zoo_filename
 from wildintel_zooniverse.shared.logging_setup import debugging
-from wildintel_zooniverse.shared.retry import download_retryable
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +29,9 @@ class DryRunTransfer(Transfer):
         if not image.file_url:
             raise ValueError(f"Media {image.media_id} has no file URL in Trapper.")
         time.sleep(DRY_RUN_STEP_DELAY)
+
+    def download_retryable(self, exc: BaseException) -> bool:
+        return False  # nothing is asked of anyone
 
     def upload(self, path: Path, metadata: dict) -> str | None:
         time.sleep(DRY_RUN_STEP_DELAY)
@@ -92,7 +94,7 @@ class Pipeline:
         logger.debug("↓ media %s (%s) from %s", image.media_id, image.deployment_id, image.file_url)
         try:
             self._settings.download_retry.call(
-                self._transfer.download, image, path, retry_if=download_retryable, cancel=self._cancel,
+                self._transfer.download, image, path, retry_if=self._transfer.download_retryable, cancel=self._cancel,
             )
             logger.debug("↓ media %s done%s", image.media_id,
                          f" ({path.stat().st_size} bytes)" if path.exists() else "")

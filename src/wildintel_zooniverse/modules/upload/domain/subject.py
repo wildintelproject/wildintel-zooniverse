@@ -2,9 +2,7 @@
 from __future__ import annotations
 
 from wildintel_zooniverse.modules.trapper.domain.sampling import Candidate
-
-LICENSE = "http://creativecommons.org/licenses/by-nc/4.0/legalcode"
-
+from wildintel_zooniverse.modules.zooniverse.domain.subjects import trapper_metadata
 
 def zoo_filename(image: Candidate) -> str:
     """The media id leads, so an uploaded subject can be traced back to its
@@ -23,19 +21,3 @@ def subject_metadata(trapper_url: str, image: Candidate) -> dict:
     upload_collection itself still set the original name there, which
     update_subject_metadata was written to fix afterwards."""
     return trapper_metadata(trapper_url, image.media_id, zoo_filename(image))
-
-
-def trapper_metadata(trapper_url: str, media_id: int, image_name: str) -> dict:
-    """A subject's metadata for a Trapper media — also what validation
-    expects to find."""
-    base = trapper_url.rstrip("/") + "/"
-    media = f"{base}storage/resource/media/{media_id}"
-    return {
-        "external_id": f"{base}:media:{media_id}",
-        "preview": f"{media}/pfile/",
-        "link": f"{media}/file/",
-        "thumbnail": f"{media}/tfile/",
-        "origin": base,
-        "license": LICENSE,
-        "image_name": image_name,
-    }
