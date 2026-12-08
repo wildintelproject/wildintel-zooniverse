@@ -102,7 +102,7 @@ installation needed.
 | Command line | [Typer](https://typer.tiangolo.com/) and [Rich](https://rich.readthedocs.io/) |
 | Integrations | WildINTEL's Trapper SDK, [panoptes-client](https://github.com/zooniverse/panoptes-python-client) (Zooniverse/Panoptes API) |
 | Frontend | [React](https://react.dev/) 19, [TypeScript](https://www.typescriptlang.org/), [Vite](https://vite.dev/), [Tailwind CSS](https://tailwindcss.com/) 4 |
-| Testing and quality | [pytest](https://pytest.org/), [Vitest](https://vitest.dev/), [oxlint](https://oxc.rs/docs/guide/usage/linter) |
+| Testing and quality | [pytest](https://pytest.org/), [mypy](https://mypy-lang.org/), [Vitest](https://vitest.dev/), [oxlint](https://oxc.rs/docs/guide/usage/linter) |
 | Packaging and docs | [PyInstaller](https://pyinstaller.org/) (executables), [MkDocs Material](https://squidfunk.github.io/mkdocs-material/) with mike, GitHub Actions |
 
 ## 📚 Documentation

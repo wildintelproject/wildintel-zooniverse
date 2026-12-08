@@ -4,8 +4,10 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 
+from wildintel_zooniverse.modules.backup.domain.records import BackupContents, BackupManifest, Outcomes, RestoreResult
+from wildintel_zooniverse.shared.documents import Document
 from wildintel_zooniverse.modules.backup.domain import archive as rules
 from wildintel_zooniverse.modules.backup.domain.archive import BackupError
 from wildintel_zooniverse.modules.backup.domain.ports import Archives, BackupService, Kept
@@ -33,7 +35,7 @@ class BackupUseCases(BackupService):
     def create(self, *, reports: bool) -> tuple[str, bytes]:
         """See ``BackupService.create``."""
         moment = self._now()
-        files: dict[str, dict] = {}
+        files: dict[str, Document] = {}
         counts = {}
         for kind in rules.KINDS:
             found = self._kept[kind].all() if kind != "reports" or reports else {}
@@ -46,7 +48,7 @@ class BackupUseCases(BackupService):
         name = f"wildintel-zooniverse-backup-{moment.strftime('%Y%m%d-%H%M%S')}.zip"
         return name, self._archives.pack({rules.MANIFEST: manifest, **files})
 
-    def _open(self, data: bytes) -> tuple[dict, list[tuple[str, str, dict]]]:
+    def _open(self, data: bytes) -> tuple[BackupManifest, list[tuple[str, str, Document]]]:
         """A backup checked whole.
 
         Args:
@@ -67,7 +69,7 @@ class BackupUseCases(BackupService):
             items.append((kind, item_id, content))
         return manifest, items
 
-    def read(self, data: bytes) -> dict:
+    def read(self, data: bytes) -> BackupContents:
         """See ``BackupService.read``."""
         manifest, items = self._open(data)
         here = {kind: set(self._kept[kind].all()) for kind in rules.KINDS}
@@ -79,15 +81,15 @@ class BackupUseCases(BackupService):
             ],
         }
 
-    def restore(self, data: bytes, *, replace: bool) -> dict:
+    def restore(self, data: bytes, *, replace: bool) -> RestoreResult:
         """See ``BackupService.restore``."""
         _, items = self._open(data)
         here = {kind: set(self._kept[kind].all()) for kind in rules.KINDS}
-        summary = {kind: {"added": 0, "replaced": 0, "kept": 0} for kind in rules.KINDS}
+        summary: dict[str, Outcomes] = {kind: {"added": 0, "replaced": 0, "kept": 0} for kind in rules.KINDS}
         undo: list[Callable[[], None]] = []
         try:
             for kind, item_id, content in items:
-                outcome = "added" if item_id not in here[kind] else "replaced" if replace else "kept"
+                outcome: Literal["added", "replaced", "kept"] = "added" if item_id not in here[kind] else "replaced" if replace else "kept"
                 if outcome != "kept":
                     undo.append(self._kept[kind].put(item_id, content))
                 summary[kind][outcome] += 1

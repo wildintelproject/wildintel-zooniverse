@@ -1,11 +1,12 @@
 """The use cases of the settings: the contract over the files."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 import builtins
 from pathlib import Path
 
 from wildintel_zooniverse.modules.settings.domain import rules
-from wildintel_zooniverse.modules.settings.domain.models import ConfigInfo, Settings
+from wildintel_zooniverse.modules.settings.domain.models import ConfigInfo, Settings, SettingsData
 from wildintel_zooniverse.modules.settings.domain.ports import SettingsFiles, SettingsService
 
 
@@ -31,10 +32,10 @@ class SettingsUseCases(SettingsService):
     def defaults(self) -> Settings:
         return self._files.defaults()
 
-    def from_data(self, data: dict) -> Settings:
+    def from_data(self, data: Mapping[str, object]) -> Settings:
         return self._files.from_data(data)
 
-    def to_data(self, settings: Settings) -> dict:
+    def to_data(self, settings: Settings) -> SettingsData:
         return self._files.to_data(settings)
 
     def secret_fields(self) -> dict[str, builtins.list[str]]:

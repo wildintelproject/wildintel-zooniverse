@@ -34,6 +34,7 @@ dev = [
     "debugpy>=1.8",
     "mike>=2.0",
     "mkdocs-material>=9.7",
+    "mypy>=2.4.1",
     "playwright>=1.63.0",
     "pyinstaller>=6.21.0",
     "pytest>=8.0",
@@ -51,6 +52,26 @@ wzcli = "wildintel_zooniverse.wzcli:app"
 # tag once the changes this app needs are released:
 #   wildintel-trapper-sdk = { git = "https://github.com/wildintelproject/wildintelproject-trapper-sdk", tag = "vX.Y.Z" }
 wildintel-trapper-sdk = { path = "../wildintel-trapper-sdk", editable = true }
+
+[tool.mypy]
+# The modules that keep to their types — checked in CI (uv run mypy). One at a time: a module joins when mypy finds nothing in it.
+files = [
+    "src/wildintel_zooniverse/shared",
+    "src/wildintel_zooniverse/modules/backup",
+    "src/wildintel_zooniverse/modules/classifications",
+    "src/wildintel_zooniverse/modules/metadata",
+    "src/wildintel_zooniverse/modules/reports",
+    "src/wildintel_zooniverse/modules/sessions",
+    "src/wildintel_zooniverse/modules/settings",
+    "src/wildintel_zooniverse/modules/trapper",
+    "src/wildintel_zooniverse/modules/upload",
+    "src/wildintel_zooniverse/modules/validation",
+    "src/wildintel_zooniverse/modules/zooniverse",
+]
+python_version = "3.13"
+# panoptes-client, the Trapper SDK and others ship no types.
+ignore_missing_imports = true
+follow_imports = "silent"
 
 [tool.pytest.ini_options]
 testpaths = ["tests/unit"]

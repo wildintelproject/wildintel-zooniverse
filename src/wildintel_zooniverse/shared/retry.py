@@ -8,7 +8,9 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from tenacity import Retrying, before_sleep_log, retry_if_exception, stop_after_attempt, wait_exponential
+from tenacity import (
+    Retrying, before_sleep_log, retry_if_exception, sleep_using_event, stop_after_attempt, stop_when_event_set, wait_exponential,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -43,9 +45,9 @@ class RetryPolicy:
     def _retrying(self, retry_if: Callable[[BaseException], bool], cancel: threading.Event) -> Retrying:
         return Retrying(
             reraise=True,
-            stop=stop_after_attempt(self.attempts) | (lambda _state: cancel.is_set()),
+            stop=stop_after_attempt(self.attempts) | stop_when_event_set(cancel),
             wait=wait_exponential(multiplier=self.min_wait, min=self.min_wait, max=self.max_wait),
             retry=retry_if_exception(retry_if),
-            sleep=cancel.wait,
+            sleep=sleep_using_event(cancel),
             before_sleep=before_sleep_log(logger, logging.WARNING),
         )

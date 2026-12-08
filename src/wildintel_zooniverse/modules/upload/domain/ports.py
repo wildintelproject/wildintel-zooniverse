@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Iterator
+from collections.abc import Generator, Mapping
 from pathlib import Path
 
+from wildintel_zooniverse.modules.sessions.domain.records import Manifest
+from wildintel_zooniverse.modules.upload.domain.records import UploadEvent
 from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection, UploadCriteria
 from wildintel_zooniverse.modules.upload.domain.destination import ZooniverseDestination
 from wildintel_zooniverse.modules.trapper.domain.sampling import Candidate
@@ -26,7 +28,7 @@ class UploadService(ABC):
     def run_stream(
         self, run: UploadRun, trapper: tuple[str, str, str], zooniverse: tuple[str, str], *, dry_run: bool,
         skip_in_subject_set: bool = False, settings: TransferSettings | None = None,
-    ) -> Iterator[dict]:
+    ) -> Generator[UploadEvent, None, None]:
         """Uploads, or simulates it, giving the events of the run:
 
         - {"type": "start", ...}: the subject set the images go to — "exists" says whether it did before. A real run
@@ -54,7 +56,7 @@ class Transfer(ABC):
     def download(self, image: Candidate, path: Path) -> None: ...
 
     @abstractmethod
-    def upload(self, path: Path, metadata: dict) -> str | None:
+    def upload(self, path: Path, metadata: Mapping[str, object]) -> str | None:
         """The new subject's id — None when nothing was uploaded."""
 
     @abstractmethod
@@ -71,5 +73,5 @@ class SessionRuns(ABC):
     """Reading what a session keeps as the run's records."""
 
     @abstractmethod
-    def read(self, manifest: dict) -> tuple[TrapperSelection, UploadCriteria, ZooniverseDestination]:
+    def read(self, manifest: Manifest) -> tuple[TrapperSelection, UploadCriteria, ZooniverseDestination]:
         """Its selection, criteria and destination."""

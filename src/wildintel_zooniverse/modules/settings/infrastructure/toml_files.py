@@ -2,15 +2,16 @@
 the environment overrides a setting) and validated with the schema."""
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import asdict
 from pathlib import Path
+from typing import cast
 
 from dynaconf import Dynaconf, loaders
-from pydantic import TypeAdapter, ValidationError
+from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from wildintel_zooniverse.modules.settings.domain import rules
-from wildintel_zooniverse.modules.settings.domain.models import Settings
+from wildintel_zooniverse.modules.settings.domain.models import Settings, SettingsData
 from wildintel_zooniverse.modules.settings.domain.ports import SettingsFiles
 from wildintel_zooniverse.modules.settings.domain.rules import InvalidSettings
 from wildintel_zooniverse.modules.settings.infrastructure.schema import Settings as Schema
@@ -61,18 +62,18 @@ class TomlSettingsFiles(SettingsFiles):
     def defaults(self) -> Settings:
         return Settings()
 
-    def from_data(self, data: dict) -> Settings:
+    def from_data(self, data: Mapping[str, object]) -> Settings:
         try:
             return _record(Schema.model_validate(data))
         except ValidationError as exc:
             raise InvalidSettings([dict(e) for e in exc.errors(include_url=False, include_context=False)]) from exc
 
-    def to_data(self, settings: Settings) -> dict:
+    def to_data(self, settings: Settings) -> SettingsData:
         return _checked(settings).model_dump(mode="json")
 
     def secret_fields(self) -> dict[str, list[str]]:
         found = {
-            section: [name for name, field in info.annotation.model_fields.items()
+            section: [name for name, field in cast(type[BaseModel], info.annotation).model_fields.items()
                       if isinstance(field.json_schema_extra, dict) and field.json_schema_extra.get("secret")]
             for section, info in Schema.model_fields.items()
         }

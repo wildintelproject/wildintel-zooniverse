@@ -59,7 +59,7 @@ class AnnotationsExtractor:
         max() of nothing)."""
         if all(getattr(c, "created_at", None) is not None for c in classifications):
             classifications = sorted(classifications, key=lambda c: str(c.created_at))
-        choices = []
+        choices: list[tuple[str, dict]] = []
         k_list = []
         sid = None
         seen_users = set()

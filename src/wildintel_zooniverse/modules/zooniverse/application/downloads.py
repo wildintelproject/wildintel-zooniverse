@@ -10,11 +10,12 @@ import logging
 import queue
 import threading
 from collections import Counter
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
+from wildintel_zooniverse.modules.zooniverse.domain.records import DownloadEvent, ListedSubject, SubjectDownload
 from wildintel_zooniverse.modules.zooniverse.domain.ports import (
     ImageDownloads, ImageSession, SubjectDownloadsService, ZooniverseService,
 )
@@ -44,17 +45,17 @@ class _Downloader:
         self._cancel = threading.Event()
         self._images = images
         self._pool = ThreadPoolExecutor(settings.workers, thread_name_prefix="subject-download")
-        self.events: queue.Queue[dict] = queue.Queue()
+        self.events: queue.Queue[SubjectDownload] = queue.Queue()
 
-    def submit(self, subject_set_id: int, subject: dict, folder: Path) -> None:
+    def submit(self, subject_set_id: int, subject: ListedSubject, folder: Path) -> None:
         self._pool.submit(self._download, subject_set_id, subject, folder)
 
     def close(self) -> None:
         self._cancel.set()
         self._pool.shutdown(wait=True, cancel_futures=True)
 
-    def _download(self, subject_set_id: int, subject: dict, folder: Path) -> None:
-        event = {"type": "subject", "subject_set_id": subject_set_id, "subject_id": subject["id"],
+    def _download(self, subject_set_id: int, subject: ListedSubject, folder: Path) -> None:
+        event: SubjectDownload = {"type": "subject", "subject_set_id": subject_set_id, "subject_id": subject["id"],
                  "file_name": subject["file_name"]}
         target = folder / subject["file_name"]
         if target.exists() and not self._overwrite:
@@ -92,18 +93,18 @@ class SubjectDownloadUseCases(SubjectDownloadsService):
     def download_stream(
         self, zooniverse: tuple[str, str], subject_set_ids: list[int], output_dir: Path, *, overwrite: bool = False,
         subjects: IdLists = IdLists(),
-    ) -> Iterator[dict]:
+    ) -> Generator[DownloadEvent, None, None]:
         settings = self.download_settings()
         subject_sets = [self._zooniverse.subject_set_info(*zooniverse, ss_id) for ss_id in subject_set_ids]
         output_dir.mkdir(parents=True, exist_ok=True)
         logger.info("Downloading subject sets %s into %s (overwrite=%s, %d threads)",
                     subject_set_ids, output_dir, overwrite, settings.workers)
 
-        def events() -> Iterator[dict]:
+        def events() -> Generator[DownloadEvent, None, None]:
             counts: Counter[str] = Counter()
             pending = 0
 
-            def settle(event: dict) -> dict:
+            def settle(event: SubjectDownload) -> SubjectDownload:
                 nonlocal pending
                 if event["type"] == "subject":
                     counts[event["status"]] += 1

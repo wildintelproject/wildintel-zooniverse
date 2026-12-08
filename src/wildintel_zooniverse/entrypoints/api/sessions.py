@@ -1,5 +1,5 @@
 """/api/sessions — the wizard's runs that can be resumed (modules.sessions)."""
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
@@ -10,9 +10,9 @@ from wildintel_zooniverse.modules.sessions.domain.ports import SessionMissing, S
 router = APIRouter(prefix="/api/sessions", tags=["sessions"], route_class=DishkaSyncRoute)
 
 
-def _or_404(save: Callable[[], dict]) -> dict:
+def _or_404(save: Callable[[], Mapping[str, object]]) -> dict:
     try:
-        return save()
+        return dict(save())
     except SessionMissing as exc:
         raise HTTPException(404, str(exc)) from exc
 
@@ -20,7 +20,7 @@ def _or_404(save: Callable[[], dict]) -> dict:
 @router.get("")
 def list_sessions(sessions: FromDishka[SessionsService]) -> list[dict]:
     """Unfinished runs, newest first — offered on startup to resume."""
-    return sessions.list()
+    return [dict(manifest) for manifest in sessions.list()]
 
 
 @router.post("/selection")

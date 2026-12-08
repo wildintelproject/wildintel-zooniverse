@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 import re
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -20,6 +20,7 @@ import requests
 from panoptes_client import Panoptes, Project, Subject, SubjectSet, User, Workflow
 from panoptes_client.panoptes import PanoptesAPIException
 
+from wildintel_zooniverse.modules.zooniverse.domain.records import Account, ClassificationsExport, ListedSubject, ProjectInfo, SubjectDetail, SubjectPage, SubjectSetInfo, WorkflowInfo
 from wildintel_zooniverse.modules.zooniverse.domain import errors
 from wildintel_zooniverse.modules.zooniverse.domain.ports import ZooniverseServer
 from wildintel_zooniverse.modules.zooniverse.domain.subjects import EXPORT_DONE_STATES, image_url, subject_file_name
@@ -77,7 +78,7 @@ def _file_date(url: str) -> str | None:
 LOOKUP_CHUNK = 100
 
 
-def _subject_dict(subject) -> dict:
+def _subject_dict(subject) -> SubjectDetail:
     raw = getattr(subject, "raw", {}) or {}
     locations = [url for loc in (subject.locations or []) for url in loc.values()]
     return {
@@ -111,13 +112,13 @@ class PanoptesServer(ZooniverseServer):
             yield client
 
     @_translated()
-    def test_connection(self, username: str, password: str) -> dict:
+    def test_connection(self, username: str, password: str) -> Account:
         with self._connected(username, password):
             me = User.me()
             return {"ok": True, "login": me.login, "display_name": me.display_name}
 
     @_translated()
-    def list_projects(self, username: str, password: str) -> list[dict]:
+    def list_projects(self, username: str, password: str) -> list[ProjectInfo]:
         """The projects the user can upload to — those they own or collaborate on."""
         with self._connected(username, password):
             projects = Project.where(current_user_roles="owner,collaborator")
@@ -126,7 +127,7 @@ class PanoptesServer(ZooniverseServer):
             ]
 
     @_translated()
-    def list_subject_sets(self, username: str, password: str, project_id: int) -> list[dict]:
+    def list_subject_sets(self, username: str, password: str, project_id: int) -> list[SubjectSetInfo]:
         with self._connected(username, password):
             return [
                 {"id": int(s.id), "display_name": s.display_name, "subjects_count": s.set_member_subjects_count}
@@ -143,7 +144,7 @@ class PanoptesServer(ZooniverseServer):
             return int(subject_set.id)
 
     @_translated()
-    def create_subject(self, client: Panoptes, project_id: int, subject_set_id: int, path: Path, metadata: dict) -> str:
+    def create_subject(self, client: Panoptes, project_id: int, subject_set_id: int, path: Path, metadata: Mapping[str, object]) -> str:
         """Uploads one image as a new subject of the subject set, as
         wildintel-tools does — with the given client (a worker thread's own).
         Returns the subject's id."""
@@ -162,7 +163,7 @@ class PanoptesServer(ZooniverseServer):
             return str(subject.id)
 
     @_translated()
-    def subject_set_info(self, username: str, password: str, subject_set_id: int) -> dict:
+    def subject_set_info(self, username: str, password: str, subject_set_id: int) -> SubjectSetInfo:
         """Raises:
             ZooniverseRefused: no such subject set (or no access to it).
         """
@@ -170,7 +171,7 @@ class PanoptesServer(ZooniverseServer):
             s = SubjectSet.find(subject_set_id)
             return {"id": int(s.id), "display_name": s.display_name, "subjects_count": s.set_member_subjects_count}
 
-    def iter_subjects(self, username: str, password: str, subject_set_id: int) -> Iterator[dict]:
+    def iter_subjects(self, username: str, password: str, subject_set_id: int) -> Iterator[ListedSubject]:
         """A subject set's subjects, page by page as they're iterated — each its
         id, image URL, file name (see subject_file_name) and metadata. A page
         Zooniverse fails to give (a 502, a dropped connection) is asked for
@@ -214,7 +215,7 @@ class PanoptesServer(ZooniverseServer):
             yield item
 
     @_translated()
-    def update_subject_metadata(self, client: Panoptes, subject_id: int, changes: dict) -> None:
+    def update_subject_metadata(self, client: Panoptes, subject_id: int, changes: Mapping[str, object]) -> None:
         """Merges `changes` into the subject's metadata — with the given client
         (a worker thread's own). The whole dict is assigned: panoptes-client
         only saves attributes that were set, so changing it in place (as
@@ -226,7 +227,7 @@ class PanoptesServer(ZooniverseServer):
             logger.debug("Subject %s metadata updated: %s", subject_id, ", ".join(changes))
 
     @_translated()
-    def list_workflows(self, username: str, password: str, project_id: int) -> list[dict]:
+    def list_workflows(self, username: str, password: str, project_id: int) -> list[WorkflowInfo]:
         with self._connected(username, password):
             return [
                 {"id": int(w.id), "display_name": w.display_name, "active": bool(getattr(w, "active", True))}
@@ -242,7 +243,7 @@ class PanoptesServer(ZooniverseServer):
             return Workflow.find(workflow_id).display_name
 
     @_translated()
-    def classifications_export(self, username: str, password: str, workflow_id: int, *, strict: bool = False) -> dict | None:
+    def classifications_export(self, username: str, password: str, workflow_id: int, *, strict: bool = False) -> ClassificationsExport | None:
         """The workflow's latest classifications export — or None if it has none
         yet:
           - "state": Zooniverse's, "ready"/"finished" once done — not to be
@@ -284,11 +285,11 @@ class PanoptesServer(ZooniverseServer):
             Workflow.find(workflow_id).generate_export("classifications")
 
     @_translated()
-    def lookup_subjects(self, username: str, password: str, subject_ids: list[int]) -> list[dict]:
+    def lookup_subjects(self, username: str, password: str, subject_ids: list[int]) -> list[SubjectDetail]:
         """The subjects with these ids — those that exist and the user can see
         (wildintel-tools' subjects command) — LOOKUP_CHUNK per request."""
         ids = list(dict.fromkeys(subject_ids))
-        found: list[dict] = []
+        found: list[SubjectDetail] = []
         with self._connected(username, password):
             for start in range(0, len(ids), LOOKUP_CHUNK):
                 chunk = ids[start:start + LOOKUP_CHUNK]
@@ -297,7 +298,7 @@ class PanoptesServer(ZooniverseServer):
         return found
 
     @_translated()
-    def subject_set_page(self, username: str, password: str, subject_set_id: int, page: int, page_size: int) -> dict:
+    def subject_set_page(self, username: str, password: str, subject_set_id: int, page: int, page_size: int) -> SubjectPage:
         """One page of a subject set's subjects, and how many there are."""
         with self._connected(username, password):
             paginator = Subject.where(subject_set_id=subject_set_id, page=page, page_size=page_size)

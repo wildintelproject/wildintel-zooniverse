@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Iterator
+from collections.abc import Generator
 
+from wildintel_zooniverse.modules.metadata.domain.records import MetadataEvent
 from wildintel_zooniverse.modules.metadata.domain.changes import TrapperSource, UpdateSettings
 from wildintel_zooniverse.shared.id_lists import IdLists
 
@@ -19,7 +20,7 @@ class MetadataService(ABC):
     def update_stream(
         self, zooniverse: tuple[str, str], subject_set_id: int, trapper: TrapperSource, *, dry_run: bool,
         subjects: IdLists = IdLists(), settings: UpdateSettings | None = None,
-    ) -> Iterator[dict]:
+    ) -> Generator[MetadataEvent, None, None]:
         """Updates, or as a dry run only reports, giving the events of the run:
 
         - {"type": "trapper", "total"}, then {"type": "deployment", "deployment_id", "media"} per deployment.

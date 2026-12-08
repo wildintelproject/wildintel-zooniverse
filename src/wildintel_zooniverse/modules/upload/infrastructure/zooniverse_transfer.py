@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import threading
+from collections.abc import Mapping
 from pathlib import Path
 
 import httpx
@@ -45,7 +46,7 @@ class ZooniverseTransfer(Transfer):
     def download_retryable(self, exc: BaseException) -> bool:
         return download_retryable(exc)
 
-    def upload(self, path: Path, metadata: dict) -> str | None:
+    def upload(self, path: Path, metadata: Mapping[str, object]) -> str | None:
         client = getattr(self._local, "client", None)
         if client is None:
             client = self._local.client = self._zooniverse.new_client(*self._credentials)

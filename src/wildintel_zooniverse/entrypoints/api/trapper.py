@@ -32,7 +32,7 @@ def resolve(trapper: TrapperService, req: TrapperCredentials) -> tuple[str, str,
 @router.get("/config")
 def get_config(trapper: FromDishka[TrapperService]) -> dict:
     """Saved Trapper connection defaults — never the password itself."""
-    return trapper.connection_defaults()
+    return dict(trapper.connection_defaults())
 
 
 @router.post("/test-connection")
@@ -44,7 +44,7 @@ def test_connection(req: TrapperCredentials, trapper: FromDishka[TrapperService]
     result = call(lambda: trapper.test_connection(url, username, password), "Trapper")
     if save:
         trapper.save_credentials(url, username, password)
-    return result
+    return dict(result)
 
 
 @router.post("/research-projects")

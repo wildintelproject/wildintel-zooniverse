@@ -4,6 +4,7 @@ from __future__ import annotations
 import builtins
 from abc import ABC, abstractmethod
 
+from wildintel_zooniverse.modules.reports.domain.records import Report, ReportSummary
 from wildintel_zooniverse.modules.reports.domain.report import Recorder
 
 
@@ -24,24 +25,24 @@ class ReportsService(ABC):
         written: it never raises, since a report mustn't break the run it comes from."""
 
     @abstractmethod
-    def save(self, report: dict) -> str:
+    def save(self, report: Report) -> str:
         """Keeps a report under a new id, which is returned and set in it. Raises OSError if it can't be written."""
 
     @abstractmethod
-    def check(self, report: dict) -> None:
+    def check(self, report: Report) -> None:
         """Says whether something is a report that can be kept, without keeping it. Raises ReportError if not."""
 
     @abstractmethod
-    def put(self, report: dict) -> None:
+    def put(self, report: Report) -> None:
         """Keeps a report under the id it has, over the one with it: for what comes from a backup. Raises
         ReportError (it is not a report) or OSError."""
 
     @abstractmethod
-    def list(self) -> builtins.list[dict]:
+    def list(self) -> builtins.list[ReportSummary]:
         """What each report says of itself, newest first — without its entries."""
 
     @abstractmethod
-    def read(self, report_id: str) -> dict:
+    def read(self, report_id: str) -> Report:
         """A report, whole. Raises ReportError: it isn't a report's id, or there is none."""
 
     @abstractmethod
@@ -62,19 +63,19 @@ class KeptReports(ABC):
     """Where the reports are kept."""
 
     @abstractmethod
-    def keep(self, report: dict) -> str:
+    def keep(self, report: Report) -> str:
         """Writes a report under a new id, never over another; the id is returned and set in it."""
 
     @abstractmethod
-    def put(self, report: dict) -> None:
+    def put(self, report: Report) -> None:
         """Writes a report under its own id, whole or not at all."""
 
     @abstractmethod
-    def read(self, report_id: str) -> dict:
+    def read(self, report_id: str) -> Report:
         """The report of that id. Raises ReportError if there is none."""
 
     @abstractmethod
-    def all(self) -> list[dict]:
+    def all(self) -> list[Report]:
         """Every report that can be read, newest first."""
 
     @abstractmethod

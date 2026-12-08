@@ -3,7 +3,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 
+from wildintel_zooniverse.modules.settings.domain.models import SettingsData
+from wildintel_zooniverse.shared.documents import Document
 from wildintel_zooniverse.modules.backup.domain import archive as rules
 from wildintel_zooniverse.modules.backup.domain.archive import BackupError
 from wildintel_zooniverse.modules.backup.domain.ports import Kept
@@ -16,24 +19,24 @@ class KeptConfigsOfABackup(Kept):
     def __init__(self, settings: SettingsService) -> None:
         self._settings = settings
 
-    def all(self) -> dict[str, dict]:
+    def all(self) -> dict[str, Document]:
         secrets = self._settings.secret_fields()
         return {
-            info.id: rules.config_for_a_backup(self._settings.to_data(self._settings.load(Path(info.path))), secrets)
+            info.id: cast(Document, rules.config_for_a_backup(self._settings.to_data(self._settings.load(Path(info.path))), secrets))
             for info in self._settings.list_configs() if Path(info.path).is_file()
         }
 
-    def name(self, item_id: str, content: dict) -> str:
+    def name(self, item_id: str, content: Document) -> str:
         return item_id
 
-    def check(self, item_id: str, content: dict) -> None:
+    def check(self, item_id: str, content: Document) -> None:
         try:
             self._settings.config_path(item_id)
             self._settings.from_data(content)
         except ValueError as exc:
             raise BackupError(f"The config '{item_id}' of that backup is not valid: {exc}") from exc
 
-    def put(self, item_id: str, content: dict) -> Callable[[], None]:
+    def put(self, item_id: str, content: Document) -> Callable[[], None]:
         path = self._settings.config_path(item_id)
         before = path.read_bytes() if path.is_file() else None
 
@@ -45,7 +48,7 @@ class KeptConfigsOfABackup(Kept):
 
         try:
             current = self._settings.load(path) if before is not None else self._settings.defaults()
-            merged = rules.config_restored(self._settings.to_data(current), content, self._settings.secret_fields())
+            merged = rules.config_restored(self._settings.to_data(current), cast(SettingsData, content), self._settings.secret_fields())
             self._settings.save(self._settings.from_data(merged), path)
         except Exception:
             undo()

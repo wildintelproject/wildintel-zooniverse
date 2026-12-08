@@ -3,6 +3,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+# The settings as plain data: each section's fields and values.
+SettingsData = dict[str, dict[str, object]]
+
 
 @dataclass(frozen=True)
 class ConfigInfo:

@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
 from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import TextIO
 
+from wildintel_zooniverse.modules.classifications.domain.records import ExportEvent, Row, WrittenFile
+from wildintel_zooniverse.modules.zooniverse.domain.records import ClassificationsExport
 from wildintel_zooniverse.modules.classifications.domain.export import TrapperSource
 
 
@@ -22,7 +24,7 @@ class ClassificationsExportService(ABC):
         self, zooniverse: tuple[str, str], workflow_id: int, trapper: TrapperSource, output_dir: Path, *,
         regenerate: bool = False, save_zoo_annotations: bool = True, save_raw_export: bool = False,
         classified_by: str | None = None, max_file_size_mb: float | None = None,
-    ) -> Iterator[dict]:
+    ) -> Generator[ExportEvent, None, None]:
         """Writes the workflow's classifications as a Trapper observations CSV, giving the events of the run:
 
         - {"type": "export", "state", "updated_at"}: the classifications export — "generating" while a new one is made,
@@ -50,7 +52,7 @@ class ZooniverseExports(ABC):
         """Its name."""
 
     @abstractmethod
-    def latest(self, credentials: tuple[str, str], workflow_id: int, *, strict: bool = False) -> dict | None:
+    def latest(self, credentials: tuple[str, str], workflow_id: int, *, strict: bool = False) -> ClassificationsExport | None:
         """The latest classifications export, or None."""
 
     @abstractmethod
@@ -94,7 +96,7 @@ class ExportFiles(ABC):
         """Removes a half-written file, and its folder if it is left empty."""
 
     @abstractmethod
-    def write_csv(self, path: Path, rows: list[dict], fields: list[str]) -> dict:
+    def write_csv(self, path: Path, rows: list[Row], fields: list[str]) -> WrittenFile:
         """Writes them: {"path", "rows", "bytes"}."""
 
     @abstractmethod

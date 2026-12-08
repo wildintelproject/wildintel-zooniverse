@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import builtins
 from abc import ABC, abstractmethod
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator, Mapping
 from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import Protocol
 
+from wildintel_zooniverse.modules.zooniverse.domain.records import Account, ClassificationsExport, ConnectionDefaults, DownloadEvent, ListedSubject, ProjectInfo, SubjectDetail, SubjectLookup, SubjectPage, SubjectPageWithMedia, SubjectSetInfo, WorkflowInfo
 from wildintel_zooniverse.shared.id_lists import IdLists
 
 
@@ -23,19 +24,19 @@ class ZooniverseAccount(ABC):
     """What is asked of Zooniverse with an account's credentials."""
 
     @abstractmethod
-    def test_connection(self, username: str, password: str) -> dict:
+    def test_connection(self, username: str, password: str) -> Account:
         """{"ok", "login", "display_name"}."""
 
     @abstractmethod
-    def list_projects(self, username: str, password: str) -> builtins.list[dict]:
+    def list_projects(self, username: str, password: str) -> builtins.list[ProjectInfo]:
         """Those the user owns or collaborates on."""
 
     @abstractmethod
-    def list_subject_sets(self, username: str, password: str, project_id: int) -> builtins.list[dict]:
+    def list_subject_sets(self, username: str, password: str, project_id: int) -> builtins.list[SubjectSetInfo]:
         """The project's."""
 
     @abstractmethod
-    def list_workflows(self, username: str, password: str, project_id: int) -> builtins.list[dict]:
+    def list_workflows(self, username: str, password: str, project_id: int) -> builtins.list[WorkflowInfo]:
         """The project's."""
 
     @abstractmethod
@@ -43,15 +44,15 @@ class ZooniverseAccount(ABC):
         """Its name."""
 
     @abstractmethod
-    def subject_set_info(self, username: str, password: str, subject_set_id: int) -> dict:
+    def subject_set_info(self, username: str, password: str, subject_set_id: int) -> SubjectSetInfo:
         """{"id", "display_name", "subjects_count"}. Raises if there is none, or no access to it."""
 
     @abstractmethod
-    def iter_subjects(self, username: str, password: str, subject_set_id: int) -> Iterator[dict]:
+    def iter_subjects(self, username: str, password: str, subject_set_id: int) -> Iterator[ListedSubject]:
         """A subject set's subjects, page by page: {"id", "url", "file_name", "metadata"}."""
 
     @abstractmethod
-    def classifications_export(self, username: str, password: str, workflow_id: int, *, strict: bool = False) -> dict | None:
+    def classifications_export(self, username: str, password: str, workflow_id: int, *, strict: bool = False) -> ClassificationsExport | None:
         """The latest export — {"state", "pending", "updated_at", "file_date", "url"} — or None; `strict` raises instead of reading an error as none."""
 
     @abstractmethod
@@ -63,11 +64,11 @@ class ZooniverseAccount(ABC):
         """A logged-in client of its own, for a worker thread's create_subject and update_subject_metadata."""
 
     @abstractmethod
-    def create_subject(self, client: ZooniverseClient, project_id: int, subject_set_id: int, path: Path, metadata: dict) -> str:
+    def create_subject(self, client: ZooniverseClient, project_id: int, subject_set_id: int, path: Path, metadata: Mapping[str, object]) -> str:
         """Uploads an image as a new subject of the set; its id."""
 
     @abstractmethod
-    def update_subject_metadata(self, client: ZooniverseClient, subject_id: int, changes: dict) -> None:
+    def update_subject_metadata(self, client: ZooniverseClient, subject_id: int, changes: Mapping[str, object]) -> None:
         """Merges the changes into the subject's metadata."""
 
     @abstractmethod
@@ -79,7 +80,7 @@ class ZooniverseService(ZooniverseAccount):
     """All that the module offers about the account, its projects and subjects: the account's operations and these."""
 
     @abstractmethod
-    def connection_defaults(self) -> dict:
+    def connection_defaults(self) -> ConnectionDefaults:
         """The saved user, and whether a password is saved."""
 
     @abstractmethod
@@ -91,7 +92,7 @@ class ZooniverseService(ZooniverseAccount):
         """Saves them in the settings."""
 
     @abstractmethod
-    def find_subject_set(self, username: str, password: str, project_id: int, name: str) -> dict | None:
+    def find_subject_set(self, username: str, password: str, project_id: int, name: str) -> SubjectSetInfo | None:
         """The project's set with exactly this name."""
 
     @abstractmethod
@@ -99,11 +100,11 @@ class ZooniverseService(ZooniverseAccount):
         """Its id, and whether it existed already."""
 
     @abstractmethod
-    def lookup(self, zooniverse: tuple[str, str], subject_ids: builtins.list[int]) -> dict:
+    def lookup(self, zooniverse: tuple[str, str], subject_ids: builtins.list[int]) -> SubjectLookup:
         """The subjects found, each with its Trapper media, and the ids that weren't."""
 
     @abstractmethod
-    def page(self, zooniverse: tuple[str, str], subject_set_id: int, number: int) -> dict:
+    def page(self, zooniverse: tuple[str, str], subject_set_id: int, number: int) -> SubjectPageWithMedia:
         """A page of a subject set's subjects, each with its Trapper media."""
 
 
@@ -115,11 +116,11 @@ class ZooniverseServer(ZooniverseAccount):
         """A new one; its id."""
 
     @abstractmethod
-    def lookup_subjects(self, username: str, password: str, subject_ids: builtins.list[int]) -> builtins.list[dict]:
+    def lookup_subjects(self, username: str, password: str, subject_ids: builtins.list[int]) -> builtins.list[SubjectDetail]:
         """Those that exist and the user can see."""
 
     @abstractmethod
-    def subject_set_page(self, username: str, password: str, subject_set_id: int, page: int, page_size: int) -> dict:
+    def subject_set_page(self, username: str, password: str, subject_set_id: int, page: int, page_size: int) -> SubjectPage:
         """{"subjects", "page", "page_count", "count"}."""
 
 
@@ -134,7 +135,7 @@ class SubjectDownloadsService(ABC):
     def download_stream(
         self, zooniverse: tuple[str, str], subject_set_ids: list[int], output_dir: Path, *, overwrite: bool = False,
         subjects: IdLists = IdLists(),
-    ) -> Iterator[dict]:
+    ) -> Generator[DownloadEvent, None, None]:
         """Each set goes into a folder of its own, "{id}_{name}". The events of the run:
 
         - {"type": "subject_set", "id", "name", "total", "folder"} as it starts.

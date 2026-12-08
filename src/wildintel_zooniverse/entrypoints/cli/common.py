@@ -14,6 +14,7 @@ from typing import TypeVar
 import typer
 from rich.console import Console
 
+from wildintel_zooniverse.modules.trapper.domain.records import ClassificationProject, CollectionInfo, DeploymentInfo, ResearchProject
 from wildintel_zooniverse.entrypoints.error_messages import status_and_words
 from wildintel_zooniverse.entrypoints.wiring.container import zooniverse_api
 from wildintel_zooniverse.entrypoints.wiring.container import trapper_api
@@ -26,6 +27,7 @@ console = Console()
 err_console = Console(stderr=True)
 
 T = TypeVar("T")
+Listed = TypeVar("Listed", ResearchProject, ClassificationProject, CollectionInfo)
 
 
 # ── Errors ────────────────────────────────────────────────────────────────────
@@ -95,7 +97,7 @@ def pk_list(value: str | None) -> list[str] | None:
 
 # ── The Trapper selection ─────────────────────────────────────────────────────
 
-def _pick(items: list[dict], pk: int, what: str, where: str) -> dict:
+def _pick(items: list[Listed], pk: int, what: str, where: str) -> Listed:
     found = next((i for i in items if i["pk"] == pk), None)
     if found is None:
         raise fail(f"No {what} {pk}{where}.")
@@ -118,7 +120,7 @@ def resolve_selection(
                 collection, "collection", f" in classification project {classification_project}")
     available = call(lambda: trapper_api().list_deployments(*trapper, research_project, collection))
 
-    def matches(d: dict, token: str) -> bool:
+    def matches(d: DeploymentInfo, token: str) -> bool:
         return token == str(d["pk"]) or token.lower() == d["deployment_id"].lower()
 
     chosen = available

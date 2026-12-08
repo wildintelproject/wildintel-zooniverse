@@ -5,10 +5,11 @@ import csv
 import logging
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator, Iterator
 from datetime import datetime
 from pathlib import Path
 
+from wildintel_zooniverse.modules.classifications.domain.records import ExportEvent, ExportState
 from wildintel_zooniverse.modules.classifications.domain import export as rules
 from wildintel_zooniverse.modules.classifications.domain import registry
 from wildintel_zooniverse.modules.classifications.domain.ports import (
@@ -50,7 +51,7 @@ class ClassificationsExportUseCases(ClassificationsExportService):
         self, zooniverse: tuple[str, str], workflow_id: int, trapper: rules.TrapperSource, output_dir: Path, *,
         regenerate: bool = False, save_zoo_annotations: bool = True, save_raw_export: bool = False,
         classified_by: str | None = None, max_file_size_mb: float | None = None,
-    ) -> Iterator[dict]:
+    ) -> Generator[ExportEvent, None, None]:
         zoo = self._settings.load().ZOONIVERSE
         classified_by = classified_by or zoo.export_classified_by
         max_file_size_mb = max_file_size_mb if max_file_size_mb is not None else zoo.export_max_file_size_mb
@@ -66,12 +67,13 @@ class ClassificationsExportUseCases(ClassificationsExportService):
         sel = trapper.selection
         run_dir = output_dir / f"wf{workflow_id}_cp{sel.classification_project.pk}_col{sel.collection.pk}_{stamp}"
 
-        def export_url() -> Iterator[dict | str]:
+        def export_url() -> Iterator[ExportState | str]:
             """The events while the export is found (or made), then its URL."""
             current = self._zooniverse.latest(zooniverse, workflow_id)
             if not (regenerate or current is None) and rules.has_file(current):
                 # Zooniverse's "state" isn't trusted: a file there is the export.
                 yield {"type": "export", "state": "ready", "updated_at": rules.file_date_of(current)}
+                assert current["url"] is not None  # has_file
                 yield current["url"]
                 return
 
@@ -107,9 +109,10 @@ class ClassificationsExportUseCases(ClassificationsExportService):
                 if cancel.wait(EXPORT_POLL_S):
                     return
             yield {"type": "export", "state": "ready", "updated_at": rules.file_date_of(current)}
+            assert current["url"] is not None  # has_file
             yield current["url"]
 
-        def events() -> Iterator[dict]:
+        def events() -> Generator[ExportEvent, None, None]:
             url = None
             for item in export_url():
                 if isinstance(item, str):
@@ -129,6 +132,7 @@ class ClassificationsExportUseCases(ClassificationsExportService):
                 raw = self._files.open_text(raw_path)
             completed = False
             try:
+                assert url is not None  # export_url ends with it, unless stopped
                 with self._downloads.lines(url) as (total, received):
 
                     def lines() -> Iterator[str]:
@@ -139,7 +143,7 @@ class ClassificationsExportUseCases(ClassificationsExportService):
                                 raw.write(line + "\n")
                             yield line
 
-                    chunk: list[dict] = []
+                    chunk: list[dict[str, str]] = []
                     for row in csv.DictReader(lines()):
                         chunk.append(row)
                         rows += 1
@@ -202,7 +206,7 @@ class ClassificationsExportUseCases(ClassificationsExportService):
                 "trapper_import_url": trapper.url.rstrip("/") + "/media_classification/classification/import/",
             }
 
-        def guarded() -> Iterator[dict]:
+        def guarded() -> Generator[ExportEvent, None, None]:
             try:
                 yield from events()
             finally:

@@ -18,11 +18,14 @@ import csv
 import io
 import json
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
+from wildintel_zooniverse.modules.classifications.domain.records import Row
+from wildintel_zooniverse.modules.classifications.domain.models import Opinions
+from wildintel_zooniverse.modules.zooniverse.domain.records import ClassificationsExport
 from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection
 from wildintel_zooniverse.modules.classifications.domain.models import ClassificationInfo
 from wildintel_zooniverse.modules.zooniverse.domain.subjects import media_id_of
@@ -88,7 +91,7 @@ class SubjectClassifications:
     classifications: list[ClassificationInfo]
 
 
-def group_rows(rows: Iterable[dict], workflow_id: int) -> dict[int, SubjectClassifications]:
+def group_rows(rows: Iterable[Mapping[str, str]], workflow_id: int) -> dict[int, SubjectClassifications]:
     """The export's rows, grouped by subject — wildintel-tools'
     AnnotationsComponent.get_by_workflow."""
     subjects: dict[int, SubjectClassifications] = {}
@@ -122,7 +125,7 @@ def merge(subjects: dict[int, SubjectClassifications], more: dict[int, SubjectCl
             current.media_id = current.media_id or entry.media_id
 
 
-def rows_per_file(rows: list[dict], fields: list[str], max_size_mb: float) -> int:
+def rows_per_file(rows: list[Row], fields: list[str], max_size_mb: float) -> int:
     """How many rows fit in max_size_mb (wildintel-tools' own estimate: bytes per row from a sample of 200)."""
     sample = rows[: min(200, len(rows))]
     buf = io.StringIO()
@@ -136,7 +139,7 @@ def rows_per_file(rows: list[dict], fields: list[str], max_size_mb: float) -> in
     return rows_per_chunk
 
 
-def csv_files(rows: list[dict], path: Path, fields: list[str], max_size_mb: float | None) -> list[tuple[Path, list[dict]]]:
+def csv_files(rows: list[Row], path: Path, fields: list[str], max_size_mb: float | None) -> list[tuple[Path, list[Row]]]:
     """The files the rows go into: path itself, or path_part001.csv, _part002… when they'd be bigger than max_size_mb."""
     if not rows or max_size_mb is None:
         return [(path, rows)]
@@ -149,7 +152,7 @@ def csv_files(rows: list[dict], path: Path, fields: list[str], max_size_mb: floa
     ]
 
 
-def observation_rows(decisions, observation_ids: list[int], classified_by: str) -> list[dict]:
+def observation_rows(decisions, observation_ids: list[int], classified_by: str) -> list[Row]:
     """Each voted observation once, with the media's _id: Trapper's import
     makes a new observation of every row, so a media gets as many as were
     voted — however many (boxes, observations) it had in Trapper. The ids
@@ -166,7 +169,7 @@ def observation_rows(decisions, observation_ids: list[int], classified_by: str) 
     ]
 
 
-def zoo_rows(extracted: list) -> list[dict]:
+def zoo_rows(extracted: list[Opinions]) -> list[Row]:
     return [
         {"subject_id": sid, "k_majority": k, "scientific_name": name,
          "answers": json.dumps(answers) if isinstance(answers, dict) else str(answers)}
@@ -174,29 +177,29 @@ def zoo_rows(extracted: list) -> list[dict]:
     ]
 
 
-def has_file(export: dict | None) -> bool:
+def has_file(export: ClassificationsExport | None) -> bool:
     """Whether the export can be downloaded: its file is there (or, with no
     way to tell, Zooniverse says it's done)."""
     return bool(export and export.get("url") and (export.get("file_date") or not export["pending"]))
 
 
-def file_date_of(export: dict) -> str | None:
+def file_date_of(export: ClassificationsExport) -> str | None:
     return export.get("file_date") or export["updated_at"]
 
 
-def recent(export: dict, cooldown_s: int) -> bool:
+def recent(export: ClassificationsExport, cooldown_s: int) -> bool:
     """Whether the export was requested less than Zooniverse's cooldown ago."""
     try:
-        requested = datetime.fromisoformat(export["updated_at"].replace("Z", "+00:00"))
+        requested = datetime.fromisoformat((export["updated_at"] or "").replace("Z", "+00:00"))
     except (AttributeError, KeyError, ValueError):
         return False
     return (datetime.now(timezone.utc) - requested).total_seconds() < cooldown_s
 
 
-def is_newer(current: dict, previous: dict | None) -> bool:
+def is_newer(current: ClassificationsExport, previous: ClassificationsExport | None) -> bool:
     """Whether the export is a new one, not the `previous` file again: its
     file was made at another time, or Zooniverse finished it since."""
-    if not has_file(previous):
+    if previous is None or not has_file(previous):
         return True
     if current.get("file_date") and current["file_date"] != previous.get("file_date"):
         return True
@@ -208,8 +211,8 @@ class Votes:
     """What voting every subject gave."""
     counts: Counter = field(default_factory=Counter)
     samples: dict[str, list[int]] = field(default_factory=lambda: defaultdict(list))
-    csv_rows: list[dict] = field(default_factory=list)
-    raw_rows: list[dict] = field(default_factory=list)
+    csv_rows: list[Row] = field(default_factory=list)
+    raw_rows: list[Row] = field(default_factory=list)
     merged: int = 0
 
 

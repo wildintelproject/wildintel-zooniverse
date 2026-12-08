@@ -20,9 +20,10 @@ import logging
 import queue
 import threading
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Generator, Mapping
 from concurrent.futures import ThreadPoolExecutor
 
+from wildintel_zooniverse.modules.metadata.domain.records import MetadataEvent, SubjectChanged, SubjectStatus
 from wildintel_zooniverse.modules.metadata.domain.changes import TrapperSource, UpdateSettings, changes_for, expected_metadata
 from wildintel_zooniverse.modules.metadata.domain.ports import MetadataService
 from wildintel_zooniverse.modules.settings.domain.ports import SettingsService
@@ -48,22 +49,22 @@ class _Updater:
         self._local = threading.local()
         self._cancel = threading.Event()
         self._pool = ThreadPoolExecutor(settings.workers, thread_name_prefix="metadata")
-        self.events: queue.Queue[dict] = queue.Queue()
+        self.events: queue.Queue[SubjectChanged] = queue.Queue()
 
-    def submit(self, event: dict, changes: dict) -> None:
+    def submit(self, event: SubjectChanged, changes: Mapping[str, object]) -> None:
         self._pool.submit(self._update, event, changes)
 
     def close(self) -> None:
         self._cancel.set()
         self._pool.shutdown(wait=True, cancel_futures=True)
 
-    def _save(self, subject_id: int, changes: dict) -> None:
+    def _save(self, subject_id: int, changes: Mapping[str, object]) -> None:
         client = getattr(self._local, "client", None)
         if client is None:
             client = self._local.client = self._zooniverse.new_client(*self._credentials)
         self._zooniverse.update_subject_metadata(client, subject_id, changes)
 
-    def _update(self, event: dict, changes: dict) -> None:
+    def _update(self, event: SubjectChanged, changes: Mapping[str, object]) -> None:
         try:
             self._settings.retry.call(self._save, event["subject_id"], changes, retry_if=self._zooniverse.write_retryable, cancel=self._cancel)
         except Exception as exc:
@@ -85,14 +86,14 @@ class MetadataUseCases(MetadataService):
     def update_stream(
         self, zooniverse: tuple[str, str], subject_set_id: int, trapper: TrapperSource, *, dry_run: bool,
         subjects: IdLists = IdLists(), settings: UpdateSettings | None = None,
-    ) -> Iterator[dict]:
+    ) -> Generator[MetadataEvent, None, None]:
         settings = settings or self.update_settings()
         logger.info("%s of subject set %s from Trapper collection %s",
                     "Metadata dry run" if dry_run else "Metadata update", subject_set_id, trapper.selection.collection.pk)
         subject_set = self._zooniverse.subject_set_info(*zooniverse, subject_set_id)
         index_stream = self._trapper.media_index_stream(trapper.url, trapper.username, trapper.password, trapper.selection)
 
-        def events() -> Iterator[dict]:
+        def events() -> Generator[MetadataEvent, None, None]:
             yield {"type": "trapper", "total": len(trapper.selection.deployments)}
             media: dict[int, str] = {}
             for deployment_id, deployment_media in index_stream:
@@ -105,7 +106,7 @@ class MetadataUseCases(MetadataService):
             updater = None if dry_run else _Updater(self._zooniverse, zooniverse, settings)
             pending = 0
 
-            def settle(event: dict) -> dict:
+            def settle(event: SubjectChanged) -> SubjectChanged:
                 nonlocal pending
                 counts[event["status"]] += 1
                 pending -= 1
@@ -120,7 +121,8 @@ class MetadataUseCases(MetadataService):
                         continue
                     metadata = subject["metadata"]
                     media_id = media_id_from_name(metadata)
-                    event = {"type": "subject", "subject_id": subject["id"], "media_id": media_id, "changes": []}
+                    event: SubjectChanged = {"type": "subject", "subject_id": subject["id"], "media_id": media_id, "changes": []}
+                    status: SubjectStatus | None
                     if media_id is None:
                         status = "unmatched"
                     elif media_id not in media:
@@ -133,6 +135,7 @@ class MetadataUseCases(MetadataService):
                         elif dry_run:
                             status = "would_update"
                         else:
+                            assert updater is not None
                             updater.submit(event, {c["field"]: c["new"] for c in changes})
                             pending += 1
                             status = None
@@ -145,7 +148,7 @@ class MetadataUseCases(MetadataService):
                                 yield settle(updater.events.get_nowait())
                             except queue.Empty:
                                 break
-                while pending:
+                while pending and updater is not None:
                     yield settle(updater.events.get())
             finally:
                 if updater is not None:
@@ -155,7 +158,9 @@ class MetadataUseCases(MetadataService):
                         "Metadata dry run" if dry_run else "Metadata update", subject_set_id, dict(counts))
             yield {
                 "type": "done", "dry_run": dry_run,
-                **{s: counts[s] for s in ("unchanged", "unmatched", "not_found", "would_update", "updated", "failed", "filtered_out")},
+                "unchanged": counts["unchanged"], "unmatched": counts["unmatched"], "not_found": counts["not_found"],
+                "would_update": counts["would_update"], "updated": counts["updated"], "failed": counts["failed"],
+                "filtered_out": counts["filtered_out"],
             }
 
         return events()
