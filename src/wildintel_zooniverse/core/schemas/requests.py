@@ -112,7 +112,7 @@ class SaveMediaListsRequest(BaseModel):
 
 class ZooniverseCredentials(BaseModel):
     # Either left blank falls back to settings.toml (see
-    # services.zooniverse_service.resolve_credentials).
+    # ZooniverseService.resolve_credentials).
     username: Optional[str] = None
     password: Optional[str] = None
 
@@ -124,7 +124,7 @@ class SubjectSetsRequest(ZooniverseCredentials):
 class DownloadSubjectSetsRequest(ZooniverseCredentials):
     subject_set_ids: list[int] = Field(min_length=1)
     # Blank: the app's own downloads folder (see
-    # services.subject_download_service.default_output_dir).
+    # SubjectDownloadsService.default_output_dir).
     output_dir: Optional[str] = None
     # Download again images already in the folder.
     overwrite: bool = False

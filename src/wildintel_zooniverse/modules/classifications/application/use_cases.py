@@ -36,12 +36,11 @@ SUBJECTS_EVERY = 500
 class ClassificationsExportUseCases(ClassificationsExportService):
     def __init__(
         self, zooniverse: ZooniverseExports, trapper: TrapperObservations, downloads: Downloads, files: ExportFiles,
-        settings: SettingsService, documents_dir: Callable[[], Path], media_id_of: Callable[[dict], int | None],
+        settings: SettingsService, documents_dir: Callable[[], Path],
         now: Callable[[], datetime] = datetime.now,
     ) -> None:
-        """`media_id_of` says which Trapper media a subject is, from its metadata."""
         self._zooniverse, self._trapper, self._downloads, self._files = zooniverse, trapper, downloads, files
-        self._settings, self._documents_dir, self._media_id_of, self._now = settings, documents_dir, media_id_of, now
+        self._settings, self._documents_dir, self._now = settings, documents_dir, now
 
     def default_output_dir(self) -> Path:
         saved = (self._settings.load().ZOONIVERSE.export_output_dir or "").strip()
@@ -145,10 +144,10 @@ class ClassificationsExportUseCases(ClassificationsExportService):
                         chunk.append(row)
                         rows += 1
                         if len(chunk) >= ROWS_EVERY:
-                            rules.merge(subjects, rules.group_rows(chunk, workflow_id, self._media_id_of))
+                            rules.merge(subjects, rules.group_rows(chunk, workflow_id))
                             chunk = []
                             yield {"type": "classifications", "rows": rows, "bytes": downloaded, "total_bytes": total}
-                    rules.merge(subjects, rules.group_rows(chunk, workflow_id, self._media_id_of))
+                    rules.merge(subjects, rules.group_rows(chunk, workflow_id))
                 completed = True
             finally:
                 if raw:

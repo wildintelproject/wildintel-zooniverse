@@ -12,6 +12,7 @@ from typing import Annotated, Optional
 import typer
 from rich.table import Column, Table
 
+from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
 from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
 from wildintel_zooniverse.cli.common import (
     call, console, criteria, default_subject_set_name, fail, id_list, output_path, pk_list, resolve_selection,
@@ -19,7 +20,7 @@ from wildintel_zooniverse.cli.common import (
 )
 from wildintel_zooniverse.cli.render import UploadView, progress_bars, run
 from wildintel_zooniverse.core.schemas.requests import ZooniverseDestination, ZooniverseProjectRef
-from wildintel_zooniverse.core.services import upload_service, zooniverse_service
+from wildintel_zooniverse.core.services import upload_service
 from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
 from wildintel_zooniverse.modules.sessions.domain.session import new_task_id
 
@@ -193,7 +194,7 @@ def importation(
             raise fail("Give the Zooniverse --project.")
         trapper, selection = _selection(rp, cp, collection, deployments, exclude_deployments)
         crit = criteria(max_interval, n_images_seq, only_classified, remove_middle_humans, remove_middle_vehicles, collapse_empty_sequences)
-        projects = call(lambda: zooniverse_service.list_projects(*zoo))
+        projects = call(lambda: zooniverse_api().list_projects(*zoo))
         found = next((p for p in projects if p["id"] == project), None)
         if found is None:
             raise fail(f"Zooniverse project {project} isn't one you own or collaborate on.")

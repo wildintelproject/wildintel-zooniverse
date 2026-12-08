@@ -5,6 +5,9 @@ from unittest.mock import patch
 import pytest
 from fastapi.testclient import TestClient
 from panoptes_client.panoptes import PanoptesAPIException
+from wildintel_zooniverse.modules.zooniverse.infrastructure import panoptes as panoptes_adapter
+from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
+from wildintel_zooniverse.shared.retry import RetryPolicy
 
 CREDS = {"username": "alice", "password": "s3cret"}
 
@@ -16,14 +19,13 @@ def _client() -> TestClient:
 
 @pytest.fixture
 def fake_panoptes():
-    from wildintel_zooniverse.core.services import zooniverse_service
 
-    zooniverse_service._clients.clear()
+    panoptes_adapter._clients.clear()
     with (
-        patch.object(zooniverse_service, "Panoptes") as panoptes,
-        patch.object(zooniverse_service, "User") as user,
-        patch.object(zooniverse_service, "Project") as project,
-        patch.object(zooniverse_service, "SubjectSet") as subject_set,
+        patch.object(panoptes_adapter, "Panoptes") as panoptes,
+        patch.object(panoptes_adapter, "User") as user,
+        patch.object(panoptes_adapter, "Project") as project,
+        patch.object(panoptes_adapter, "SubjectSet") as subject_set,
     ):
         user.me.return_value = SimpleNamespace(login="alice", display_name="Alice")
         project.where.return_value = iter([
@@ -35,7 +37,7 @@ def fake_panoptes():
             SimpleNamespace(id="1", display_name="DONA_24_14_R0036_45_2026-03", set_member_subjects_count=86878),
         ])
         yield SimpleNamespace(panoptes=panoptes, project=project, subject_set=subject_set)
-    zooniverse_service._clients.clear()
+    panoptes_adapter._clients.clear()
 
 
 def test_test_connection_saves_the_credentials_without_exposing_the_password(fake_panoptes):
@@ -89,8 +91,7 @@ def test_wrong_credentials_are_a_401_and_not_remembered(fake_panoptes):
 
     assert response.status_code == 401
     assert "Incorrect Zooniverse username or password" in response.json()["detail"]
-    from wildintel_zooniverse.core.services import zooniverse_service
-    assert zooniverse_service._clients == {}
+    assert panoptes_adapter._clients == {}
 
 
 def test_missing_credentials_are_a_400():
@@ -117,7 +118,6 @@ def _listing(monkeypatch, pages):
     from contextlib import nullcontext
     from types import SimpleNamespace
 
-    from wildintel_zooniverse.core.services import retry, zooniverse_service
 
     class Listing:
         def __init__(self):
@@ -135,10 +135,10 @@ def _listing(monkeypatch, pages):
                 raise item
             return self.todo.pop(0)
 
-    monkeypatch.setattr(zooniverse_service, "_client_for", lambda u, p: nullcontext())
-    monkeypatch.setattr(zooniverse_service.Subject, "where", lambda **kw: Listing())
-    monkeypatch.setattr(zooniverse_service, "_listing_policy", lambda: retry.RetryPolicy(attempts=3, min_wait=0, max_wait=0))
-    return zooniverse_service, SimpleNamespace
+    monkeypatch.setattr(zooniverse_api()._server, "_client_for", lambda u, p: nullcontext())
+    monkeypatch.setattr(panoptes_adapter.Subject, "where", lambda **kw: Listing())
+    monkeypatch.setattr(zooniverse_api()._server, "_listing_policy", lambda: RetryPolicy(attempts=3, min_wait=0, max_wait=0))
+    return zooniverse_api(), SimpleNamespace
 
 
 def _subject(sid):

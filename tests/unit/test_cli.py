@@ -11,11 +11,11 @@ from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
 from wildintel_zooniverse.cli.app import app
 from wildintel_zooniverse.entrypoints.wiring import config
 from wildintel_zooniverse.core.schemas.requests import TrapperSelection
-from wildintel_zooniverse.core.services import (
-    subject_download_service, upload_service, validation_service, zooniverse_service,
-)
+from wildintel_zooniverse.core.services import upload_service, validation_service
 from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
 from wildintel_zooniverse.modules.sessions.domain.session import new_task_id
+from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
+from wildintel_zooniverse.entrypoints.wiring.zooniverse import downloads_api
 
 runner = CliRunner()
 
@@ -149,7 +149,7 @@ def test_import_creates_a_session_with_the_media_lists(fake_trapper, tmp_path):
         return _upload_events(dry_run)
 
     projects = [{"id": 30567, "display_name": "European", "slug": "wildintel/european"}]
-    with patch.object(zooniverse_service, "list_projects", return_value=projects), \
+    with patch.object(zooniverse_api(), "list_projects", return_value=projects), \
          patch.object(upload_service, "run_stream", side_effect=run_stream):
         result = runner.invoke(app, ["import", *SELECTION, "--d", "4", "--project", "30567", "--m", f"@{whitelist}",
                                      "--em", "2", "--dry-run"])
@@ -166,7 +166,7 @@ def test_import_creates_a_session_with_the_media_lists(fake_trapper, tmp_path):
 
 def test_import_needs_confirmation_and_offers_to_resume(fake_trapper):
     projects = [{"id": 30567, "display_name": "European", "slug": "wildintel/european"}]
-    with patch.object(zooniverse_service, "list_projects", return_value=projects), \
+    with patch.object(zooniverse_api(), "list_projects", return_value=projects), \
          patch.object(upload_service, "run_stream", side_effect=lambda *a, **k: _upload_events(False, failed=1)) as stream:
         declined = runner.invoke(app, ["import", *SELECTION, "--project", "30567", "--subject-set", "Mine"], input="n\n")
         assert declined.exit_code == 0 and not stream.called
@@ -207,7 +207,7 @@ def test_download_ss_passes_the_subject_lists(tmp_path):
         yield {"type": "subject", "subject_set_id": 5, "subject_id": 1, "file_name": "a.jpg", "status": "downloaded"}
         yield {"type": "done", "downloaded": 1, "existing": 0, "failed": 0, "filtered_out": 0, "output_dir": str(tmp_path)}
 
-    with patch.object(subject_download_service, "download_stream", side_effect=download):
+    with patch.object(downloads_api(), "download_stream", side_effect=download):
         result = runner.invoke(app, ["download_ss", "5,6", "-o", str(tmp_path), "--overwrite", "--wl", "1", "--bl", "9"])
     assert result.exit_code == 0, result.output
     assert "1 downloaded" in result.output

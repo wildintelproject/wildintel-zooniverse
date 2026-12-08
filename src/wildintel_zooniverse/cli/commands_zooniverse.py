@@ -9,6 +9,7 @@ from typing import Annotated, Optional
 import typer
 from rich.table import Column, Table
 
+from wildintel_zooniverse.entrypoints.wiring.zooniverse import downloads_api
 from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
 from wildintel_zooniverse.entrypoints.wiring.classifications import export_service
 from wildintel_zooniverse.modules.classifications.domain.export import TrapperSource
@@ -23,9 +24,9 @@ from wildintel_zooniverse.cli.commands_upload import (
 from wildintel_zooniverse.cli.common import criteria as make_criteria
 from wildintel_zooniverse.cli.render import ItemsView, progress_bars, run
 from wildintel_zooniverse.core.services import (
-    metadata_service, subject_download_service, validation_service,
+    metadata_service, validation_service,
 )
-from wildintel_zooniverse.core.services.id_lists import IdLists
+from wildintel_zooniverse.shared.id_lists import IdLists
 
 CollectionOption = Annotated[Optional[int], typer.Option("--collection", "-c", help="Trapper collection pk.")]
 Output = Annotated[Optional[Path], typer.Option("--output", "-o", help="The file to write (default: in the app's documents folder).")]
@@ -179,8 +180,8 @@ def download_ss(
     if not ids:
         raise fail("Give the subject set ids.")
     zoo = zooniverse_credentials()
-    folder = output.expanduser() if output else subject_download_service.default_output_dir()
-    events = call(lambda: subject_download_service.download_stream(
+    folder = output.expanduser() if output else downloads_api().default_output_dir()
+    events = call(lambda: downloads_api().download_stream(
         zoo, ids, folder, overwrite=overwrite, subjects=_subject_lists(white_list, black_list),
     ))
     result: dict = {}

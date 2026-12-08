@@ -39,12 +39,14 @@ import httpx
 import requests
 from panoptes_client.panoptes import PanoptesAPIException
 
+from wildintel_zooniverse.modules.zooniverse.domain.subjects import media_id_of
+from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
 from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
 from wildintel_zooniverse.entrypoints.wiring import config
 from wildintel_zooniverse.core.schemas.requests import TrapperSelection, UploadCriteria, ZooniverseDestination
-from wildintel_zooniverse.core.services import zooniverse_service
-from wildintel_zooniverse.core.services.retry import RetryPolicy, download_retryable
-from wildintel_zooniverse.core.services.id_lists import IdLists
+
+from wildintel_zooniverse.shared.retry import RetryPolicy, download_retryable
+from wildintel_zooniverse.shared.id_lists import IdLists
 from wildintel_zooniverse.modules.trapper.domain.sampling import Candidate
 from wildintel_zooniverse.shared.logging_setup import debugging
 from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
@@ -124,7 +126,7 @@ def load_run(task_id: str) -> UploadRun:
 
 def zoo_filename(image: Candidate) -> str:
     """The media id leads, so an uploaded subject can be traced back to its
-    Trapper media (see metadata_service._NAME_RE, which only reads that
+    Trapper media (see modules.zooniverse.domain.subjects, which only reads that
     leading id back — never the deployment id, which isn't in this name:
     Trapper's own file names already carry the deployment's location code)."""
     return f"{image.media_id}_x_{image.file_name}"
@@ -209,9 +211,9 @@ class ZooniverseTransfer:
     def upload(self, path: Path, metadata: dict) -> str | None:
         client = getattr(self._local, "client", None)
         if client is None:
-            client = self._local.client = zooniverse_service.new_client(*self._credentials)
+            client = self._local.client = zooniverse_api().new_client(*self._credentials)
         try:
-            return zooniverse_service.create_subject(client, self._project_id, self._subject_set_id, path, metadata)
+            return zooniverse_api().create_subject(client, self._project_id, self._subject_set_id, path, metadata)
         except PanoptesAPIException as exc:
             if any(kw in str(exc).lower() for kw in _AUTH_KEYWORDS):
                 logger.warning("Zooniverse session expired (%s) — logging in again before retrying.", exc, exc_info=debugging())
@@ -353,11 +355,11 @@ def run_stream(
     destination = run.destination
     selections = trapper_api().selections_stream(*trapper, run.selection, run.criteria, task_id=run.task_id)
     if dry_run:
-        existing = zooniverse_service.find_subject_set(*zooniverse, destination.project.id, destination.subject_set_name)
+        existing = zooniverse_api().find_subject_set(*zooniverse, destination.project.id, destination.subject_set_name)
         subject_set_id, exists = (existing["id"] if existing else None), existing is not None
         transfer: Transfer = DryRunTransfer()
     else:
-        subject_set_id, exists = zooniverse_service.get_or_create_subject_set(
+        subject_set_id, exists = zooniverse_api().get_or_create_subject_set(
             *zooniverse, destination.project.id, destination.subject_set_name,
         )
         transfer = ZooniverseTransfer(zooniverse, destination.project.id, subject_set_id)
@@ -439,14 +441,12 @@ def _list_subject_set_media(zooniverse: tuple[str, str], subject_set_id: int, me
     """Fills `media` with the Trapper images already in the subject set —
     whoever uploaded them (wildintel-tools, another session…) — yielding
     progress: listing a subject set is slow, 100 subjects per request."""
-    from wildintel_zooniverse.core.services.subject_media import media_id_of  # its modules import this one
-
-    total = zooniverse_service.subject_set_info(*zooniverse, subject_set_id)["subjects_count"]
+    total = zooniverse_api().subject_set_info(*zooniverse, subject_set_id)["subjects_count"]
     logger.info("Listing subject set %s's %d subjects, to skip the images already in it", subject_set_id, total)
     started = time.monotonic()
     yield {"type": "checking", "done": 0, "total": total}
     done = 0
-    for subject in zooniverse_service.iter_subjects(*zooniverse, subject_set_id):
+    for subject in zooniverse_api().iter_subjects(*zooniverse, subject_set_id):
         if (media_id := media_id_of(subject["metadata"])) is not None:
             media.add(media_id)
         done += 1

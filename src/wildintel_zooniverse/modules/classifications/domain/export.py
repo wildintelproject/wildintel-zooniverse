@@ -18,13 +18,14 @@ import csv
 import io
 import json
 from collections import Counter, defaultdict
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from wildintel_zooniverse.modules.classifications.domain.models import ClassificationInfo
+from wildintel_zooniverse.modules.zooniverse.domain.subjects import media_id_of
 
 # wildintel-tools' own columns — the ones Trapper's import reads.
 CSV_FIELDS = ["observationType", "scientificName", "classificationProbability", "count", "classifiedBy", "classificationMethod", "observationComments", "_id"]
@@ -87,7 +88,7 @@ class SubjectClassifications:
     classifications: list[ClassificationInfo]
 
 
-def group_rows(rows: Iterable[dict], workflow_id: int, media_id_of: Callable[[dict], int | None]) -> dict[int, SubjectClassifications]:
+def group_rows(rows: Iterable[dict], workflow_id: int) -> dict[int, SubjectClassifications]:
     """The export's rows, grouped by subject — wildintel-tools'
     AnnotationsComponent.get_by_workflow."""
     subjects: dict[int, SubjectClassifications] = {}
