@@ -44,7 +44,7 @@ def fake_trapper():
 
 
 def test_test_connection_lists_projects_and_saves_the_credentials(fake_trapper):
-    from wildintel_zooniverse.core import config
+    from wildintel_zooniverse.entrypoints.wiring import config
 
     response = _client().post("/api/trapper/test-connection", json=CREDS)
 
@@ -57,7 +57,7 @@ def test_test_connection_lists_projects_and_saves_the_credentials(fake_trapper):
 
 
 def test_testing_without_saving_leaves_the_settings_alone(fake_trapper):
-    from wildintel_zooniverse.core import config
+    from wildintel_zooniverse.entrypoints.wiring import config
 
     config.save_settings(config.Settings())
     response = _client().post("/api/trapper/test-connection?save=false", json=CREDS)
@@ -110,7 +110,7 @@ def test_wrong_credentials_are_a_401(fake_trapper):
 
 
 def test_missing_credentials_are_a_400():
-    from wildintel_zooniverse.core import config
+    from wildintel_zooniverse.entrypoints.wiring import config
 
     config.save_settings(config.Settings())
     response = _client().post("/api/trapper/research-projects", json={"url": "https://x"})

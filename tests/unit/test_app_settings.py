@@ -10,7 +10,7 @@ def _client() -> TestClient:
 
 @pytest.fixture(autouse=True)
 def clean_settings():
-    from wildintel_zooniverse.core import config
+    from wildintel_zooniverse.entrypoints.wiring import config
 
     config.save_settings(config.Settings())
     yield
@@ -45,7 +45,7 @@ def test_defaults_are_wildintel_tools_own_and_never_show_a_password():
 
 
 def test_saving_writes_settings_toml():
-    from wildintel_zooniverse.core import config
+    from wildintel_zooniverse.entrypoints.wiring import config
 
     response = _client().put("/api/settings", json=_body())
 
@@ -58,7 +58,7 @@ def test_saving_writes_settings_toml():
 
 
 def test_a_blank_password_keeps_the_saved_one():
-    from wildintel_zooniverse.core import config
+    from wildintel_zooniverse.entrypoints.wiring import config
 
     client = _client()
     client.put("/api/settings", json=_body())
@@ -71,7 +71,7 @@ def test_a_blank_password_keeps_the_saved_one():
 
 
 def test_out_of_range_numbers_are_a_422_and_not_saved():
-    from wildintel_zooniverse.core import config
+    from wildintel_zooniverse.entrypoints.wiring import config
 
     response = _client().put("/api/settings", json=_body(TRAPPER={"download_workers": 0}))
     assert response.status_code == 422
@@ -91,11 +91,12 @@ def test_uploads_use_the_saved_settings():
 @pytest.fixture
 def config_dir(tmp_path, monkeypatch):
     """Points the config files (default, extra ones, active pointer) at a temp dir."""
-    from wildintel_zooniverse.core import config
+    from wildintel_zooniverse.entrypoints.wiring import config
+    from wildintel_zooniverse.shared import folders
 
-    monkeypatch.setattr(config, "DEFAULT_CONFIG_FILE", tmp_path / "settings.toml")
-    monkeypatch.setattr(config, "CONFIGS_DIR", tmp_path / "configs")
-    monkeypatch.setattr(config, "ACTIVE_CONFIG_POINTER", tmp_path / "active-config")
+    monkeypatch.setattr(folders, "DEFAULT_CONFIG_FILE", tmp_path / "settings.toml")
+    monkeypatch.setattr(folders, "CONFIGS_DIR", tmp_path / "configs")
+    monkeypatch.setattr(folders, "ACTIVE_CONFIG_POINTER", tmp_path / "active-config")
     config.save_settings(config.Settings())
     return tmp_path
 
@@ -156,7 +157,7 @@ def test_a_missing_active_config_falls_back_to_the_default_one(config_dir):
 
 
 def test_a_config_can_be_downloaded_and_its_folder_opened(config_dir, monkeypatch):
-    from wildintel_zooniverse.web.api.routers import app_settings
+    from wildintel_zooniverse.shared import desktop
 
     client = _client()
     client.post("/api/settings/configs", json={"name": "B"})
@@ -167,7 +168,7 @@ def test_a_config_can_be_downloaded_and_its_folder_opened(config_dir, monkeypatc
     assert response.text == (config_dir / "configs" / "b.toml").read_text(encoding="utf-8")
 
     opened = []
-    monkeypatch.setattr(app_settings, "open_folder", opened.append)
+    monkeypatch.setattr(desktop, "open_folder", opened.append)
     assert client.post("/api/settings/configs/default/open-folder").json() == {"ok": True}
     assert client.post("/api/settings/configs/b/open-folder").json() == {"ok": True}
     assert opened == [config_dir, config_dir / "configs"]
@@ -176,7 +177,7 @@ def test_a_config_can_be_downloaded_and_its_folder_opened(config_dir, monkeypatc
 def test_browse_folder_returns_what_the_native_dialog_picked(monkeypatch):
     from fastapi.testclient import TestClient
 
-    from wildintel_zooniverse.core.services import folder_picker
+    from wildintel_zooniverse.shared import desktop as folder_picker
     from wildintel_zooniverse.web.main import app
 
     asked = []
@@ -191,7 +192,7 @@ def test_browse_folder_returns_what_the_native_dialog_picked(monkeypatch):
 def test_browse_folder_says_when_there_is_no_dialog(monkeypatch):
     from fastapi.testclient import TestClient
 
-    from wildintel_zooniverse.core.services import folder_picker
+    from wildintel_zooniverse.shared import desktop as folder_picker
     from wildintel_zooniverse.web.main import app
 
     def unavailable(title=""):
@@ -203,7 +204,7 @@ def test_browse_folder_says_when_there_is_no_dialog(monkeypatch):
 
 
 def test_the_welcome_page_can_be_turned_off_without_touching_the_rest():
-    from wildintel_zooniverse.core import config
+    from wildintel_zooniverse.entrypoints.wiring import config
 
     client = _client()
     client.put("/api/settings", json=_body())

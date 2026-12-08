@@ -15,7 +15,7 @@ from wildintel_zooniverse.entrypoints.api import problems
 from wildintel_zooniverse.web.api.routers import trapper, zooniverse
 from wildintel_zooniverse.core.schemas.requests import UploadRunRequest
 from wildintel_zooniverse.core.services import upload_service
-from wildintel_zooniverse.core.logging_setup import debugging
+from wildintel_zooniverse.shared.logging_setup import debugging
 
 router = APIRouter(prefix="/api/upload", tags=["upload"])
 logger = logging.getLogger(__name__)

@@ -18,7 +18,7 @@ from wildintel_zooniverse.core.schemas.requests import (
     ClassificationProjectsRequest, CollectionsRequest, DeploymentsRequest, TrapperCredentials, UploadPreviewRequest,
 )
 from wildintel_zooniverse.core.services import trapper_service
-from wildintel_zooniverse.core.logging_setup import debugging
+from wildintel_zooniverse.shared.logging_setup import debugging
 
 router = APIRouter(prefix="/api/trapper", tags=["trapper"])
 logger = logging.getLogger(__name__)

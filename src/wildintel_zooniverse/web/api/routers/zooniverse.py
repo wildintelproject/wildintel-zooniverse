@@ -24,7 +24,7 @@ from wildintel_zooniverse.core.schemas.requests import (
 from wildintel_zooniverse.core.services import subject_download_service, subjects_service, zooniverse_service
 from wildintel_zooniverse.core.services.annotations import registry
 from wildintel_zooniverse.core.services.id_lists import IdLists
-from wildintel_zooniverse.core.logging_setup import debugging
+from wildintel_zooniverse.shared.logging_setup import debugging
 from wildintel_zooniverse.modules.reports.domain.ports import ReportsService
 from wildintel_zooniverse.modules.reports.domain.report import Recorder, lists_parameters
 

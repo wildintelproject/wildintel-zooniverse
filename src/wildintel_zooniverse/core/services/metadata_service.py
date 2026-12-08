@@ -25,13 +25,13 @@ from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
-from wildintel_zooniverse.core import config
+from wildintel_zooniverse.entrypoints.wiring import config
 from wildintel_zooniverse.core.schemas.requests import TrapperSelection
 from wildintel_zooniverse.core.services import trapper_service, zooniverse_service
 from wildintel_zooniverse.core.services.id_lists import IdLists
 from wildintel_zooniverse.core.services.retry import RetryPolicy
 from wildintel_zooniverse.core.services.upload_service import trapper_metadata, upload_retryable
-from wildintel_zooniverse.core.logging_setup import debugging
+from wildintel_zooniverse.shared.logging_setup import debugging
 
 logger = logging.getLogger(__name__)
 

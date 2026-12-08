@@ -129,7 +129,7 @@ def test_an_unknown_subject_set_is_an_error_before_anything_downloads(fake_zooni
 
 
 def test_the_default_folder_is_the_apps_own():
-    from wildintel_zooniverse.core import config
+    from wildintel_zooniverse.entrypoints.wiring import config
 
     response = _client().get("/api/zooniverse/download-defaults").json()
     assert response == {"output_dir": str(config.get_app_documents_dir() / "downloads")}

@@ -1,0 +1,53 @@
+"""The configs, as a backup sees them: through the contract of the settings."""
+from __future__ import annotations
+
+from collections.abc import Callable
+from pathlib import Path
+
+from wildintel_zooniverse.modules.backup.domain import archive as rules
+from wildintel_zooniverse.modules.backup.domain.archive import BackupError
+from wildintel_zooniverse.modules.backup.domain.ports import Kept
+from wildintel_zooniverse.modules.settings.domain.ports import SettingsService
+
+
+class KeptConfigsOfABackup(Kept):
+    """The settings files that were written."""
+
+    def __init__(self, settings: SettingsService) -> None:
+        self._settings = settings
+
+    def all(self) -> dict[str, dict]:
+        secrets = self._settings.secret_fields()
+        return {
+            info.id: rules.config_for_a_backup(self._settings.to_data(self._settings.load(Path(info.path))), secrets)
+            for info in self._settings.list_configs() if Path(info.path).is_file()
+        }
+
+    def name(self, item_id: str, content: dict) -> str:
+        return item_id
+
+    def check(self, item_id: str, content: dict) -> None:
+        try:
+            self._settings.config_path(item_id)
+            self._settings.from_data(content)
+        except ValueError as exc:
+            raise BackupError(f"The config '{item_id}' of that backup is not valid: {exc}") from exc
+
+    def put(self, item_id: str, content: dict) -> Callable[[], None]:
+        path = self._settings.config_path(item_id)
+        before = path.read_bytes() if path.is_file() else None
+
+        def undo() -> None:
+            if before is None:
+                path.unlink(missing_ok=True)
+            else:
+                path.write_bytes(before)
+
+        try:
+            current = self._settings.load(path) if before is not None else self._settings.defaults()
+            merged = rules.config_restored(self._settings.to_data(current), content, self._settings.secret_fields())
+            self._settings.save(self._settings.from_data(merged), path)
+        except Exception:
+            undo()
+            raise
+        return undo

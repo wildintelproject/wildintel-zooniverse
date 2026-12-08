@@ -14,7 +14,7 @@ def _client() -> TestClient:
 
 @pytest.fixture(autouse=True)
 def settings():
-    from wildintel_zooniverse.core import config
+    from wildintel_zooniverse.entrypoints.wiring import config
 
     config.save_settings(config.Settings.model_validate({
         "TRAPPER": {"user_name": "alice", "user_password": "s3cret"},
@@ -55,7 +55,7 @@ def test_a_backup_holds_no_password_nor_local_folder_and_reports_only_when_asked
 
 
 def test_restoring_adds_what_is_missing_and_replaces_only_when_asked(reports_dir):
-    from wildintel_zooniverse.core import config
+    from wildintel_zooniverse.entrypoints.wiring import config
 
     report_id = _report(reports_dir)
     client = _client()
@@ -87,7 +87,7 @@ def test_restoring_adds_what_is_missing_and_replaces_only_when_asked(reports_dir
     _zip({"manifest.json": MANIFEST, "configs/a.json": {"TRAPPER": {"download_workers": 0}}}),
 ])
 def test_what_is_not_a_backup_is_refused_and_nothing_written(data):
-    from wildintel_zooniverse.core import config
+    from wildintel_zooniverse.entrypoints.wiring import config
 
     before = [c.id for c in config.list_configs()]
     answer = _client().post("/api/backup/restore", content=data, headers={"Content-Type": "application/zip"})

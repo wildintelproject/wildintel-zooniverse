@@ -1,5 +1,5 @@
 def test_settings_file_is_created_with_defaults_and_round_trips(tmp_path):
-    from wildintel_zooniverse.core import config
+    from wildintel_zooniverse.entrypoints.wiring import config
 
     path = tmp_path / "settings.toml"
     settings = config.load_settings(path)

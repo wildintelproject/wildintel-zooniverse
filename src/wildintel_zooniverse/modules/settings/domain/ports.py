@@ -1,0 +1,120 @@
+"""The contract of the settings (SettingsService) and its port: the files they are kept in.
+
+The settings themselves are a record with an attribute per section, whose shape the adapter validates
+(infrastructure.schema): the domain and the use cases only pass it along and read what they need."""
+from __future__ import annotations
+
+import builtins
+from abc import ABC, abstractmethod
+from pathlib import Path
+from typing import Any
+
+from wildintel_zooniverse.modules.settings.domain.models import ConfigInfo
+
+
+class SettingsService(ABC):
+    """All that the module of the settings offers."""
+
+    @abstractmethod
+    def load(self, config_file: Path | None = None) -> Any:
+        """The settings of a file, the active config's by default. A file that isn't there is written with the defaults."""
+
+    @abstractmethod
+    def save(self, settings: Any, config_file: Path | None = None) -> None:
+        """Writes them, into the active config by default."""
+
+    @abstractmethod
+    def replace(self, settings: Any) -> None:
+        """Saves what the settings page sends: its blank secrets are filled with the saved ones, in place."""
+
+    @abstractmethod
+    def set_show_welcome(self, show: bool) -> None:
+        """Saves only whether the welcome page is shown."""
+
+    @abstractmethod
+    def defaults(self) -> Any:
+        """A record with every default."""
+
+    @abstractmethod
+    def from_data(self, data: dict) -> Any:
+        """The record of that data, validated. Raises ValueError."""
+
+    @abstractmethod
+    def to_data(self, settings: Any) -> dict:
+        """The record as plain data."""
+
+    @abstractmethod
+    def secret_fields(self) -> dict[str, builtins.list[str]]:
+        """The names of the secrets, by section, for each section that has any."""
+
+    @abstractmethod
+    def active_config_id(self) -> str:
+        """The config in use: the chosen one, or the default one if none was or it is gone."""
+
+    @abstractmethod
+    def active_config_file(self) -> Path:
+        """Its file, written or not."""
+
+    @abstractmethod
+    def list_configs(self) -> builtins.list[ConfigInfo]:
+        """Every config, the default one first, the one in use flagged."""
+
+    @abstractmethod
+    def create_config(self, name: str) -> str:
+        """Writes a new config with the defaults, without activating it, and gives its id. Raises BadConfigName."""
+
+    @abstractmethod
+    def set_active_config(self, config_id: str) -> None:
+        """Raises UnknownConfig."""
+
+    @abstractmethod
+    def config_file_for(self, config_id: str) -> Path:
+        """The file of an existing config. Raises UnknownConfig."""
+
+    @abstractmethod
+    def config_path(self, config_id: str) -> Path:
+        """Where a config of that id is, or would be. Raises BadConfigName."""
+
+
+class SettingsFiles(ABC):
+    """Where the settings are kept."""
+
+    @abstractmethod
+    def path(self, config_id: str) -> Path:
+        """The file of a config, written or not."""
+
+    @abstractmethod
+    def extra_ids(self) -> list[str]:
+        """The configs besides the default one, sorted."""
+
+    @abstractmethod
+    def chosen_id(self) -> str | None:
+        """The config chosen, which may be gone since."""
+
+    @abstractmethod
+    def choose(self, config_id: str) -> None:
+        """Keeps which config is in use."""
+
+    @abstractmethod
+    def read(self, path: Path) -> Any:
+        """The settings of a file, validated; written with the defaults first if it isn't there."""
+
+    @abstractmethod
+    def write(self, path: Path, settings: Any) -> None:
+        """Writes them."""
+
+    @abstractmethod
+    def defaults(self) -> Any:
+        """A record with every default."""
+
+    @abstractmethod
+    def from_data(self, data: dict) -> Any:
+        """The record of that data, validated. Raises ValueError."""
+
+    @abstractmethod
+    def to_data(self, settings: Any) -> dict:
+        """The record as plain data."""
+
+    @abstractmethod
+    def secret_fields(self) -> dict[str, list[str]]:
+        """The names of the secrets, by section."""

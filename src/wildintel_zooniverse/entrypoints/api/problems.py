@@ -32,10 +32,11 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import JSONResponse
 from trapper_client import err as trapper
 
-from wildintel_zooniverse.core.services.folder_picker import FolderPickerUnavailable
 from wildintel_zooniverse.modules.backup.domain.archive import BackupError
 from wildintel_zooniverse.modules.reports.domain.ports import BadFormat, ReportError
 from wildintel_zooniverse.modules.sessions.domain.ports import SessionMissing
+from wildintel_zooniverse.modules.settings.domain.rules import BadConfigName, UnknownConfig
+from wildintel_zooniverse.shared.desktop import FolderPickerUnavailable
 
 logger = logging.getLogger(__name__)
 
@@ -76,6 +77,8 @@ KINDS: dict[type[BaseException], Kind] = {
     BackupError: Kind("backup-refused", "The backup can't be made or restored"),
     ReportError: Kind("report-missing", "The report is not there"),
     BadFormat: Kind("report-format", "The report is not had in that format"),
+    UnknownConfig: Kind("unknown-config", "No such config"),
+    BadConfigName: Kind("bad-config-name", "The config can't have that name"),
     SessionMissing: Kind("session-missing", "The unfinished run is not there"),
     # Trapper
     trapper.UnauthorizedError: Kind("trapper-not-authorized", "Trapper refused the account"),

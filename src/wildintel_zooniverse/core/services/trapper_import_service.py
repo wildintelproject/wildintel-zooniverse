@@ -22,8 +22,8 @@ from pathlib import Path
 
 import httpx
 
-from wildintel_zooniverse.core import config
-from wildintel_zooniverse.core.logging_setup import debugging
+from wildintel_zooniverse.entrypoints.wiring import config
+from wildintel_zooniverse.shared.logging_setup import debugging
 from wildintel_zooniverse.core.services import trapper_service
 
 logger = logging.getLogger(__name__)

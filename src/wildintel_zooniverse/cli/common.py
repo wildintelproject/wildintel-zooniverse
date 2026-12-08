@@ -17,7 +17,7 @@ from panoptes_client.panoptes import PanoptesAPIException
 from rich.console import Console
 from trapper_client import err
 
-from wildintel_zooniverse.core import config
+from wildintel_zooniverse.entrypoints.wiring import config
 from wildintel_zooniverse.core.id_parsing import IdKind, parse_ids
 from wildintel_zooniverse.core.schemas.requests import DeploymentRef, NamedRef, TrapperSelection, UploadCriteria
 from wildintel_zooniverse.core.services import trapper_service, zooniverse_service

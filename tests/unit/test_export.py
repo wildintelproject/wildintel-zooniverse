@@ -263,7 +263,7 @@ def test_workflows_say_which_can_be_exported(monkeypatch):
 
 
 def test_the_export_folder_is_the_settings_when_it_has_one(tmp_path: Path, monkeypatch):
-    from wildintel_zooniverse.core import config
+    from wildintel_zooniverse.entrypoints.wiring import config
     from wildintel_zooniverse.core.services import classifications_export_service as service
 
     assert service.default_output_dir() == config.get_app_documents_dir() / "exports"

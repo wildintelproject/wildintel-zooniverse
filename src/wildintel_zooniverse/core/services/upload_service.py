@@ -39,13 +39,13 @@ import httpx
 import requests
 from panoptes_client.panoptes import PanoptesAPIException
 
-from wildintel_zooniverse.core import config
+from wildintel_zooniverse.entrypoints.wiring import config
 from wildintel_zooniverse.core.schemas.requests import TrapperSelection, UploadCriteria, ZooniverseDestination
 from wildintel_zooniverse.core.services import trapper_service, zooniverse_service
 from wildintel_zooniverse.core.services.retry import RetryPolicy, download_retryable
 from wildintel_zooniverse.core.services.id_lists import IdLists
 from wildintel_zooniverse.core.services.sampling import Candidate
-from wildintel_zooniverse.core.logging_setup import debugging
+from wildintel_zooniverse.shared.logging_setup import debugging
 from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
 
 logger = logging.getLogger(__name__)

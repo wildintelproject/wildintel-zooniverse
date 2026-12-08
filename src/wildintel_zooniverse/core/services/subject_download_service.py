@@ -25,11 +25,11 @@ from pathlib import Path
 
 import httpx
 
-from wildintel_zooniverse.core import config
+from wildintel_zooniverse.entrypoints.wiring import config
 from wildintel_zooniverse.core.services import zooniverse_service
 from wildintel_zooniverse.core.services.id_lists import IdLists
 from wildintel_zooniverse.core.services.retry import RetryPolicy, download_retryable
-from wildintel_zooniverse.core.logging_setup import debugging
+from wildintel_zooniverse.shared.logging_setup import debugging
 
 logger = logging.getLogger(__name__)
 

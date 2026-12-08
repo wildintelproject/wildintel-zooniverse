@@ -142,7 +142,7 @@ def test_a_timeout_says_trapper_may_still_be_importing_and_isnt_retried(fake_tra
 
 
 def test_the_import_timeout_is_a_setting(fake_trapper, csvs):
-    from wildintel_zooniverse.core import config
+    from wildintel_zooniverse.entrypoints.wiring import config
 
     def set_timeout(seconds: int) -> None:
         settings = config.load_settings()

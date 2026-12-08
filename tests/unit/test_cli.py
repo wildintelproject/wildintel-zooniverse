@@ -8,7 +8,7 @@ import pytest
 from typer.testing import CliRunner
 
 from wildintel_zooniverse.cli.app import app
-from wildintel_zooniverse.core import config
+from wildintel_zooniverse.entrypoints.wiring import config
 from wildintel_zooniverse.core.schemas.requests import TrapperSelection
 from wildintel_zooniverse.core.services import (
     subject_download_service, trapper_service, upload_service, validation_service, zooniverse_service,

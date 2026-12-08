@@ -94,7 +94,7 @@ def instant_dry_runs(monkeypatch):
 def instant_retries():
     """3 attempts per step, no wait between them — set as the settings page
     would."""
-    from wildintel_zooniverse.core import config
+    from wildintel_zooniverse.entrypoints.wiring import config
 
     settings = config.load_settings()
     settings.TRAPPER.download_attempts = settings.ZOONIVERSE.upload_attempts = 3

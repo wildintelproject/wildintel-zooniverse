@@ -29,7 +29,7 @@ import requests
 from panoptes_client import Panoptes, Project, Subject, SubjectSet, User, Workflow
 from panoptes_client.panoptes import PanoptesAPIException
 
-from wildintel_zooniverse.core import config
+from wildintel_zooniverse.entrypoints.wiring import config
 from wildintel_zooniverse.core.services.retry import RetryPolicy
 
 logger = logging.getLogger(__name__)

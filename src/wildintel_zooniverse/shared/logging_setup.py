@@ -1,5 +1,5 @@
 """The app's logging: to the console and to a rotating log file next to
-settings.toml (config.get_logs_dir()), at the level the settings page sets
+settings.toml (folders.get_logs_dir()), at the level the settings page sets
 (GENERAL.log_level) — changed on the fly when it's saved (apply_level).
 
 WILDINTEL_ZOONIVERSE_WEB_LOG_LEVEL, when set, wins over the settings page:
@@ -14,9 +14,10 @@ import logging
 import os
 import sys
 from logging.handlers import RotatingFileHandler
+from collections.abc import Callable
 from pathlib import Path
 
-from wildintel_zooniverse.core import config
+from wildintel_zooniverse.shared import folders
 
 LEVELS = ("ERROR", "WARNING", "INFO", "DEBUG")
 LOG_FORMAT = "%(asctime)s  %(levelname)-8s  %(threadName)-18s  %(name)s  %(message)s"
@@ -34,7 +35,7 @@ _MARK = "_wildintel_zooniverse"
 
 
 def log_file() -> Path:
-    return config.get_logs_dir() / "wildintel-zooniverse.log"
+    return folders.get_logs_dir() / "wildintel-zooniverse.log"
 
 
 def env_override() -> str | None:
@@ -43,12 +44,21 @@ def env_override() -> str | None:
     return env if env in LEVELS else None
 
 
+# Gives the level the settings say: the wiring sets it (entrypoints.wiring.settings), as this module knows no settings.
+_saved_level: Callable[[], str] = lambda: "INFO"
+
+
+def use_saved_level(saved_level: Callable[[], str]) -> None:
+    global _saved_level
+    _saved_level = saved_level
+
+
 def effective_level() -> str:
     """The environment's level if set, else the settings page's."""
     if (env := env_override()) is not None:
         return env
     try:
-        return config.load_settings().GENERAL.log_level
+        return _saved_level()
     except Exception:  # an unreadable settings.toml mustn't stop logging
         return "INFO"
 
