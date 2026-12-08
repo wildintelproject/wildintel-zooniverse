@@ -6,21 +6,24 @@ import json
 import logging
 from collections.abc import Iterator
 
+from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
 from wildintel_zooniverse.web.api.routers import trapper, upload, zooniverse
 from wildintel_zooniverse.core.schemas.requests import UpdateMetadataRequest
-from wildintel_zooniverse.core.services import metadata_service, report_service
+from wildintel_zooniverse.core.services import metadata_service
 from wildintel_zooniverse.core.services.id_lists import IdLists
 from wildintel_zooniverse.core.logging_setup import debugging
+from wildintel_zooniverse.modules.reports.domain.ports import ReportsService
+from wildintel_zooniverse.modules.reports.domain.report import Recorder, lists_parameters, selection_parameters
 
-router = APIRouter(prefix="/api/metadata", tags=["metadata"])
+router = APIRouter(prefix="/api/metadata", tags=["metadata"], route_class=DishkaSyncRoute)
 logger = logging.getLogger(__name__)
 
 
 @router.post("/update")
-def update_metadata(req: UpdateMetadataRequest) -> StreamingResponse:
+def update_metadata(req: UpdateMetadataRequest, reports: FromDishka[ReportsService]) -> StreamingResponse:
     """Updates — or, as a dry run (the default), only reports what it would
     change in — the subject set's metadata, as NDJSON (see
     metadata_service.update_stream for its lines), then {"type": "error",
@@ -39,9 +42,9 @@ def update_metadata(req: UpdateMetadataRequest) -> StreamingResponse:
         logger.warning("Metadata update failed to start: %s", exc, exc_info=debugging())
         raise upload._http_exc(exc) from exc
 
-    recorder = report_service.Recorder("update_metadata", {
-        "subject_set_id": req.subject_set_id, "dry_run": req.dry_run, **report_service.selection_parameters(t.selection),
-        **report_service.lists_parameters(req.include_subjects, req.exclude_subjects),
+    recorder = Recorder("update_metadata", {
+        "subject_set_id": req.subject_set_id, "dry_run": req.dry_run, **selection_parameters(t.selection),
+        **lists_parameters(req.include_subjects, req.exclude_subjects),
     })
 
     def lines() -> Iterator[str]:
@@ -56,6 +59,6 @@ def update_metadata(req: UpdateMetadataRequest) -> StreamingResponse:
             yield json.dumps({"type": "error", "detail": detail}) + "\n"
         finally:
             events.close()
-            recorder.save()
+            reports.save_run(recorder)
 
     return StreamingResponse(lines(), media_type="application/x-ndjson")

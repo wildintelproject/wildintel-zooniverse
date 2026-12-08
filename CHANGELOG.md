@@ -24,6 +24,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   out, as before. Unclassified images can contain people or vehicles, and they are uploaded.
 
 #### Changed
+- **Code**: first step towards a hexagonal architecture — the reports of the runs are now a module
+  (`modules/reports`). Nothing changes for users. Adds the `dishka` dependency.
 - **Look of the app**, as the other WildINTEL apps: its own logo (a bear), the same header — with
   where you are and a language button (English only for now) — and footer, a new welcome page that can
   be turned off, a segmented progress bar in the wizard and wider pages.

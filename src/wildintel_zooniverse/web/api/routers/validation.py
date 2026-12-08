@@ -6,20 +6,23 @@ import json
 import logging
 from collections.abc import Iterator
 
+from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
 from wildintel_zooniverse.web.api.routers import trapper, upload, zooniverse
 from wildintel_zooniverse.core.schemas.requests import ValidateSubjectSetRequest
-from wildintel_zooniverse.core.services import report_service, validation_service
+from wildintel_zooniverse.core.services import validation_service
 from wildintel_zooniverse.core.logging_setup import debugging
+from wildintel_zooniverse.modules.reports.domain.ports import ReportsService
+from wildintel_zooniverse.modules.reports.domain.report import Recorder, selection_parameters
 
-router = APIRouter(prefix="/api/validation", tags=["validation"])
+router = APIRouter(prefix="/api/validation", tags=["validation"], route_class=DishkaSyncRoute)
 logger = logging.getLogger(__name__)
 
 
 @router.post("/subject-set")
-def validate_subject_set(req: ValidateSubjectSetRequest) -> StreamingResponse:
+def validate_subject_set(req: ValidateSubjectSetRequest, reports: FromDishka[ReportsService]) -> StreamingResponse:
     """Validates the subject set, as NDJSON (see
     validation_service.validate_stream for its lines), then {"type":
     "error", "detail": ...} if something fails midway. A missing subject
@@ -37,9 +40,9 @@ def validate_subject_set(req: ValidateSubjectSetRequest) -> StreamingResponse:
         logger.warning("Validation failed to start: %s", exc, exc_info=debugging())
         raise upload._http_exc(exc) from exc
 
-    recorder = report_service.Recorder("validation", {
+    recorder = Recorder("validation", {
         "subject_set_id": req.subject_set_id, "compared": req.trapper is not None,
-        **(report_service.selection_parameters(req.trapper.selection) if req.trapper else {}),
+        **(selection_parameters(req.trapper.selection) if req.trapper else {}),
     })
 
     def lines() -> Iterator[str]:
@@ -54,6 +57,6 @@ def validate_subject_set(req: ValidateSubjectSetRequest) -> StreamingResponse:
             yield json.dumps({"type": "error", "detail": detail}) + "\n"
         finally:
             events.close()
-            recorder.save()
+            reports.save_run(recorder)
 
     return StreamingResponse(lines(), media_type="application/x-ndjson")

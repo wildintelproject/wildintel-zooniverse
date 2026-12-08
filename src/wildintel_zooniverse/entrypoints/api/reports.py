@@ -1,0 +1,57 @@
+"""FastAPI router — the reports (modules.reports), at /api/reports."""
+from __future__ import annotations
+
+from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
+from fastapi import APIRouter, HTTPException, Response
+
+from wildintel_zooniverse.modules.reports.domain.ports import BadFormat, ReportError, ReportsService
+
+router = APIRouter(prefix="/api/reports", tags=["reports"], route_class=DishkaSyncRoute)
+Reports = FromDishka[ReportsService]
+
+
+def _read(reports: ReportsService, report_id: str) -> dict:
+    try:
+        return reports.read(report_id)
+    except ReportError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+@router.get("")
+def list_reports(reports: Reports) -> list[dict]:
+    """What each report says of itself, newest first."""
+    return reports.list()
+
+
+@router.delete("")
+def delete_older(older_than_days: int, reports: Reports) -> dict:
+    """Deletes the reports older than that many days."""
+    if older_than_days < 0:
+        raise HTTPException(400, "The days can't be negative.")
+    return {"deleted": reports.delete_older_than(older_than_days)}
+
+
+@router.get("/{report_id}")
+def get_report(report_id: str, reports: Reports) -> dict:
+    return _read(reports, report_id)
+
+
+@router.get("/{report_id}/download")
+def download_report(report_id: str, reports: Reports, format: str = "json") -> Response:
+    """The report as a file: its own JSON, or a CSV with a row per entry."""
+    try:
+        body, media_type = reports.as_file(report_id, format)
+    except ReportError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except BadFormat as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return Response(body, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{report_id}.{format}"'})
+
+
+@router.delete("/{report_id}")
+def delete_report(report_id: str, reports: Reports) -> dict:
+    try:
+        reports.delete(report_id)
+    except ReportError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    return {"status": "ok"}

@@ -61,6 +61,21 @@ Stack: Python ≥ 3.12, FastAPI, pydantic 2, Dynaconf, tenacity, panoptes-client
 [wildintel-trapper-sdk](https://github.com/wildintelproject/wildintelproject-trapper-sdk);
 React 19, TypeScript, Vite, Tailwind CSS 4, Vitest, oxlint.
 
+### Moving to a hexagonal architecture
+
+The code is moving, one concern at a time, to the ports-and-adapters layout of wildintel-publisher and
+wildintel-uploader:
+
+- `modules/<name>/domain/` — plain Python: the rules, the contract (`…Service`) and the ports out.
+- `modules/<name>/application/` — the use cases: the contract over the ports.
+- `modules/<name>/infrastructure/` — the adapters (files, external APIs).
+- `entrypoints/api/` — the routers of the modules, which ask for a contract as `FromDishka[…]`.
+- `entrypoints/wiring/` — the one place that chooses each adapter (Dishka).
+
+Moved so far: [`reports`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/reports/README.md).
+`core/`, `cli/` and `web/` hold what is still to move. `tests/unit/test_architecture.py` holds the rules between
+layers; new code goes into a module.
+
 ## 2. Development setup
 
 Requirements: [uv](https://docs.astral.sh/uv/), Node.js ≥ 18 (20 in CI), git.
@@ -285,6 +300,7 @@ The full, live reference is FastAPI's own, at `/docs` while the backend runs. In
 | GET, PUT | `/api/settings` | The ⚙️ settings (never passwords; a blank one keeps the saved one). |
 | GET, DELETE | `/api/settings/log` | The current log file; deleting it (and its rotated copies) starts a new one. |
 | PUT | `/api/settings/show-welcome` | Shows or hides the welcome page. |
+| GET, DELETE | `/api/reports`, `/api/reports/{id}` | The reports of the runs (`…/download` as JSON or CSV). |
 | GET | `/api/trapper/config` | Saved Trapper server and user. |
 | POST | `/api/trapper/test-connection` | Checks — and saves — Trapper credentials. |
 | POST | `/api/trapper/research-projects`, `…/classification-projects`, `…/collections`, `…/deployments` | Trapper navigation. |

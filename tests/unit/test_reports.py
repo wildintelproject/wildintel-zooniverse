@@ -4,8 +4,12 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from wildintel_zooniverse.core.services import report_service
-from wildintel_zooniverse.core.services.report_service import Recorder, ReportError
+from wildintel_zooniverse.entrypoints.wiring.container import make_app_container
+from wildintel_zooniverse.modules.reports.domain import report as rules
+from wildintel_zooniverse.modules.reports.domain.ports import ReportError, ReportsService
+from wildintel_zooniverse.modules.reports.domain.report import Recorder
+
+reports = make_app_container().get(ReportsService)
 
 
 def _client() -> TestClient:
@@ -17,7 +21,7 @@ def test_a_stopped_run_is_saved_as_stopped():
     rec = Recorder("download_subject_sets", {"subject_set_ids": [1]})
     rec.feed({"type": "subject_set", "id": 1, "name": "Kittehs", "total": 3, "folder": "/dl"})
     rec.feed({"type": "subject", "subject_set_id": 1, "subject_id": 7, "file_name": "7.jpg", "status": "failed", "detail": "reset"})
-    report = read(rec.save())
+    report = read(reports.save_run(rec))
     assert report["status"] == "stopped"
     assert report["title"] == "Download of subject sets — Kittehs"
     assert report["entries"] == [{"subject_set_id": 1, "subject_id": 7, "file_name": "7.jpg", "detail": "reset"}]
@@ -29,14 +33,14 @@ def test_a_failed_run_keeps_what_it_did_and_the_error():
     rec.feed({"type": "subjects", "id": 8, "name": "Set", "total": 2})
     rec.feed({"type": "subject", "subject_id": 1, "media_id": 5, "status": "updated", "changes": [{"field": "a", "old": "x", "new": "y"}]})
     rec.fail("Zooniverse went away")
-    report = read(rec.save())
+    report = read(reports.save_run(rec))
     assert (report["status"], report["error"]) == ("error", "Zooniverse went away")
     assert report["totals"]["updated"] == 1 and report["title"].startswith("Update of metadata")
 
 
 def test_a_run_that_never_started_leaves_nothing():
-    assert Recorder("validation", {}).save() is None
-    assert report_service.list_reports() == []
+    assert reports.save_run(Recorder("validation", {})) is None
+    assert reports.list() == []
 
 
 def test_validation_findings_become_entries():
@@ -49,32 +53,32 @@ def test_validation_findings_become_entries():
         "extra": [{"media_id": 5, "subject_ids": [1, 2]}], "deployments": [],
     })
     rec.feed({"type": "done"})
-    report = read(rec.save())
+    report = read(reports.save_run(rec))
     assert report["status"] == "done" and report["title"] == "Validation against Trapper — Set"
     assert report["totals"] == {"subjects": 4, "media": 3, "duplicated": 1, "unmatched": 1, "metadata_issues": 1,
                                 "expected": 4, "missing": 1, "extra": 1}
     assert {e["issue"] for e in report["entries"]} == {
         "duplicated image", "no Trapper media id", "metadata", "missing from the subject set", "not in the Trapper selection"}
-    assert "1 2" in report_service.to_csv(report)
+    assert "1 2" in rules.to_csv(report)
 
 
 def test_entries_are_capped_but_counted(monkeypatch):
-    monkeypatch.setattr(report_service, "MAX_ENTRIES", 2)
+    monkeypatch.setattr(rules, "MAX_ENTRIES", 2)
     rec = Recorder("download_subject_sets", {})
     for i in range(5):
         rec.feed({"type": "subject", "subject_set_id": 1, "subject_id": i, "status": "failed"})
-    report = read(rec.save())
+    report = read(reports.save_run(rec))
     assert len(report["entries"]) == 2 and report["entries_total"] == 5
 
 
 def read(report_id):
-    return report_service.read(report_id)
+    return reports.read(report_id)
 
 
 def test_the_router_lists_reads_downloads_and_deletes():
     rec = Recorder("download_subject_sets", {})
     rec.feed({"type": "done", "downloaded": 1, "existing": 0, "failed": 0, "filtered_out": 0, "output_dir": "/dl"})
-    report_id = rec.save()
+    report_id = reports.save_run(rec)
     client = _client()
 
     assert [r["id"] for r in client.get("/api/reports").json()] == [report_id]
@@ -91,15 +95,15 @@ def test_the_router_lists_reads_downloads_and_deletes():
 def test_old_reports_can_be_deleted():
     old = {"kind": "validation", "title": "Old", "created_at": (datetime.now(timezone.utc) - timedelta(days=90)).isoformat(),
            "parameters": {}, "totals": {}, "outputs": {}, "entries": [], "entries_total": 0}
-    report_service.save(old)
+    reports.save(old)
     Recorder("validation", {}).feed({"type": "done"})
     new = Recorder("validation", {})
     new.feed({"type": "done"})
-    new.save()
+    reports.save_run(new)
     assert _client().delete("/api/reports?older_than_days=60").json() == {"deleted": 1}
-    assert len(report_service.list_reports()) == 1
+    assert len(reports.list()) == 1
 
 
 def test_a_report_that_isnt_one_is_refused():
     with pytest.raises(ReportError):
-        report_service.read("../../etc/passwd")
+        reports.read("../../etc/passwd")

@@ -10,6 +10,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Optional
 
+from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
@@ -17,10 +18,12 @@ from pydantic import BaseModel
 from wildintel_zooniverse.web.api.routers import trapper, upload, zooniverse
 from wildintel_zooniverse.web.api.routers.app_settings import open_folder
 from wildintel_zooniverse.core.schemas.requests import ExportClassificationsRequest, ImportToTrapperRequest
-from wildintel_zooniverse.core.services import classifications_export_service, report_service, trapper_import_service
+from wildintel_zooniverse.core.services import classifications_export_service, trapper_import_service
 from wildintel_zooniverse.core.logging_setup import debugging
+from wildintel_zooniverse.modules.reports.domain.ports import ReportsService
+from wildintel_zooniverse.modules.reports.domain.report import Recorder, selection_parameters
 
-router = APIRouter(prefix="/api/export", tags=["export"])
+router = APIRouter(prefix="/api/export", tags=["export"], route_class=DishkaSyncRoute)
 logger = logging.getLogger(__name__)
 
 
@@ -46,7 +49,7 @@ def open_export_folder(req: OpenFolderRequest | None = None) -> dict:
 
 
 @router.post("/classifications")
-def export_classifications(req: ExportClassificationsRequest) -> StreamingResponse:
+def export_classifications(req: ExportClassificationsRequest, reports: FromDishka[ReportsService]) -> StreamingResponse:
     """Writes the workflow's classifications as a Trapper observations CSV,
     as NDJSON (see classifications_export_service.export_stream for its
     lines), then {"type": "error", "detail": ...} if something fails
@@ -72,9 +75,9 @@ def export_classifications(req: ExportClassificationsRequest) -> StreamingRespon
         logger.warning("Export failed to start: %s", exc, exc_info=debugging())
         raise upload._http_exc(exc) from exc
 
-    recorder = report_service.Recorder("export_classifications", {
+    recorder = Recorder("export_classifications", {
         "workflow_id": req.workflow_id, "regenerate": req.regenerate, "save_zoo_annotations": req.save_zoo_annotations,
-        "save_raw_export": req.save_raw_export, **report_service.selection_parameters(t.selection),
+        "save_raw_export": req.save_raw_export, **selection_parameters(t.selection),
     })
 
     def lines() -> Iterator[str]:
@@ -89,7 +92,7 @@ def export_classifications(req: ExportClassificationsRequest) -> StreamingRespon
             yield json.dumps({"type": "error", "detail": detail}) + "\n"
         finally:
             events.close()
-            recorder.save()
+            reports.save_run(recorder)
 
     return StreamingResponse(lines(), media_type="application/x-ndjson")
 
