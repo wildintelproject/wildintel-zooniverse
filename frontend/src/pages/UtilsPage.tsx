@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import OptionCards from '../components/OptionCards'
+import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
 import type { Option } from '../components/OptionCards'
 import DownloadSubjectSetsPage from './DownloadSubjectSetsPage'
 import UpdateMetadataPage from './UpdateMetadataPage'
@@ -43,6 +44,8 @@ interface Props {
  * shown in place of the list once chosen. */
 export default function UtilsPage({ onBack }: Props) {
   const [util, setUtil] = useState<Util | null>(null)
+  const chosen = UTIL_OPTIONS.find((o) => o.value === util)
+  usePageTrail({ title: chosen?.title ?? 'Utilities', parents: chosen ? ['Utilities'] : [], icon: TRAIL_ICONS.utils })
 
   if (util === 'download-subject-sets') return <DownloadSubjectSetsPage onBack={() => setUtil(null)} />
   if (util === 'validate') return <ValidationPage onBack={() => setUtil(null)} />

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Navbar from './components/Navbar'
+import { TrailProvider } from './components/Trail'
 import Footer from './components/Footer'
 import ResumeSessionsPage from './pages/ResumeSessionsPage'
 import SettingsPage from './pages/SettingsPage'
@@ -92,6 +93,7 @@ export default function App() {
   }, [skipWelcome])
 
   return (
+    <TrailProvider>
     <div className="min-h-screen flex flex-col bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
       <Navbar version={currentVersion} settingsOpen={settingsOpen} onOpenSettings={() => setSettingsOpen(true)} onHome={handleHome} />
       {backendDown && (
@@ -118,5 +120,6 @@ export default function App() {
       </main>
       <Footer />
     </div>
+    </TrailProvider>
   )
 }

@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { api } from '../api'
+import { PAGE_CLASS } from '../components/pageClass'
+import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
 import { formatDateTime } from '../lib/format'
 import type { SessionSummary } from '../types'
 
@@ -69,8 +71,9 @@ function SessionCard({ session, onResume, onDiscarded }: { session: SessionSumma
 }
 
 export default function ResumeSessionsPage({ sessions, onResume, onDiscarded, onSkip }: Props) {
+  usePageTrail({ title: 'Unfinished runs', icon: TRAIL_ICONS.resume })
   return (
-    <div className="mx-auto px-4 py-8" style={{ maxWidth: 700 }}>
+    <div className={PAGE_CLASS}>
       <h1 className="text-2xl font-bold mb-1">Unfinished run{sessions.length > 1 ? 's' : ''}</h1>
       <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">
         {sessions.length === 1

@@ -24,6 +24,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   out, as before. Unclassified images can contain people or vehicles, and they are uploaded.
 
 #### Changed
+- **Look of the app**, as the other WildINTEL apps: its own logo (a bear), the same header — with
+  where you are and a language button (English only for now) — and footer, a new welcome page that can
+  be turned off, a segmented progress bar in the wizard and wider pages.
 - **Settings › General** follows the layout of WildINTEL Uploader: an *About* block with the app's
   name and version, the update check and the links (report a problem, documentation, GitHub, release
   notes), and the log level and the log file together in an *Activity log* card. The log level is
