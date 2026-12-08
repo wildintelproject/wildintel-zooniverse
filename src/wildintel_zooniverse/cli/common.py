@@ -17,11 +17,12 @@ from panoptes_client.panoptes import PanoptesAPIException
 from rich.console import Console
 from trapper_client import err
 
+from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
 from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
 from wildintel_zooniverse.entrypoints.wiring import config
 from wildintel_zooniverse.core.id_parsing import IdKind, parse_ids
 from wildintel_zooniverse.core.schemas.requests import DeploymentRef, NamedRef, TrapperSelection, UploadCriteria
-from wildintel_zooniverse.core.services import zooniverse_service
+
 
 console = Console()
 err_console = Console(stderr=True)
@@ -78,7 +79,7 @@ def trapper_credentials(url: str | None = None) -> tuple[str, str, str]:
 
 def zooniverse_credentials() -> tuple[str, str]:
     try:
-        return zooniverse_service.resolve_credentials(None, None)
+        return zooniverse_api().resolve_credentials(None, None)
     except ValueError as exc:
         raise fail(f"{exc} Set it with: wildintel-zooniverse config set ZOONIVERSE.<field> …") from exc
 

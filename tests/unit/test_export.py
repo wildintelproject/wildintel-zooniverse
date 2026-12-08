@@ -12,6 +12,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
+from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
 
 TRAPPER = "https://trapper.example.org"
 SELECTION = {
@@ -77,7 +78,6 @@ def _export_csv() -> str:
 
 @pytest.fixture
 def fake(monkeypatch):
-    from wildintel_zooniverse.core.services import zooniverse_service
     from wildintel_zooniverse.modules.classifications.application import use_cases
     from wildintel_zooniverse.modules.classifications.infrastructure import web_downloads
 
@@ -97,9 +97,9 @@ def fake(monkeypatch):
         yield SimpleNamespace(headers={"content-length": str(len(text))}, raise_for_status=lambda: None,
                               iter_lines=lambda: iter(text.splitlines()))
 
-    monkeypatch.setattr(zooniverse_service, "workflow_name", lambda u, p, wf: "Doñana National Park")
-    monkeypatch.setattr(zooniverse_service, "classifications_export", current)
-    monkeypatch.setattr(zooniverse_service, "generate_classifications_export", generate)
+    monkeypatch.setattr(zooniverse_api(), "workflow_name", lambda u, p, wf: "Doñana National Park")
+    monkeypatch.setattr(zooniverse_api(), "classifications_export", current)
+    monkeypatch.setattr(zooniverse_api(), "generate_classifications_export", generate)
     monkeypatch.setattr(web_downloads.httpx, "stream", stream)
     monkeypatch.setattr(use_cases, "EXPORT_POLL_S", 0)
 
@@ -258,9 +258,8 @@ def test_subject_ids_are_parsed_as_wildintel_tools_does(value, expected):
 
 
 def test_workflows_say_which_can_be_exported(monkeypatch):
-    from wildintel_zooniverse.core.services import zooniverse_service
 
-    monkeypatch.setattr(zooniverse_service, "list_workflows", lambda u, p, pid: [
+    monkeypatch.setattr(zooniverse_api(), "list_workflows", lambda u, p, pid: [
         {"id": 29186, "display_name": "Doñana", "active": True}, {"id": 5, "display_name": "Other", "active": False},
     ])
     results = _client().post("/api/zooniverse/workflows", json={"username": "bob", "password": "pw", "project_id": 1}).json()

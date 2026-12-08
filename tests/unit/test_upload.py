@@ -12,6 +12,8 @@ from fastapi.testclient import TestClient
 
 from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
 from wildintel_zooniverse.modules.sessions.domain.session import new_task_id
+from wildintel_zooniverse.modules.zooniverse.infrastructure import panoptes as panoptes_adapter
+from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
 
 SELECTION = {
     "url": "https://trapper.example.org/",
@@ -70,16 +72,15 @@ def fake_trapper():
 
 @pytest.fixture
 def fake_panoptes():
-    from wildintel_zooniverse.core.services import zooniverse_service
 
-    zooniverse_service._clients.clear()
-    with patch.object(zooniverse_service, "Panoptes"), patch.object(zooniverse_service, "SubjectSet") as subject_set:
+    panoptes_adapter._clients.clear()
+    with patch.object(panoptes_adapter, "Panoptes"), patch.object(panoptes_adapter, "SubjectSet") as subject_set:
         subject_set.where.side_effect = lambda **_: iter([
             SimpleNamespace(id="7", display_name="Other", set_member_subjects_count=1),
             SimpleNamespace(id="8", display_name=DESTINATION["subject_set_name"], set_member_subjects_count=40),
         ])
         yield subject_set
-    zooniverse_service._clients.clear()
+    panoptes_adapter._clients.clear()
 
 
 @pytest.fixture(autouse=True)
@@ -204,7 +205,7 @@ def test_dry_run_of_an_unknown_session_is_a_404():
 def fake_zooniverse_upload(monkeypatch):
     """The real upload with its network edges faked: downloads write a few
     bytes, create_subject records what it got."""
-    from wildintel_zooniverse.core.services import upload_service, zooniverse_service
+    from wildintel_zooniverse.core.services import upload_service
 
     created = []
 
@@ -219,8 +220,8 @@ def fake_zooniverse_upload(monkeypatch):
         return f"9{len(created)}"
 
     monkeypatch.setattr(upload_service.ZooniverseTransfer, "download", download)
-    monkeypatch.setattr(zooniverse_service, "new_client", lambda username, password: MagicMock())
-    monkeypatch.setattr(zooniverse_service, "create_subject", create_subject)
+    monkeypatch.setattr(zooniverse_api(), "new_client", lambda username, password: MagicMock())
+    monkeypatch.setattr(zooniverse_api(), "create_subject", create_subject)
     return created
 
 
@@ -469,15 +470,15 @@ def test_subject_metadata_is_wildintel_tools_own():
 
 
 def test_images_already_in_the_subject_set_can_be_skipped(fake_trapper, fake_panoptes, fake_zooniverse_upload, monkeypatch):
-    from wildintel_zooniverse.core.services import upload_service, zooniverse_service
+    from wildintel_zooniverse.core.services import upload_service
 
     monkeypatch.setattr(upload_service, "CHECK_PROGRESS_EVERY", 1)
-    monkeypatch.setattr(zooniverse_service, "subject_set_info", lambda u, p, ss_id: (
+    monkeypatch.setattr(zooniverse_api(), "subject_set_info", lambda u, p, ss_id: (
         {"id": ss_id, "display_name": DESTINATION["subject_set_name"], "subjects_count": 2}
     ))
     # Media 1 is there already — uploaded by wildintel-tools (external_id
     # only) — and so is an unrelated image.
-    monkeypatch.setattr(zooniverse_service, "iter_subjects", lambda u, p, ss_id: iter([
+    monkeypatch.setattr(zooniverse_api(), "iter_subjects", lambda u, p, ss_id: iter([
         {"id": 501, "url": None, "file_name": "", "metadata": {"external_id": "https://trapper.example.org/:media:1"}},
         {"id": 502, "url": None, "file_name": "", "metadata": {"Filename": "IMG_9.JPG"}},
     ]))
@@ -497,12 +498,11 @@ def test_images_already_in_the_subject_set_can_be_skipped(fake_trapper, fake_pan
 
 
 def test_the_subject_set_isnt_listed_unless_asked(fake_trapper, fake_panoptes, fake_zooniverse_upload, monkeypatch):
-    from wildintel_zooniverse.core.services import zooniverse_service
 
     def listing(*_):
         raise AssertionError("the subject set was listed")
 
-    monkeypatch.setattr(zooniverse_service, "iter_subjects", listing)
+    monkeypatch.setattr(zooniverse_api(), "iter_subjects", listing)
     lines = _ndjson(_client().post("/api/upload/start", json={**BODY, "task_id": _session()}))
     assert lines[-1]["uploaded"] == 2
     assert not [line for line in lines if line["type"] == "checking"]

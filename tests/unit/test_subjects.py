@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
+from wildintel_zooniverse.modules.zooniverse.infrastructure import panoptes as panoptes_adapter
 
 CREDS = {"username": "bob", "password": "pw"}
 TRAPPER = "https://trapper.example.org"
@@ -22,12 +23,11 @@ def _subject(sid, media_id=None, sets=(8,)):
 
 @pytest.fixture
 def fake_subject():
-    from wildintel_zooniverse.core.services import zooniverse_service
 
-    zooniverse_service._clients.clear()
-    with patch.object(zooniverse_service, "Panoptes"), patch.object(zooniverse_service, "Subject") as subject:
+    panoptes_adapter._clients.clear()
+    with patch.object(panoptes_adapter, "Panoptes"), patch.object(panoptes_adapter, "Subject") as subject:
         yield subject
-    zooniverse_service._clients.clear()
+    panoptes_adapter._clients.clear()
 
 
 def test_subjects_are_looked_up_by_id_with_their_trapper_image(fake_subject):

@@ -5,6 +5,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
+from wildintel_zooniverse.modules.zooniverse.infrastructure import panoptes as panoptes_adapter
+from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
+from wildintel_zooniverse.modules.zooniverse.domain.subjects import media_id_from_name
 
 TRAPPER = "https://trapper.example.org"
 SELECTION = {
@@ -47,17 +50,17 @@ SUBJECTS = [
 
 @pytest.fixture
 def fake(monkeypatch):
-    from wildintel_zooniverse.core.services import metadata_service, zooniverse_service
+    from wildintel_zooniverse.core.services import metadata_service
 
     saved = []
-    monkeypatch.setattr(zooniverse_service, "subject_set_info", lambda u, p, ss_id: (
+    monkeypatch.setattr(zooniverse_api(), "subject_set_info", lambda u, p, ss_id: (
         {"id": 8, "display_name": "Doñana R0033", "subjects_count": 4}
     ))
-    monkeypatch.setattr(zooniverse_service, "iter_subjects", lambda u, p, ss_id: iter(
+    monkeypatch.setattr(zooniverse_api(), "iter_subjects", lambda u, p, ss_id: iter(
         {**s, "url": None, "file_name": ""} for s in SUBJECTS
     ))
-    monkeypatch.setattr(zooniverse_service, "new_client", lambda u, p: MagicMock())
-    monkeypatch.setattr(zooniverse_service, "update_subject_metadata", lambda client, sid, changes: saved.append((sid, changes)))
+    monkeypatch.setattr(zooniverse_api(), "new_client", lambda u, p: MagicMock())
+    monkeypatch.setattr(zooniverse_api(), "update_subject_metadata", lambda client, sid, changes: saved.append((sid, changes)))
     monkeypatch.setattr(metadata_service.UpdateSettings, "from_config", classmethod(
         lambda cls: cls(workers=2, retry=metadata_service.RetryPolicy(attempts=2, min_wait=0, max_wait=0)),
     ))
@@ -112,7 +115,6 @@ def test_updating_saves_only_the_fields_that_differ(fake):
 def test_a_failed_update_is_retried_then_reported(fake, monkeypatch):
     import requests
 
-    from wildintel_zooniverse.core.services import zooniverse_service
 
     calls = []
 
@@ -120,7 +122,7 @@ def test_a_failed_update_is_retried_then_reported(fake, monkeypatch):
         calls.append(sid)
         raise requests.ConnectionError("reset")
 
-    monkeypatch.setattr(zooniverse_service, "update_subject_metadata", failing)
+    monkeypatch.setattr(zooniverse_api(), "update_subject_metadata", failing)
     lines = _ndjson(_client().post("/api/metadata/update", json={**BODY, "dry_run": False}))
 
     assert (_subjects(lines)[102]["status"], _subjects(lines)[102]["detail"]) == ("failed", "reset")
@@ -135,19 +137,16 @@ def test_a_failed_update_is_retried_then_reported(fake, monkeypatch):
     ({"Filename": "IMG.JPG"}, None),
 ])
 def test_media_ids_are_read_as_wildintel_tools_update_metadata_does(metadata, expected):
-    from wildintel_zooniverse.core.services import metadata_service
-
-    assert metadata_service.media_id_of(metadata) == expected
+    assert media_id_from_name(metadata) == expected
 
 
 def test_the_whole_metadata_is_assigned_so_panoptes_saves_it():
-    from wildintel_zooniverse.core.services import zooniverse_service
 
     subject = MagicMock(metadata={"#extra": "kept", "link": "old"})
     client = MagicMock()
-    with patch.object(zooniverse_service, "Subject") as subject_cls:
+    with patch.object(panoptes_adapter, "Subject") as subject_cls:
         subject_cls.find.return_value = subject
-        zooniverse_service.update_subject_metadata(client, 102, {"link": "new"})
+        zooniverse_api().update_subject_metadata(client, 102, {"link": "new"})
 
     subject_cls.find.assert_called_once_with(102)
     assert subject.metadata == {"#extra": "kept", "link": "new"}

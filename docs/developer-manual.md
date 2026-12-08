@@ -77,8 +77,9 @@ Moved so far:
 [`backup`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/backup/README.md),
 [`sessions`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/sessions/README.md),
 [`settings`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/settings/README.md),
-[`classifications`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/classifications/README.md) and
-[`trapper`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/trapper/README.md). `shared/` holds what every part may use (folders, log, version, desktop).
+[`classifications`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/classifications/README.md),
+[`trapper`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/trapper/README.md) and
+[`zooniverse`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/zooniverse/README.md). `shared/` holds what every part may use (folders, log, version, desktop, retries, id lists).
 `core/`, `cli/` and `web/` hold what is still to move. `tests/unit/test_architecture.py` holds the rules between
 layers; new code goes into a module.
 
@@ -138,7 +139,7 @@ in `src/wildintel_zooniverse/web/.env` or `~/.config/wildintel_zooniverse_web/.e
 ```text
 wildintel-zooniverse/
 ├── src/wildintel_zooniverse/
-│   ├── modules/                 # reports, backup, sessions, settings, classifications, trapper — domain / application / infrastructure
+│   ├── modules/                 # reports, backup, sessions, settings, classifications, trapper, zooniverse — domain / application / infrastructure
 │   ├── entrypoints/
 │   │   ├── api/                 # the routers of the modules, and the errors (problems.py)
 │   │   └── wiring/              # what puts each module together
@@ -181,24 +182,18 @@ wildintel-zooniverse/
 
 In `core/services/` — shared by the web routers and the command line.
 
-
 | Module | Responsibility |
 |---|---|
-| `zooniverse_service` | Everything panoptes-client: login, projects, subject sets, subjects, workflows, exports, creating/updating subjects. |
 | `upload_service` | The upload pipeline (dry run and real) — see below. |
-| `retry` | `RetryPolicy` — tenacity with exponential backoff, cancellable. |
-| `subject_download_service` | Download subject sets. |
 | `validation_service` | Validation & audit. |
 | `metadata_service` | Update metadata. |
-| `id_lists` | `IdLists` — the whitelist/blacklist of media or subject ids (the blacklist wins). |
-| `subjects_service` | The *Subjects* tool: lookup by id, and a subject set's pages. |
 
 ### panoptes-client and threads
 
 panoptes-client keeps the *current* client **per thread** (`Panoptes._local` is a
 `threading.local`), while FastAPI runs each sync request on any thread of its pool. So:
 
-- `zooniverse_service._connected()` keeps one logged-in client per credentials, and makes it
+- `PanoptesServer._connected()` (`modules.zooniverse`) keeps one logged-in client per credentials, and makes it
   current for the calling thread (`with client:`) on every call.
 - Worker pools (uploads, metadata updates) give **each thread its own client**
   (`new_client`), so no two threads refresh the same OAuth token at once.

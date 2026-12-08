@@ -6,6 +6,12 @@ from pathlib import Path
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from wildintel_zooniverse.modules.zooniverse.infrastructure import panoptes as panoptes_adapter
+from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
+from wildintel_zooniverse.entrypoints.wiring.zooniverse import downloads_api
+from wildintel_zooniverse.modules.zooniverse.infrastructure import http_images
+from wildintel_zooniverse.modules.zooniverse.application.downloads import DownloadSettings
+from wildintel_zooniverse.shared.retry import RetryPolicy
 
 CREDS = {"username": "alice", "password": "s3cret"}
 
@@ -35,7 +41,6 @@ def fake_zooniverse(monkeypatch):
     writes the URL's bytes — or fails, for URLs listed in `failing`."""
     from panoptes_client.panoptes import PanoptesAPIException
 
-    from wildintel_zooniverse.core.services import subject_download_service, zooniverse_service
 
     failing: dict[str, Exception] = {}
     fetched = []
@@ -52,12 +57,10 @@ def fake_zooniverse(monkeypatch):
             raise failing[url]
         part.write_bytes(url.encode())
 
-    monkeypatch.setattr(zooniverse_service, "subject_set_info", info)
-    monkeypatch.setattr(zooniverse_service, "iter_subjects", lambda u, p, ss_id: iter(SUBJECTS[ss_id]))
-    monkeypatch.setattr(subject_download_service._Downloader, "_fetch", fetch)
-    monkeypatch.setattr(subject_download_service.DownloadSettings, "from_config", classmethod(
-        lambda cls: cls(workers=2, retry=subject_download_service.RetryPolicy(attempts=2, min_wait=0, max_wait=0)),
-    ))
+    monkeypatch.setattr(zooniverse_api(), "subject_set_info", info)
+    monkeypatch.setattr(zooniverse_api(), "iter_subjects", lambda u, p, ss_id: iter(SUBJECTS[ss_id]))
+    monkeypatch.setattr(http_images.HttpImageSession, "fetch", fetch)
+    monkeypatch.setattr(downloads_api(), "download_settings", lambda: DownloadSettings(workers=2, retry=RetryPolicy(attempts=2, min_wait=0, max_wait=0)))
     return type("Fake", (), {"failing": failing, "fetched": fetched})
 
 
@@ -141,26 +144,26 @@ def test_the_default_folder_is_the_apps_own():
     ({}, "https://panoptes-uploads.zooniverse.org/subject_location/abc.jpeg", "5_abc.jpeg"),
 ])
 def test_file_names_are_wildintel_tools_own(metadata, url, expected):
-    from wildintel_zooniverse.core.services import zooniverse_service
 
-    assert zooniverse_service.subject_file_name(5, metadata, url) == expected
+    from wildintel_zooniverse.modules.zooniverse.domain.subjects import subject_file_name
+
+    assert subject_file_name(5, metadata, url) == expected
 
 
 def test_subjects_are_listed_100_a_page_with_their_image_and_file_name():
     from types import SimpleNamespace
     from unittest.mock import patch
 
-    from wildintel_zooniverse.core.services import zooniverse_service
 
-    zooniverse_service._clients.clear()
+    panoptes_adapter._clients.clear()
     subjects = [
         SimpleNamespace(id="101", locations=[{"image/jpeg": "https://p/101.jpeg"}], metadata={"Filename": "IMG_1.JPG"}),
         SimpleNamespace(id="102", locations=[], metadata={}),
     ]
-    with patch.object(zooniverse_service, "Panoptes"), patch.object(zooniverse_service, "Subject") as subject:
+    with patch.object(panoptes_adapter, "Panoptes"), patch.object(panoptes_adapter, "Subject") as subject:
         subject.where.return_value = iter(subjects)
-        listed = list(zooniverse_service.iter_subjects("alice", "s3cret", 8))
-    zooniverse_service._clients.clear()
+        listed = list(zooniverse_api().iter_subjects("alice", "s3cret", 8))
+    panoptes_adapter._clients.clear()
 
     subject.where.assert_called_once_with(subject_set_id=8, page_size=100)
     assert listed == [

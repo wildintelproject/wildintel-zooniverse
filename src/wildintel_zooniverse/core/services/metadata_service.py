@@ -18,39 +18,24 @@ from __future__ import annotations
 
 import logging
 import queue
-import re
 import threading
 from collections import Counter
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
+from wildintel_zooniverse.modules.zooniverse.domain.subjects import media_id_from_name
+from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
 from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
 from wildintel_zooniverse.entrypoints.wiring import config
 from wildintel_zooniverse.core.schemas.requests import TrapperSelection
-from wildintel_zooniverse.core.services import zooniverse_service
-from wildintel_zooniverse.core.services.id_lists import IdLists
-from wildintel_zooniverse.core.services.retry import RetryPolicy
+
+from wildintel_zooniverse.shared.id_lists import IdLists
+from wildintel_zooniverse.shared.retry import RetryPolicy
 from wildintel_zooniverse.core.services.upload_service import trapper_metadata, upload_retryable
 from wildintel_zooniverse.shared.logging_setup import debugging
 
 logger = logging.getLogger(__name__)
-
-_NAME_RE = re.compile(r"^(\d+)_x_")
-_EXTERNAL_ID_RE = re.compile(r":(\d+)$")
-
-
-def media_id_of(metadata: dict) -> int | None:
-    """wildintel-tools' own (_get_trapper_resource_id_from_subjec)."""
-    for key in ("Filename", "filename", "image_name"):
-        value = metadata.get(key)
-        if isinstance(value, str) and (match := _NAME_RE.match(value)):
-            return int(match.group(1))
-    value = metadata.get("external_id")
-    if isinstance(value, str) and (match := _EXTERNAL_ID_RE.search(value.strip())):
-        return int(match.group(1))
-    return None
-
 
 def expected_metadata(trapper_url: str, media_id: int, file_name: str) -> dict:
     zoo_name = f"{media_id}_x_{file_name}"
@@ -106,8 +91,8 @@ class _Updater:
     def _save(self, subject_id: int, changes: dict) -> None:
         client = getattr(self._local, "client", None)
         if client is None:
-            client = self._local.client = zooniverse_service.new_client(*self._credentials)
-        zooniverse_service.update_subject_metadata(client, subject_id, changes)
+            client = self._local.client = zooniverse_api().new_client(*self._credentials)
+        zooniverse_api().update_subject_metadata(client, subject_id, changes)
 
     def _update(self, event: dict, changes: dict) -> None:
         try:
@@ -142,7 +127,7 @@ def update_stream(
     settings = settings or UpdateSettings.from_config()
     logger.info("%s of subject set %s from Trapper collection %s",
                 "Metadata dry run" if dry_run else "Metadata update", subject_set_id, trapper.selection.collection.pk)
-    subject_set = zooniverse_service.subject_set_info(*zooniverse, subject_set_id)
+    subject_set = zooniverse_api().subject_set_info(*zooniverse, subject_set_id)
     index_stream = trapper_api().media_index_stream(trapper.url, trapper.username, trapper.password, trapper.selection)
 
     def events() -> Iterator[dict]:
@@ -165,14 +150,14 @@ def update_stream(
             return event
 
         try:
-            for subject in zooniverse_service.iter_subjects(*zooniverse, subject_set_id):
+            for subject in zooniverse_api().iter_subjects(*zooniverse, subject_set_id):
                 if not subjects.keeps(subject["id"]):
                     counts["filtered_out"] += 1
                     yield {"type": "subject", "subject_id": subject["id"], "media_id": None, "changes": [],
                            "status": "filtered_out"}
                     continue
                 metadata = subject["metadata"]
-                media_id = media_id_of(metadata)
+                media_id = media_id_from_name(metadata)
                 event = {"type": "subject", "subject_id": subject["id"], "media_id": media_id, "changes": []}
                 if media_id is None:
                     status = "unmatched"

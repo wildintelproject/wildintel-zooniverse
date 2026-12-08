@@ -12,13 +12,14 @@ import typer
 from pydantic import ValidationError
 from rich.table import Column, Table
 
+from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
 from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
 from wildintel_zooniverse.cli import commands_upload, commands_zooniverse
 from wildintel_zooniverse.cli.common import call, console, fail, id_list, trapper_credentials, zooniverse_credentials
 from wildintel_zooniverse.entrypoints.wiring import config
 from wildintel_zooniverse.shared import logging_setup
 from wildintel_zooniverse.shared.version import current_version
-from wildintel_zooniverse.core.services import subjects_service, zooniverse_service
+
 from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
 
 app = typer.Typer(
@@ -54,7 +55,7 @@ def test_connection() -> None:
     result = call(lambda: trapper_api().test_connection(*trapper))
     console.print(f"[green]✔[/green] Trapper {trapper[0]} as {trapper[1]} — {result['research_projects_count']} research project(s)")
     zoo = zooniverse_credentials()
-    me = call(lambda: zooniverse_service.test_connection(*zoo))
+    me = call(lambda: zooniverse_api().test_connection(*zoo))
     console.print(f"[green]✔[/green] Zooniverse as {me['login']}")
 
 
@@ -222,7 +223,7 @@ def trapper_deployments(
 def workflows(project: Annotated[int, typer.Option("--project", "-p", help="Zooniverse project id.")]) -> None:
     """A Zooniverse project's workflows — and whether their classifications can be exported."""
     zoo = zooniverse_credentials()
-    rows = call(lambda: zooniverse_service.list_workflows(*zoo, project))
+    rows = call(lambda: zooniverse_api().list_workflows(*zoo, project))
     from wildintel_zooniverse.modules.classifications.domain import registry
 
     _table("Workflows", ["id", "Name", "Active", "Exportable"],
@@ -237,11 +238,11 @@ def subjectsets(project: Annotated[Optional[int], typer.Option("--project", "-p"
     """A Zooniverse project's subject sets — or, without --project, your projects."""
     zoo = zooniverse_credentials()
     if project is None:
-        rows = call(lambda: zooniverse_service.list_projects(*zoo))
+        rows = call(lambda: zooniverse_api().list_projects(*zoo))
         _table("Projects (owned or collaborated on)", ["id", "Name", Column("Slug", overflow="fold")],
                [[str(p["id"]), p["display_name"], p["slug"]] for p in rows])
         return
-    rows = call(lambda: zooniverse_service.list_subject_sets(*zoo, project))
+    rows = call(lambda: zooniverse_api().list_subject_sets(*zoo, project))
     _table("Subject sets", ["id", "Name", "Subjects"], [[str(s["id"]), s["display_name"], s["subjects_count"]] for s in rows])
 
 
@@ -258,14 +259,14 @@ def subjects(
     """Zooniverse subjects: by id, or a subject set's, a page at a time — with the Trapper image each is."""
     zoo = zooniverse_credentials()
     if subject_set is not None:
-        result = call(lambda: subjects_service.page(zoo, subject_set, page))
+        result = call(lambda: zooniverse_api().page(zoo, subject_set, page))
         found, not_found = result["subjects"], []
         title = f"Subject set {subject_set} — page {result['page']} of {result['page_count']} ({result['count']} subjects)"
     else:
         wanted = id_list(ids, "subject", "IDS")
         if not wanted:
             raise fail("Give subject ids, or --subject-set.")
-        result = call(lambda: subjects_service.lookup(zoo, wanted))
+        result = call(lambda: zooniverse_api().lookup(zoo, wanted))
         found, not_found = result["subjects"], result["not_found"]
         title = f"{len(found)} subject(s) found"
     _table(title, ["Subject", "Trapper media", "Subject sets", "Image"],

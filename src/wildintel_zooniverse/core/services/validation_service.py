@@ -22,21 +22,21 @@ with the expected/uploaded/missing counts per deployment."""
 from __future__ import annotations
 
 import logging
-import re
 from collections import OrderedDict, defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass
 
+from wildintel_zooniverse.modules.zooniverse.domain.subjects import media_id_of
+from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
 from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
 from wildintel_zooniverse.core.schemas.requests import TrapperSelection, UploadCriteria
-from wildintel_zooniverse.core.services import zooniverse_service
+
 from wildintel_zooniverse.core.services.upload_service import trapper_metadata
 
 logger = logging.getLogger(__name__)
 
 # wildintel-tools' own.
 REQUIRED_METADATA_FIELDS = ("external_id", "preview", "link", "thumbnail", "origin", "license", "image_name")
-_MEDIA_ID_RE = re.compile(r":media:(\d+)\s*$")
 # A "progress" event every this many subjects listed.
 PROGRESS_EVERY = 100
 
@@ -52,24 +52,6 @@ def _remember(subject_set_id: int, listed: list[dict]) -> None:
     _LISTED.move_to_end(subject_set_id)
     while len(_LISTED) > KEPT_SUBJECT_SETS:
         _LISTED.popitem(last=False)
-
-
-def media_id_of(metadata: dict) -> int | None:
-    """wildintel-tools' own (_media_id_from_subject_row): from origin, then
-    external_id."""
-    for key in ("origin", "external_id"):
-        match = _MEDIA_ID_RE.search(str(metadata.get(key) or "").strip())
-        if match:
-            return int(match.group(1))
-    return None
-
-
-def any_media_id_of(metadata: dict) -> int | None:
-    """The media a subject is by any of the ways it was recorded (see
-    subject_media) — older uploads only have the Filename's prefix."""
-    from wildintel_zooniverse.core.services.subject_media import media_id_of as any_way  # it imports this module
-
-    return any_way(metadata)
 
 
 def metadata_issues(metadata: dict, media_id: int | None, trapper_url: str | None) -> list[str]:
@@ -108,7 +90,7 @@ def validate_stream(
 
     The subject set, and Trapper's connection and collection, are checked
     right away (errors raise here)."""
-    subject_set = zooniverse_service.subject_set_info(*zooniverse, subject_set_id)
+    subject_set = zooniverse_api().subject_set_info(*zooniverse, subject_set_id)
     selections = (
         trapper_api().selections_stream(trapper.url, trapper.username, trapper.password, trapper.selection, trapper.criteria)
         if trapper else None
@@ -122,8 +104,8 @@ def validate_stream(
             listed = []
             yield {"type": "subjects", "id": subject_set["id"], "name": subject_set["display_name"],
                    "total": subject_set["subjects_count"]}
-            for subject in zooniverse_service.iter_subjects(*zooniverse, subject_set_id):
-                listed.append({"id": subject["id"], "media_id": any_media_id_of(subject["metadata"]), "metadata": subject["metadata"]})
+            for subject in zooniverse_api().iter_subjects(*zooniverse, subject_set_id):
+                listed.append({"id": subject["id"], "media_id": media_id_of(subject["metadata"]), "metadata": subject["metadata"]})
                 if len(listed) % PROGRESS_EVERY == 0:
                     yield {"type": "progress", "phase": "subjects", "done": len(listed)}
             yield {"type": "progress", "phase": "subjects", "done": len(listed)}

@@ -6,6 +6,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
+from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
+from wildintel_zooniverse.modules.zooniverse.domain.subjects import media_id_from_origin
 
 TRAPPER = "https://trapper.example.org"
 CREDS = {"username": "bob", "password": "pw"}
@@ -60,12 +62,11 @@ def _no_listed_subjects():
 
 @pytest.fixture
 def fake(monkeypatch):
-    from wildintel_zooniverse.core.services import zooniverse_service
 
-    monkeypatch.setattr(zooniverse_service, "subject_set_info", lambda u, p, ss_id: (
+    monkeypatch.setattr(zooniverse_api(), "subject_set_info", lambda u, p, ss_id: (
         {"id": 8, "display_name": "Doñana R0033", "subjects_count": 5}
     ))
-    monkeypatch.setattr(zooniverse_service, "iter_subjects", lambda u, p, ss_id: iter(
+    monkeypatch.setattr(zooniverse_api(), "iter_subjects", lambda u, p, ss_id: iter(
         {**s, "url": None, "file_name": ""} for s in SUBJECTS
     ))
     client = MagicMock()
@@ -129,10 +130,9 @@ def test_compared_with_what_an_upload_would_send(fake):
 
 
 def test_the_comparison_reuses_the_subjects_the_first_validation_listed(fake, monkeypatch):
-    from wildintel_zooniverse.core.services import zooniverse_service
 
     _ndjson(_client().post("/api/validation/subject-set", json={**CREDS, "subject_set_id": 8}))
-    monkeypatch.setattr(zooniverse_service, "iter_subjects", lambda u, p, ss_id: pytest.fail("listed again"))
+    monkeypatch.setattr(zooniverse_api(), "iter_subjects", lambda u, p, ss_id: pytest.fail("listed again"))
     lines = _ndjson(_client().post("/api/validation/subject-set", json={**CREDS, "subject_set_id": 8, "trapper": COMPARE}))
 
     assert [line["type"] for line in lines] == ["trapper", "deployment", "deployment", "report", "done"]
@@ -154,12 +154,11 @@ def test_a_trapper_failure_midway_is_the_last_line(fake):
 def test_an_unknown_subject_set_is_an_error(fake, monkeypatch):
     from panoptes_client.panoptes import PanoptesAPIException
 
-    from wildintel_zooniverse.core.services import zooniverse_service
 
     def missing(u, p, ss_id):
         raise PanoptesAPIException("Could not find subject_set with id='77'")
 
-    monkeypatch.setattr(zooniverse_service, "subject_set_info", missing)
+    monkeypatch.setattr(zooniverse_api(), "subject_set_info", missing)
     response = _client().post("/api/validation/subject-set", json={**CREDS, "subject_set_id": 77})
     assert response.status_code == 400
     assert "77" in response.json()["detail"]
@@ -172,17 +171,14 @@ def test_an_unknown_subject_set_is_an_error(fake, monkeypatch):
     ({}, None),
 ])
 def test_media_ids_are_read_as_wildintel_tools_does(metadata, expected):
-    from wildintel_zooniverse.core.services import validation_service
-
-    assert validation_service.media_id_of(metadata) == expected
+    assert media_id_from_origin(metadata) == expected
 
 
 def test_older_uploads_are_matched_by_their_filename_and_their_duplicates_found(fake, monkeypatch):
-    from wildintel_zooniverse.core.services import zooniverse_service
 
     old = [{"id": 201, "metadata": {"Filename": "7_x_D_x_IMG_7.JPG"}}, {"id": 202, "metadata": {"filename": "7_x_D_x_IMG_7.JPG"}},
            {"id": 203, "metadata": {"Filename": "IMG_0001.JPG"}}]
-    monkeypatch.setattr(zooniverse_service, "iter_subjects", lambda u, p, ss_id: iter({**s, "url": None, "file_name": ""} for s in old))
+    monkeypatch.setattr(zooniverse_api(), "iter_subjects", lambda u, p, ss_id: iter({**s, "url": None, "file_name": ""} for s in old))
     report = _ndjson(_client().post("/api/validation/subject-set", json={**CREDS, "subject_set_id": 8}))[-2]
 
     assert report["unmatched"] == [203]
