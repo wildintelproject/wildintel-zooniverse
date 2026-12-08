@@ -9,6 +9,8 @@ from typing import Annotated, Optional
 import typer
 from rich.table import Column, Table
 
+from wildintel_zooniverse.entrypoints.wiring.classifications import export_service
+from wildintel_zooniverse.modules.classifications.domain.export import TrapperSource
 from wildintel_zooniverse.cli.common import (
     call, console, fail, id_list, output_path, pk_list, resolve_selection, trapper_credentials, write_json,
     zooniverse_credentials,
@@ -20,7 +22,7 @@ from wildintel_zooniverse.cli.commands_upload import (
 from wildintel_zooniverse.cli.common import criteria as make_criteria
 from wildintel_zooniverse.cli.render import ItemsView, progress_bars, run
 from wildintel_zooniverse.core.services import (
-    classifications_export_service, metadata_service, subject_download_service, trapper_import_service,
+    metadata_service, subject_download_service, trapper_import_service,
     validation_service,
 )
 from wildintel_zooniverse.core.services.id_lists import IdLists
@@ -75,9 +77,9 @@ def export(
     """Export a workflow's classifications — the volunteers' consensus — as Trapper observation CSVs."""
     zoo = zooniverse_credentials()
     trapper, selection = _selection(rp, cp, collection, deployments)
-    source = classifications_export_service.TrapperSource(*trapper, selection)
-    folder = output.expanduser() if output else classifications_export_service.default_output_dir()
-    events = call(lambda: classifications_export_service.export_stream(
+    source = TrapperSource(*trapper, selection)
+    folder = output.expanduser() if output else export_service().default_output_dir()
+    events = call(lambda: export_service().export_stream(
         zoo, workflow, source, folder, regenerate=regenerate, save_zoo_annotations=save_zoo_annotations, save_raw_export=save_raw_export,
         classified_by=classified_by, max_file_size_mb=max_file_size,
     ))

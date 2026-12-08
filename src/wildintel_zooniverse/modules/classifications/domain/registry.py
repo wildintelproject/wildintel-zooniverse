@@ -8,12 +8,16 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from wildintel_zooniverse.core.services.annotations import mappings
-from wildintel_zooniverse.core.services.annotations.extractor import AnnotationsExtractor
-from wildintel_zooniverse.core.services.annotations.voter import (
+from wildintel_zooniverse.modules.classifications.domain import mappings
+from wildintel_zooniverse.modules.classifications.domain.extractor import AnnotationsExtractor
+from wildintel_zooniverse.modules.classifications.domain.voter import (
     AnnotationsVoter, Workflow17553AnnotationsVoter, Workflow29186AnnotationsVoter, Workflow29187AnnotationsVoter,
     Workflow31813AnnotationsVoter,
 )
+
+
+class UnsupportedWorkflow(ValueError):
+    """A workflow the app can't export: it has no mapping nor voter."""
 
 
 @dataclass(frozen=True)
@@ -37,10 +41,10 @@ def supported(workflow_id: int) -> bool:
 
 def extractor_and_voter(workflow_id: int) -> tuple[AnnotationsExtractor, type[AnnotationsVoter]]:
     """Raises:
-        ValueError: the workflow has no mapping/voter.
+        UnsupportedWorkflow: the workflow has no mapping/voter.
     """
     if workflow_id not in WORKFLOWS:
-        raise ValueError(
+        raise UnsupportedWorkflow(
             f"Workflow {workflow_id} can't be exported: there's no mapping/voter for it "
             f"(only {', '.join(map(str, WORKFLOWS))})."
         )

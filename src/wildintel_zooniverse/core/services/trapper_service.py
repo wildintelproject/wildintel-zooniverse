@@ -301,7 +301,7 @@ def observation_index_stream(url: str, username: str, password: str, selection: 
     """Each chosen deployment's observations in the classification project,
     as (deployment_id, {media id: [observation _id, ...]}), one deployment
     at a time — the observations an export of Zooniverse classifications
-    updates (see services.classifications_export_service). In Trapper's
+    updates (see modules.classifications). In Trapper's
     own format (camtrapdp=False), the one that carries each row's _id.
 
     The connection and the collection are checked right away (errors raise

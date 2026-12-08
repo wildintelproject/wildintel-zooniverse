@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from statistics import multimode
 from typing import Any
 
-from wildintel_zooniverse.core.services.annotations.models import ClassificationInfo
+from wildintel_zooniverse.modules.classifications.domain.models import ClassificationInfo
 
 logger = logging.getLogger(__name__)
 
