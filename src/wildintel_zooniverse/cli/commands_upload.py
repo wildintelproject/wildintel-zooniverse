@@ -13,6 +13,7 @@ import typer
 from rich.table import Column, Table
 
 from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
+from wildintel_zooniverse.entrypoints.wiring.upload import upload_api
 from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
 from wildintel_zooniverse.cli.common import (
     call, console, criteria, default_subject_set_name, fail, id_list, output_path, pk_list, resolve_selection,
@@ -20,7 +21,6 @@ from wildintel_zooniverse.cli.common import (
 )
 from wildintel_zooniverse.cli.render import UploadView, progress_bars, run
 from wildintel_zooniverse.core.schemas.requests import ZooniverseDestination, ZooniverseProjectRef
-from wildintel_zooniverse.core.services import upload_service
 from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
 from wildintel_zooniverse.modules.sessions.domain.session import new_task_id
 
@@ -205,7 +205,7 @@ def importation(
         task_id = _new_session(selection, crit, destination, id_list(media, "media", "--media"),
                                id_list(exclude_media, "media", "--exclude-media"))
 
-    run_ = upload_service.load_run(task_id)
+    run_ = upload_api().load_run(task_id)
     trapper = trapper_credentials(run_.selection.url)
     console.print(
         f"{'[bold]Dry run[/bold] of the upload' if dry_run else '[bold]Upload[/bold]'} of collection "
@@ -216,7 +216,7 @@ def importation(
     if not dry_run and not yes and not typer.confirm("This creates the subjects in Zooniverse. Go on?"):
         raise typer.Exit()
 
-    events = call(lambda: upload_service.run_stream(
+    events = call(lambda: upload_api().run_stream(
         run_, trapper, zoo, dry_run=dry_run, skip_in_subject_set=skip_in_subject_set,
     ))
     with progress_bars() as progress:

@@ -75,6 +75,9 @@ class ZooniverseUseCases(ZooniverseService):
     def update_subject_metadata(self, client: Any, subject_id: int, changes: dict) -> None:
         self._server.update_subject_metadata(client, subject_id, changes)
 
+    def write_retryable(self, exc: BaseException) -> bool:
+        return self._server.write_retryable(exc)
+
     def find_subject_set(self, username: str, password: str, project_id: int, name: str) -> dict | None:
         return next((s for s in self._server.list_subject_sets(username, password, project_id) if s["display_name"] == name), None)
 

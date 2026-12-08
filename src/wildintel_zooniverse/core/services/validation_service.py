@@ -31,7 +31,7 @@ from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
 from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
 from wildintel_zooniverse.core.schemas.requests import TrapperSelection, UploadCriteria
 
-from wildintel_zooniverse.core.services.upload_service import trapper_metadata
+from wildintel_zooniverse.modules.upload.domain.subject import trapper_metadata
 
 logger = logging.getLogger(__name__)
 

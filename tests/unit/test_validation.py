@@ -32,7 +32,7 @@ def _ndjson(response):
 
 
 def _metadata(media_id, **overrides):
-    from wildintel_zooniverse.core.services.upload_service import trapper_metadata
+    from wildintel_zooniverse.modules.upload.domain.subject import trapper_metadata
 
     return {**trapper_metadata(TRAPPER, media_id, f"{media_id}_x_D_x_IMG.JPG"), "Filename": "x", **overrides}
 

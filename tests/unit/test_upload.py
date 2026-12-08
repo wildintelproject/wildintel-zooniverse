@@ -14,6 +14,12 @@ from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
 from wildintel_zooniverse.modules.sessions.domain.session import new_task_id
 from wildintel_zooniverse.modules.zooniverse.infrastructure import panoptes as panoptes_adapter
 from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
+from wildintel_zooniverse.modules.upload.application import pipeline as pipeline_module
+from wildintel_zooniverse.modules.upload.application import use_cases
+from wildintel_zooniverse.modules.upload.domain.run import TransferSettings
+from wildintel_zooniverse.modules.upload.domain.subject import subject_metadata
+from wildintel_zooniverse.modules.upload.infrastructure import zooniverse_transfer
+from wildintel_zooniverse.shared.retry import RetryPolicy
 
 SELECTION = {
     "url": "https://trapper.example.org/",
@@ -40,7 +46,6 @@ def _ndjson(response):
 
 
 def _session(destination=True) -> str:
-
     task_id = new_task_id()
     sessions_service().save_selection(task_id, task="upload", source_type="trapper", selection=SELECTION)
     sessions_service().save_criteria(task_id, {"max_interval": 60, "images_per_sequence": 5,
@@ -72,7 +77,6 @@ def fake_trapper():
 
 @pytest.fixture
 def fake_panoptes():
-
     panoptes_adapter._clients.clear()
     with patch.object(panoptes_adapter, "Panoptes"), patch.object(panoptes_adapter, "SubjectSet") as subject_set:
         subject_set.where.side_effect = lambda **_: iter([
@@ -86,9 +90,7 @@ def fake_panoptes():
 @pytest.fixture(autouse=True)
 def instant_dry_runs(monkeypatch):
     """No simulated delay per step, but for the one test about it."""
-    from wildintel_zooniverse.core.services import upload_service
-
-    monkeypatch.setattr(upload_service, "DRY_RUN_STEP_DELAY", 0)
+    monkeypatch.setattr(pipeline_module, "DRY_RUN_STEP_DELAY", 0)
 
 
 @pytest.fixture
@@ -154,11 +156,10 @@ def test_each_image_says_when_its_download_and_its_upload_start(fake_trapper, fa
 def test_each_simulated_step_takes_a_while_so_it_can_be_seen(tmp_path: Path, monkeypatch):
     import time
 
-    from wildintel_zooniverse.core.services import upload_service
 
-    monkeypatch.setattr(upload_service, "DRY_RUN_STEP_DELAY", 0.2)
+    monkeypatch.setattr(pipeline_module, "DRY_RUN_STEP_DELAY", 0.2)
     started = time.monotonic()
-    [event] = _run_pipeline(upload_service.DryRunTransfer(), tmp_path)
+    [event] = _run_pipeline(pipeline_module.DryRunTransfer(), tmp_path)
     assert event["status"] == "uploaded"
     assert time.monotonic() - started >= 0.4  # download + upload
 
@@ -205,8 +206,6 @@ def test_dry_run_of_an_unknown_session_is_a_404():
 def fake_zooniverse_upload(monkeypatch):
     """The real upload with its network edges faked: downloads write a few
     bytes, create_subject records what it got."""
-    from wildintel_zooniverse.core.services import upload_service
-
     created = []
 
     def download(self, image, path):
@@ -219,14 +218,13 @@ def fake_zooniverse_upload(monkeypatch):
         created.append((project_id, subject_set_id, path.name, metadata))
         return f"9{len(created)}"
 
-    monkeypatch.setattr(upload_service.ZooniverseTransfer, "download", download)
+    monkeypatch.setattr(zooniverse_transfer.ZooniverseTransfer, "download", download)
     monkeypatch.setattr(zooniverse_api(), "new_client", lambda username, password: MagicMock())
     monkeypatch.setattr(zooniverse_api(), "create_subject", create_subject)
     return created
 
 
 def test_upload_creates_a_subject_per_image_and_records_each(fake_trapper, fake_panoptes, fake_zooniverse_upload):
-
     task_id = _session()
     lines = _ndjson(_client().post("/api/upload/start", json={**BODY, "task_id": task_id}))
 
@@ -256,7 +254,6 @@ def test_upload_creates_the_subject_set_when_there_is_none(fake_trapper, fake_pa
 
 
 def test_upload_again_skips_what_was_already_uploaded(fake_trapper, fake_panoptes, fake_zooniverse_upload):
-
     task_id = _session()
     sessions_service().record_uploaded(task_id, media_id=1, subject_id="91")
 
@@ -268,7 +265,6 @@ def test_upload_again_skips_what_was_already_uploaded(fake_trapper, fake_panopte
 
 
 def test_upload_with_failures_stays_resumable(fake_trapper, fake_panoptes, fake_zooniverse_upload, instant_retries):
-
     fake_trapper.client.classification_media.where_project_media.side_effect = lambda *a, **k: iter([
         _media(1, 0), _media(2, 10, url=None),
     ])
@@ -316,17 +312,13 @@ def _candidate(media_id=1, file_url="https://x/1.jpg"):
 
 
 def _settings(attempts=3, download_workers=1, upload_workers=1):
-    from wildintel_zooniverse.core.services import upload_service
-
-    policy = upload_service.RetryPolicy(attempts=attempts, min_wait=0, max_wait=0)
-    return upload_service.TransferSettings(download_workers, policy, upload_workers, policy)
+    policy = RetryPolicy(attempts=attempts, min_wait=0, max_wait=0)
+    return TransferSettings(download_workers, policy, upload_workers, policy)
 
 
 def _run_pipeline(transfer, tmp_path, images=None, settings=None, on_uploaded=None):
-    from wildintel_zooniverse.core.services import upload_service
-
     images = images or [_candidate()]
-    pipeline = upload_service._Pipeline(transfer, settings or _settings(), tmp_path, "https://t", on_uploaded)
+    pipeline = pipeline_module.Pipeline(transfer, settings or _settings(), tmp_path, "https://t", zooniverse_api().write_retryable, on_uploaded)
     try:
         for image in images:
             pipeline.submit(image)
@@ -439,12 +431,11 @@ def test_downloads_and_uploads_run_on_pools_of_their_own_size(tmp_path: Path):
 def test_a_stopped_pipeline_gives_up_waiting_to_retry(tmp_path: Path):
     import time
 
-    from wildintel_zooniverse.core.services import upload_service
 
-    slow = upload_service.RetryPolicy(attempts=5, min_wait=60, max_wait=60)
+    slow = RetryPolicy(attempts=5, min_wait=60, max_wait=60)
     transfer = FlakyTransfer(failures=5)
-    pipeline = upload_service._Pipeline(
-        transfer, upload_service.TransferSettings(1, slow, 1, slow), tmp_path, "https://t",
+    pipeline = pipeline_module.Pipeline(
+        transfer, TransferSettings(1, slow, 1, slow), tmp_path, "https://t", zooniverse_api().write_retryable,
     )
     pipeline.submit(_candidate())
     time.sleep(0.1)  # the first attempt failed; it now waits 60 s to retry
@@ -455,9 +446,7 @@ def test_a_stopped_pipeline_gives_up_waiting_to_retry(tmp_path: Path):
 
 
 def test_subject_metadata_is_wildintel_tools_own():
-    from wildintel_zooniverse.core.services import upload_service
-
-    metadata = upload_service.subject_metadata("https://trapper.example.org", _candidate())
+    metadata = subject_metadata("https://trapper.example.org", _candidate())
     assert metadata == {
         "external_id": "https://trapper.example.org/:media:1",
         "preview": "https://trapper.example.org/storage/resource/media/1/pfile/",
@@ -470,9 +459,7 @@ def test_subject_metadata_is_wildintel_tools_own():
 
 
 def test_images_already_in_the_subject_set_can_be_skipped(fake_trapper, fake_panoptes, fake_zooniverse_upload, monkeypatch):
-    from wildintel_zooniverse.core.services import upload_service
-
-    monkeypatch.setattr(upload_service, "CHECK_PROGRESS_EVERY", 1)
+    monkeypatch.setattr(use_cases, "CHECK_PROGRESS_EVERY", 1)
     monkeypatch.setattr(zooniverse_api(), "subject_set_info", lambda u, p, ss_id: (
         {"id": ss_id, "display_name": DESTINATION["subject_set_name"], "subjects_count": 2}
     ))
@@ -498,7 +485,6 @@ def test_images_already_in_the_subject_set_can_be_skipped(fake_trapper, fake_pan
 
 
 def test_the_subject_set_isnt_listed_unless_asked(fake_trapper, fake_panoptes, fake_zooniverse_upload, monkeypatch):
-
     def listing(*_):
         raise AssertionError("the subject set was listed")
 
@@ -537,7 +523,6 @@ def test_a_blacklist_never_uploads_those_and_wins_over_the_whitelist(fake_trappe
 
 
 def test_the_lists_stay_in_the_session_and_can_be_cleared():
-
     task_id = _session()
     _lists(task_id, include=[3, 1, 3], exclude=[5])
     assert sessions_service().read(task_id)["media_lists"] == {"include": [1, 3], "exclude": [5]}

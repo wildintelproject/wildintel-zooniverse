@@ -78,8 +78,9 @@ Moved so far:
 [`sessions`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/sessions/README.md),
 [`settings`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/settings/README.md),
 [`classifications`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/classifications/README.md),
-[`trapper`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/trapper/README.md) and
-[`zooniverse`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/zooniverse/README.md). `shared/` holds what every part may use (folders, log, version, desktop, retries, id lists).
+[`trapper`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/trapper/README.md),
+[`zooniverse`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/zooniverse/README.md) and
+[`upload`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/upload/README.md). `shared/` holds what every part may use (folders, log, version, desktop, retries, id lists).
 `core/`, `cli/` and `web/` hold what is still to move. `tests/unit/test_architecture.py` holds the rules between
 layers; new code goes into a module.
 
@@ -139,7 +140,7 @@ in `src/wildintel_zooniverse/web/.env` or `~/.config/wildintel_zooniverse_web/.e
 ```text
 wildintel-zooniverse/
 ├── src/wildintel_zooniverse/
-│   ├── modules/                 # reports, backup, sessions, settings, classifications, trapper, zooniverse — domain / application / infrastructure
+│   ├── modules/                 # reports, backup, sessions, settings, classifications, trapper, zooniverse, upload — domain / application / infrastructure
 │   ├── entrypoints/
 │   │   ├── api/                 # the routers of the modules, and the errors (problems.py)
 │   │   └── wiring/              # what puts each module together
@@ -184,7 +185,6 @@ In `core/services/` — shared by the web routers and the command line.
 
 | Module | Responsibility |
 |---|---|
-| `upload_service` | The upload pipeline (dry run and real) — see below. |
 | `validation_service` | Validation & audit. |
 | `metadata_service` | Update metadata. |
 
@@ -204,7 +204,7 @@ panoptes-client keeps the *current* client **per thread** (`Panoptes._local` is 
 
 ### The upload pipeline
 
-`upload_service.run_stream()`, deployment by deployment:
+`UploadService.run_stream()` (`modules.upload`), deployment by deployment:
 
 ```mermaid
 flowchart LR
@@ -215,10 +215,10 @@ flowchart LR
 ```
 
 - A `Transfer` does the two steps: `ZooniverseTransfer` for real, `DryRunTransfer` simulated.
-- `_Pipeline` runs downloads and uploads on pools of their own, bounded by a semaphore: at most
+- `Pipeline` runs downloads and uploads on pools of their own, bounded by a semaphore: at most
   N + M files on disk. Each image yields `step` events as each step starts, then one `image`
   event.
-- Each step goes through `RetryPolicy.call()`; `download_retryable` / `upload_retryable` say
+- Each step goes through `RetryPolicy.call()`; `download_retryable` / `ZooniverseService.write_retryable` say
   which errors are worth retrying. Stopping sets a cancel event: retries waiting give up, no new
   attempt starts.
 - Each uploaded image is appended to the session's `uploaded.jsonl` by its worker, right away;
