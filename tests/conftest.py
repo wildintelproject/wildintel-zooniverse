@@ -1,5 +1,5 @@
 """Shared pytest setup: HOME/XDG_CONFIG_HOME
-redirected to a throwaway directory BEFORE anything imports config.py — so
+redirected to a throwaway directory BEFORE anything imports shared.folders — so
 the tests never read or write the developer's real settings.toml or
 sessions folder."""
 import atexit
@@ -25,8 +25,8 @@ import pytest  # noqa: E402
 @pytest.fixture(autouse=True)
 def reports_dir(tmp_path_factory, monkeypatch):
     """Every test with its own reports folder: the runs the endpoints make leave their reports there."""
-    from wildintel_zooniverse.core import config
+    from wildintel_zooniverse.shared import folders
 
     folder = tmp_path_factory.mktemp("reports")
-    monkeypatch.setattr(config, "get_reports_dir", lambda: folder)
+    monkeypatch.setattr(folders, "get_reports_dir", lambda: folder)
     return folder

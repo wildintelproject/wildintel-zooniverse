@@ -17,6 +17,14 @@ It was deleted, or the address is not a report's.
 
 A report is downloaded as `json` or `csv`.
 
+## No such config { #unknown-config }
+
+It was removed. Choose another in **Settings → Config**.
+
+## The config can't have that name { #bad-config-name }
+
+A name needs at least one letter or digit.
+
 ## The unfinished run is not there { #session-missing }
 
 It finished or was discarded. Start a new one.

@@ -23,7 +23,7 @@ from datetime import datetime
 
 from trapper_client import TrapperClient
 
-from wildintel_zooniverse.core import config
+from wildintel_zooniverse.entrypoints.wiring import config
 from wildintel_zooniverse.core.schemas.requests import TrapperSelection, UploadCriteria
 from wildintel_zooniverse.core.services import sampling
 from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service

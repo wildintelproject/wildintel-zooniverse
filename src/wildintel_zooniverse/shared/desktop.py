@@ -1,5 +1,5 @@
-"""Opens the OS's native "choose a folder" dialog for the web UI's
-"Browse…" button.
+"""The desktop the app runs on: the OS's native "choose a folder" dialog for the web UI's "Browse…" button, and
+opening a folder in its file manager.
 
 This is a local desktop app whose backend and frontend always run on the
 same machine — the browser tab it shows itself in is just how the UI is
@@ -13,6 +13,7 @@ from __future__ import annotations
 import platform
 import shutil
 import subprocess
+from pathlib import Path
 
 
 class FolderPickerUnavailable(RuntimeError):
@@ -67,3 +68,13 @@ def pick_folder(title: str = "Select a folder") -> str | None:
     if system == "Windows":
         return _pick_windows(title)
     raise FolderPickerUnavailable(f"No folder dialog support for {system}.")
+
+
+def open_folder(path: Path) -> None:
+    """Opens `path` in the OS's file manager. This is a local, single-user
+    tool: the backend runs on the same machine as the browser using it."""
+    if not path.is_dir():
+        raise FileNotFoundError(f"{path} is not a directory.")
+    system = platform.system()
+    command = ["open", str(path)] if system == "Darwin" else ["explorer", str(path)] if system == "Windows" else ["xdg-open", str(path)]
+    subprocess.Popen(command, start_new_session=True)

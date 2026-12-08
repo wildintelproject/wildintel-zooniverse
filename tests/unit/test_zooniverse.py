@@ -47,7 +47,7 @@ def test_test_connection_saves_the_credentials_without_exposing_the_password(fak
 
 
 def test_testing_without_saving_leaves_the_settings_alone(fake_panoptes):
-    from wildintel_zooniverse.core import config
+    from wildintel_zooniverse.entrypoints.wiring import config
 
     config.save_settings(config.Settings())
     response = _client().post("/api/zooniverse/test-connection?save=false", json=CREDS)
@@ -94,7 +94,7 @@ def test_wrong_credentials_are_a_401_and_not_remembered(fake_panoptes):
 
 
 def test_missing_credentials_are_a_400():
-    from wildintel_zooniverse.core import config
+    from wildintel_zooniverse.entrypoints.wiring import config
 
     config.save_settings(config.Settings())
     response = _client().post("/api/zooniverse/projects", json={"username": "alice"})

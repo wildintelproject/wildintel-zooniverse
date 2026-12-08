@@ -1,31 +1,22 @@
-"""FastAPI router — the app's own settings.toml (see config.py), edited on
+"""/api/settings — the app's own settings.toml (modules.settings), edited on
 the settings page. Passwords never go back to the frontend: each section
 says whether one is saved instead, and saving a blank one keeps it."""
 from __future__ import annotations
 
-import platform
-import subprocess
+from dataclasses import asdict
 from pathlib import Path
 
+from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 
-from wildintel_zooniverse.core import config
-from wildintel_zooniverse.core import logging_setup
-from wildintel_zooniverse.core.services import folder_picker
+from wildintel_zooniverse.entrypoints.wiring import config
+from wildintel_zooniverse.modules.settings.domain.ports import SettingsService
+from wildintel_zooniverse.modules.settings.domain.rules import BadConfigName, UnknownConfig
+from wildintel_zooniverse.shared import desktop, logging_setup
 
-router = APIRouter(prefix="/api/settings", tags=["settings"])
-
-
-def open_folder(path: Path) -> None:
-    """Opens `path` in the OS's file manager. This is a local, single-user
-    tool: the backend runs on the same machine as the browser using it."""
-    if not path.is_dir():
-        raise FileNotFoundError(f"{path} is not a directory.")
-    system = platform.system()
-    command = ["open", str(path)] if system == "Darwin" else ["explorer", str(path)] if system == "Windows" else ["xdg-open", str(path)]
-    subprocess.Popen(command, start_new_session=True)
+router = APIRouter(prefix="/api/settings", tags=["settings"], route_class=DishkaSyncRoute)
 
 
 class NewConfigRequest(BaseModel):
@@ -46,23 +37,15 @@ def _public(settings: config.Settings) -> dict:
 
 
 @router.get("")
-def get_settings() -> dict:
-    return _public(config.load_settings())
+def get_settings(settings: FromDishka[SettingsService]) -> dict:
+    return _public(settings.load())
 
 
 @router.put("")
-def save_settings(new: config.Settings) -> dict:
+def save_settings(new: config.Settings, settings: FromDishka[SettingsService]) -> dict:
     """Replaces every setting — except a password left blank, which keeps
     the saved one. Blank URL/usernames are cleared."""
-    current = config.load_settings()
-    for section in _SECTIONS:
-        new_section, current_section = getattr(new, section), getattr(current, section)
-        if not new_section.user_password:
-            new_section.user_password = current_section.user_password
-        for field in ("base_url", "user_name"):
-            if hasattr(new_section, field) and not getattr(new_section, field):
-                setattr(new_section, field, None)
-    config.save_settings(new)
+    settings.replace(new)
     logging_setup.apply_level(logging_setup.effective_level())
     return _public(new)
 
@@ -72,11 +55,9 @@ class ShowWelcomeRequest(BaseModel):
 
 
 @router.put("/show-welcome")
-def set_show_welcome(req: ShowWelcomeRequest) -> dict:
+def set_show_welcome(req: ShowWelcomeRequest, settings: FromDishka[SettingsService]) -> dict:
     """Saves only GENERAL.show_welcome — the welcome page's own tick."""
-    settings = config.load_settings()
-    settings.GENERAL.show_welcome = req.show
-    config.save_settings(settings)
+    settings.set_show_welcome(req.show)
     return {"show_welcome": req.show}
 
 
@@ -88,11 +69,11 @@ class BrowseFolderRequest(BaseModel):
 @router.post("/browse-folder")
 def browse_folder(req: BrowseFolderRequest = BrowseFolderRequest()) -> dict:
     """Opens the OS's native folder picker on the machine running the
-    backend (always the user's own — see services.folder_picker) and
+    backend (always the user's own — see shared.desktop) and
     returns {"path": ...}, or {"path": None} if cancelled."""
     try:
-        path = folder_picker.pick_folder(req.title or "Select a folder")
-    except folder_picker.FolderPickerUnavailable as exc:
+        path = desktop.pick_folder(req.title or "Select a folder")
+    except desktop.FolderPickerUnavailable as exc:
         raise HTTPException(501, str(exc)) from exc
     return {"path": path}
 
@@ -114,56 +95,60 @@ def delete_log() -> dict:
 
 
 @router.get("/configs")
-def get_configs() -> list[dict]:
+def get_configs(settings: FromDishka[SettingsService]) -> list[dict]:
     """Every settings file the user can switch to, the one in use flagged."""
-    return [c.model_dump() for c in config.list_configs()]
+    return _configs(settings)
+
+
+def _configs(settings: SettingsService) -> list[dict]:
+    return [asdict(c) for c in settings.list_configs()]
 
 
 @router.post("/configs")
-def add_config(req: NewConfigRequest) -> list[dict]:
+def add_config(req: NewConfigRequest, settings: FromDishka[SettingsService]) -> list[dict]:
     """Writes a new settings file with the default values (it doesn't become
     the active one) and returns the updated list."""
     try:
-        config.create_config(req.name)
-    except ValueError as exc:
+        settings.create_config(req.name)
+    except BadConfigName as exc:
         raise HTTPException(400, str(exc)) from exc
-    return get_configs()
+    return _configs(settings)
 
 
 @router.post("/configs/{config_id}/activate")
-def activate_config(config_id: str) -> list[dict]:
+def activate_config(config_id: str, settings: FromDishka[SettingsService]) -> list[dict]:
     """Makes `config_id` the settings file the whole app reads and saves."""
     try:
-        config.set_active_config(config_id)
-    except KeyError:
-        raise HTTPException(404, f"There's no config {config_id!r}.") from None
-    return get_configs()
+        settings.set_active_config(config_id)
+    except UnknownConfig as exc:
+        raise HTTPException(404, f"There's no config {config_id!r}.") from exc
+    return _configs(settings)
 
 
-def _existing_config_file(config_id: str) -> Path:
+def _existing_config_file(settings: SettingsService, config_id: str) -> Path:
     try:
-        path = config.config_file_for(config_id)
-    except KeyError:
-        raise HTTPException(404, f"There's no config {config_id!r}.") from None
+        path = settings.config_file_for(config_id)
+    except UnknownConfig as exc:
+        raise HTTPException(404, f"There's no config {config_id!r}.") from exc
     if not path.is_file():
         raise HTTPException(404, "There's no settings file yet.")
     return path
 
 
 @router.get("/configs/{config_id}/download")
-def download_config(config_id: str) -> FileResponse:
+def download_config(config_id: str, settings: FromDishka[SettingsService]) -> FileResponse:
     """The settings file itself, as saved — passwords included, since it's a
     backup of the file; it's the user's own file, on their own machine."""
-    path = _existing_config_file(config_id)
+    path = _existing_config_file(settings, config_id)
     return FileResponse(path, media_type="application/toml", filename=path.name)
 
 
 @router.post("/configs/{config_id}/open-folder")
-def open_config_folder(config_id: str) -> dict:
+def open_config_folder(config_id: str, settings: FromDishka[SettingsService]) -> dict:
     """Opens the directory holding that settings file in the OS's file manager."""
-    path = _existing_config_file(config_id)
+    path = _existing_config_file(settings, config_id)
     try:
-        open_folder(path.parent)
+        desktop.open_folder(path.parent)
     except Exception as exc:
         raise HTTPException(500, f"Could not open the folder: {exc}") from exc
     return {"ok": True}

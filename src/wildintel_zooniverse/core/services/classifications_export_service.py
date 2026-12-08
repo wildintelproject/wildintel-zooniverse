@@ -41,7 +41,7 @@ from pathlib import Path
 
 import httpx
 
-from wildintel_zooniverse.core import config
+from wildintel_zooniverse.entrypoints.wiring import config
 from wildintel_zooniverse.core.schemas.requests import TrapperSelection
 from wildintel_zooniverse.core.services import trapper_service, zooniverse_service
 from wildintel_zooniverse.core.services.annotations import registry

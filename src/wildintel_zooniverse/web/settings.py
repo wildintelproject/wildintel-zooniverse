@@ -1,6 +1,6 @@
 """
 Server settings for the WildINTEL Zooniverse web backend (not to be confused
-with config.py, the app's own settings.toml).
+with the app's own settings.toml, modules.settings).
 
 Priority order (highest to lowest):
   1. Environment variables                 WILDINTEL_ZOONIVERSE_WEB_PORT=9000 uvicorn main:app
@@ -63,6 +63,7 @@ settings = ServerSettings()
 def configure_logging() -> None:
     """Console + log file, at the settings page's level (see logging_setup).
     `log_level` here is only uvicorn's own, in development (wzcli)."""
-    from wildintel_zooniverse.core import logging_setup
+    from wildintel_zooniverse.entrypoints.wiring import settings as _  # noqa: F401 — tells the log the saved level
+    from wildintel_zooniverse.shared import logging_setup
 
     logging_setup.configure()

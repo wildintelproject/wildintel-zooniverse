@@ -4,6 +4,7 @@
 - Its use cases use its domain only.
 - A module uses another only through its domain, and needs nothing of the entry points.
 - Only the wiring chooses adapters.
+- shared/ is what every part may use: it needs nothing of the rest of the app.
 
 core/, cli/ and web/ are the code not moved into modules yet: that list only shrinks.
 """
@@ -85,5 +86,11 @@ def test_a_module_has_its_layers_and_its_readme_says_its_contract(module: Path):
     assert operations and not [o for o in operations if f"`{o}`" not in readme]
 
 
+@pytest.mark.parametrize("path", _files("shared/**/*.py"), ids=_name)
+def test_the_shared_code_needs_nothing_of_the_rest_of_the_app(path: Path):
+    wrong = {i for i in _imports(path) if _of_the_app(i, *LEGACY, "entrypoints", "modules")}
+    assert not wrong, f"{_name(path)} imports {sorted(wrong)}"
+
+
 def test_no_folder_but_those_of_the_architecture_and_the_ones_still_to_move():
-    assert {p.name for p in SRC.iterdir() if p.is_dir() and p.name != "__pycache__"} == {"entrypoints", "modules", *LEGACY}
+    assert {p.name for p in SRC.iterdir() if p.is_dir() and p.name != "__pycache__"} == {"entrypoints", "modules", "shared", *LEGACY}

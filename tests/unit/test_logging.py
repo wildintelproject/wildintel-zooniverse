@@ -12,7 +12,7 @@ def _client() -> TestClient:
 
 @pytest.fixture(autouse=True)
 def clean(monkeypatch):
-    from wildintel_zooniverse.core import config
+    from wildintel_zooniverse.entrypoints.wiring import config
 
     monkeypatch.delenv("WILDINTEL_ZOONIVERSE_WEB_LOG_LEVEL", raising=False)
     config.save_settings(config.Settings())
@@ -28,20 +28,20 @@ def _flush():
 
 
 def test_the_log_goes_to_a_file_next_to_settings_toml():
-    from wildintel_zooniverse.core import config
-    from wildintel_zooniverse.core import logging_setup
+    from wildintel_zooniverse.shared import folders
+    from wildintel_zooniverse.shared import logging_setup
 
     logging_setup.configure()
     logging.getLogger("services.test").warning("something to find later")
     _flush()
 
-    assert logging_setup.log_file() == config.get_logs_dir() / "wildintel-zooniverse.log"
-    assert config.get_logs_dir().parent == config.DEFAULT_CONFIG_FILE.parent
+    assert logging_setup.log_file() == folders.get_logs_dir() / "wildintel-zooniverse.log"
+    assert folders.get_logs_dir().parent == folders.DEFAULT_CONFIG_FILE.parent
     assert "something to find later" in logging_setup.log_file().read_text(encoding="utf-8")
 
 
 def test_configuring_twice_doesnt_log_twice():
-    from wildintel_zooniverse.core import logging_setup
+    from wildintel_zooniverse.shared import logging_setup
 
     logging_setup.configure()
     logging_setup.configure()
@@ -50,7 +50,7 @@ def test_configuring_twice_doesnt_log_twice():
 
 
 def test_panoptes_clients_own_console_handler_is_dropped():
-    from wildintel_zooniverse.core import logging_setup
+    from wildintel_zooniverse.shared import logging_setup
 
     stray = logging.StreamHandler()
     logging.getLogger().addHandler(stray)  # what logging.basicConfig() adds
@@ -59,7 +59,7 @@ def test_panoptes_clients_own_console_handler_is_dropped():
 
 
 def test_saving_the_settings_changes_the_level_on_the_fly():
-    from wildintel_zooniverse.core import logging_setup
+    from wildintel_zooniverse.shared import logging_setup
 
     logging_setup.configure()
     assert logging.getLogger().level == logging.INFO
@@ -78,7 +78,7 @@ def test_saving_the_settings_changes_the_level_on_the_fly():
 
 
 def test_the_environment_overrides_the_settings_page(monkeypatch):
-    from wildintel_zooniverse.core import logging_setup
+    from wildintel_zooniverse.shared import logging_setup
 
     monkeypatch.setenv("WILDINTEL_ZOONIVERSE_WEB_LOG_LEVEL", "debug")
     assert logging_setup.effective_level() == "DEBUG"
@@ -88,7 +88,7 @@ def test_the_environment_overrides_the_settings_page(monkeypatch):
 
 
 def test_the_settings_say_where_the_log_is():
-    from wildintel_zooniverse.core import logging_setup
+    from wildintel_zooniverse.shared import logging_setup
 
     general = _client().get("/api/settings").json()["GENERAL"]
     assert general == {"log_level": "INFO", "show_welcome": True, "log_file": str(logging_setup.log_file()), "log_level_override": None}
@@ -101,7 +101,7 @@ def test_an_unknown_level_is_a_422():
 
 
 def test_the_log_can_be_downloaded():
-    from wildintel_zooniverse.core import logging_setup
+    from wildintel_zooniverse.shared import logging_setup
 
     logging_setup.configure()
     logging.getLogger("services.test").warning("in the download")
@@ -113,7 +113,7 @@ def test_the_log_can_be_downloaded():
 
 
 def test_health_checks_stay_out_of_the_access_log_unless_debugging():
-    from wildintel_zooniverse.core import logging_setup
+    from wildintel_zooniverse.shared import logging_setup
 
     record = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, '%s - "%s %s HTTP/%s" %d',
                                ("127.0.0.1:1", "GET", "/api/health", "1.1", 200), None)
@@ -125,7 +125,7 @@ def test_health_checks_stay_out_of_the_access_log_unless_debugging():
 
 
 def test_debugging_says_whether_to_log_tracebacks():
-    from wildintel_zooniverse.core import logging_setup
+    from wildintel_zooniverse.shared import logging_setup
 
     logging_setup.apply_level("INFO")
     assert logging_setup.debugging() is False
@@ -134,7 +134,7 @@ def test_debugging_says_whether_to_log_tracebacks():
 
 
 def test_the_log_can_be_cleared_and_logging_goes_on():
-    from wildintel_zooniverse.core import logging_setup
+    from wildintel_zooniverse.shared import logging_setup
 
     logging_setup.configure()
     logging.getLogger("services.test").warning("before clearing")

@@ -3,7 +3,7 @@ integration), and which ids it accepts."""
 import pytest
 from fastapi.testclient import TestClient
 
-from wildintel_zooniverse.core import config
+from wildintel_zooniverse.entrypoints.wiring import config
 from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
 from wildintel_zooniverse.modules.sessions.domain.ports import SessionMissing
 from wildintel_zooniverse.modules.sessions.domain.session import new_task_id

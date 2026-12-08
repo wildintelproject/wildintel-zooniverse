@@ -14,8 +14,9 @@ from rich.table import Column, Table
 
 from wildintel_zooniverse.cli import commands_upload, commands_zooniverse
 from wildintel_zooniverse.cli.common import call, console, fail, id_list, trapper_credentials, zooniverse_credentials
-from wildintel_zooniverse.core import config, logging_setup
-from wildintel_zooniverse.core.version import current_version
+from wildintel_zooniverse.entrypoints.wiring import config
+from wildintel_zooniverse.shared import logging_setup
+from wildintel_zooniverse.shared.version import current_version
 from wildintel_zooniverse.core.services import subjects_service, trapper_service, zooniverse_service
 from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
 

@@ -74,8 +74,9 @@ wildintel-uploader:
 
 Moved so far:
 [`reports`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/reports/README.md),
-[`backup`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/backup/README.md) and
-[`sessions`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/sessions/README.md).
+[`backup`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/backup/README.md),
+[`sessions`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/sessions/README.md) and
+[`settings`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/settings/README.md). `shared/` holds what every part may use (folders, log, version, desktop).
 `core/`, `cli/` and `web/` hold what is still to move. `tests/unit/test_architecture.py` holds the rules between
 layers; new code goes into a module.
 
@@ -127,7 +128,7 @@ in `src/wildintel_zooniverse/web/.env` or `~/.config/wildintel_zooniverse_web/.e
 
 !!! note "Two kinds of settings"
     `web/settings.py` is the **server's** (port, log level, CORS — environment variables).
-    `core/config.py` is the **app's** own `settings.toml` (accounts, transfer tuning, defaults —
+    the `settings` module is the **app's** own `settings.toml` (accounts, transfer tuning, defaults —
     the ⚙️ page, and `wildintel-zooniverse config`).
 
 ## 3. Repository layout
@@ -135,11 +136,13 @@ in `src/wildintel_zooniverse/web/.env` or `~/.config/wildintel_zooniverse_web/.e
 ```text
 wildintel-zooniverse/
 ├── src/wildintel_zooniverse/
-│   ├── core/
-│   │   ├── config.py            # the app's settings.toml (pydantic + Dynaconf)
-│   │   ├── logging_setup.py     # the log file and console
+│   ├── modules/                 # reports, backup, sessions, settings — domain / application / infrastructure
+│   ├── entrypoints/
+│   │   ├── api/                 # the routers of the modules, and the errors (problems.py)
+│   │   └── wiring/              # what puts each module together
+│   ├── shared/                  # folders, log, version, desktop
+│   ├── core/                    # still to move
 │   │   ├── id_parsing.py        # id lists from text, CSVs and reports (the frontend's mediaIds.ts)
-│   │   ├── version.py
 │   │   ├── schemas/requests.py  # request/response models — also the CLI's selection model
 │   │   └── services/            # the actual work (see below)
 │   ├── web/
