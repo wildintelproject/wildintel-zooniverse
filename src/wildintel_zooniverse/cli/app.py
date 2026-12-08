@@ -222,7 +222,7 @@ def workflows(project: Annotated[int, typer.Option("--project", "-p", help="Zoon
     """A Zooniverse project's workflows — and whether their classifications can be exported."""
     zoo = zooniverse_credentials()
     rows = call(lambda: zooniverse_service.list_workflows(*zoo, project))
-    from wildintel_zooniverse.core.services.annotations import registry
+    from wildintel_zooniverse.modules.classifications.domain import registry
 
     _table("Workflows", ["id", "Name", "Active", "Exportable"],
            [[str(w["id"]), w["display_name"], w["active"], registry.supported(w["id"])] for w in rows])

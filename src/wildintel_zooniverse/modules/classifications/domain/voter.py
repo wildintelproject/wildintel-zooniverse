@@ -7,7 +7,7 @@ from collections import Counter, defaultdict
 from statistics import median
 from typing import Any, Optional
 
-from wildintel_zooniverse.core.services.annotations.models import Zoo2TrapperObservation
+from wildintel_zooniverse.modules.classifications.domain.models import Zoo2TrapperObservation
 
 
 class AnnotationsVoter:

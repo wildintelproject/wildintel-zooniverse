@@ -22,7 +22,7 @@ from wildintel_zooniverse.core.schemas.requests import (
     WorkflowsRequest, ZooniverseCredentials,
 )
 from wildintel_zooniverse.core.services import subject_download_service, subjects_service, zooniverse_service
-from wildintel_zooniverse.core.services.annotations import registry
+from wildintel_zooniverse.modules.classifications.domain import registry
 from wildintel_zooniverse.core.services.id_lists import IdLists
 from wildintel_zooniverse.shared.logging_setup import debugging
 from wildintel_zooniverse.modules.reports.domain.ports import ReportsService
@@ -91,7 +91,7 @@ def subject_sets(req: SubjectSetsRequest) -> dict:
 @router.post("/workflows")
 def workflows(req: WorkflowsRequest) -> dict:
     """The project's workflows — "exportable" when the app knows how to
-    turn its classifications into observations (services.annotations)."""
+    turn its classifications into observations (modules.classifications)."""
     username, password = _resolve(req)
     results = _call(lambda: zooniverse_service.list_workflows(username, password, req.project_id))
     return {"results": [{**w, "exportable": registry.supported(w["id"])} for w in results]}

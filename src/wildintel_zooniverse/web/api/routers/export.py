@@ -1,6 +1,6 @@
 """FastAPI router — exporting Zooniverse classifications as a Trapper
 observations CSV (the "Retrieve classifications" task; see
-services.classifications_export_service), and importing it into Trapper
+modules.classifications), and importing it into Trapper
 (services.trapper_import_service)."""
 from __future__ import annotations
 
@@ -19,8 +19,10 @@ from wildintel_zooniverse.entrypoints.api import problems
 from wildintel_zooniverse.web.api.routers import trapper, upload, zooniverse
 from wildintel_zooniverse.shared.desktop import open_folder
 from wildintel_zooniverse.core.schemas.requests import ExportClassificationsRequest, ImportToTrapperRequest
-from wildintel_zooniverse.core.services import classifications_export_service, trapper_import_service
+from wildintel_zooniverse.core.services import trapper_import_service
 from wildintel_zooniverse.shared.logging_setup import debugging
+from wildintel_zooniverse.modules.classifications.domain.export import TrapperSource
+from wildintel_zooniverse.modules.classifications.domain.ports import ClassificationsExportService
 from wildintel_zooniverse.modules.reports.domain.ports import ReportsService
 from wildintel_zooniverse.modules.reports.domain.report import Recorder, selection_parameters
 
@@ -34,11 +36,11 @@ class OpenFolderRequest(BaseModel):
 
 
 @router.post("/open-folder")
-def open_export_folder(req: OpenFolderRequest | None = None) -> dict:
+def open_export_folder(exports: FromDishka[ClassificationsExportService], req: OpenFolderRequest | None = None) -> dict:
     """Opens the export folder — or one export's folder inside it — in the
     OS's file manager (a local tool: the backend runs on the user's machine).
     Nothing outside the export folder can be opened."""
-    root = classifications_export_service.default_output_dir().resolve()
+    root = exports.default_output_dir().resolve()
     target = Path(req.path).expanduser().resolve() if req and req.path else root
     if not target.is_relative_to(root):
         raise HTTPException(400, f"{target} isn't inside the export folder {root}.")
@@ -50,9 +52,11 @@ def open_export_folder(req: OpenFolderRequest | None = None) -> dict:
 
 
 @router.post("/classifications")
-def export_classifications(req: ExportClassificationsRequest, reports: FromDishka[ReportsService]) -> StreamingResponse:
+def export_classifications(
+    req: ExportClassificationsRequest, reports: FromDishka[ReportsService], exports: FromDishka[ClassificationsExportService],
+) -> StreamingResponse:
     """Writes the workflow's classifications as a Trapper observations CSV,
-    as NDJSON (see classifications_export_service.export_stream for its
+    as NDJSON (see ClassificationsExportService.export_stream for its
     lines), then {"type": "error", "detail": ...} if something fails
     midway. A workflow the app can't export, bad credentials, a failing
     connection or a folder that can't be created is still a plain HTTP
@@ -60,12 +64,12 @@ def export_classifications(req: ExportClassificationsRequest, reports: FromDishk
     zoo_creds = zooniverse._resolve(req)
     t = req.trapper
     url, username, password = trapper._resolve(t.model_copy(update={"url": t.url or t.selection.url}))
-    source = classifications_export_service.TrapperSource(url, username, password, t.selection)
+    source = TrapperSource(url, username, password, t.selection)
     output_dir = Path(req.output_dir).expanduser() if req.output_dir and req.output_dir.strip() else (
-        classifications_export_service.default_output_dir()
+        exports.default_output_dir()
     )
     try:
-        events = classifications_export_service.export_stream(
+        events = exports.export_stream(
             zoo_creds, req.workflow_id, source, output_dir,
             regenerate=req.regenerate, save_zoo_annotations=req.save_zoo_annotations, save_raw_export=req.save_raw_export,
             classified_by=(req.classified_by or "").strip() or None, max_file_size_mb=req.max_file_size_mb,

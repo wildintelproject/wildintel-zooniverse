@@ -35,8 +35,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **API errors** are now problem details (RFC 9457, `application/problem+json`), documented in
   *API errors*.
 - **Code**: first step towards a hexagonal architecture — the reports of the runs, the
-  unfinished runs and the settings are now modules (`modules/reports`, `modules/sessions`,
-  `modules/settings`). Nothing changes for users. Adds the `dishka` dependency.
+  unfinished runs, the settings and the export of classifications are now modules
+  (`modules/reports`, `modules/sessions`, `modules/settings`, `modules/classifications`). Nothing changes for users. Adds the `dishka` dependency.
 - **Look of the app**, as the other WildINTEL apps: its own logo (a bear), the same header — with
   where you are and a language button (English only for now) — and footer, a new welcome page that can
   be turned off, a segmented progress bar in the wizard and wider pages.

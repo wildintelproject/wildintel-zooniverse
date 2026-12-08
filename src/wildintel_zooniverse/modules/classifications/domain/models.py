@@ -1,26 +1,27 @@
 """wildintel-tools' own models (zooniverse/Schemas.py)."""
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from typing import Any, Literal, Optional
 
-from pydantic import BaseModel, Field
 
-
-class ClassificationInfo(BaseModel):
+@dataclass(kw_only=True)
+class ClassificationInfo:
     """One volunteer's classification of a subject."""
 
     classification_id: Optional[str]
     user_name: Optional[str]
     user_id: Optional[str]
     created_at: Optional[str] = None
-    annotations: list[Any] = Field(default_factory=list)
+    annotations: list[Any] = field(default_factory=list)
     subject_name: Optional[str]
     retired: bool = False
     retirement_reason: Optional[str] = None
     sid: int
 
 
-class Zoo2TrapperObservation(BaseModel):
+@dataclass(kw_only=True)
+class Zoo2TrapperObservation:
     """One observation voted from the volunteers' classifications."""
 
     observationType: Literal["animal", "human", "vehicle", "blank", "unclassified", "unknown"]

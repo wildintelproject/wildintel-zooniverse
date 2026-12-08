@@ -77,8 +77,9 @@ def _export_csv() -> str:
 
 @pytest.fixture
 def fake(monkeypatch):
-    from wildintel_zooniverse.core.services import classifications_export_service as service
     from wildintel_zooniverse.core.services import zooniverse_service
+    from wildintel_zooniverse.modules.classifications.application import use_cases
+    from wildintel_zooniverse.modules.classifications.infrastructure import web_downloads
 
     state = SimpleNamespace(exports=[_export_info("ready", "2026-09-20T10:00:00Z", "2026-09-20T10:00:00+00:00", "https://zoo/export.csv")],
                             generated=0, downloaded=[])
@@ -99,8 +100,8 @@ def fake(monkeypatch):
     monkeypatch.setattr(zooniverse_service, "workflow_name", lambda u, p, wf: "Doñana National Park")
     monkeypatch.setattr(zooniverse_service, "classifications_export", current)
     monkeypatch.setattr(zooniverse_service, "generate_classifications_export", generate)
-    monkeypatch.setattr(service.httpx, "stream", stream)
-    monkeypatch.setattr(service, "EXPORT_POLL_S", 0)
+    monkeypatch.setattr(web_downloads.httpx, "stream", stream)
+    monkeypatch.setattr(use_cases, "EXPORT_POLL_S", 0)
 
     client = MagicMock()
     client.classification_projects.get_all_project_collections.return_value = SimpleNamespace(results=[
@@ -232,10 +233,14 @@ def test_a_workflow_it_cant_vote_is_a_400(fake, tmp_path: Path):
 
 
 def test_big_csvs_are_split(tmp_path: Path):
-    from wildintel_zooniverse.core.services import classifications_export_service as service
+    from wildintel_zooniverse.modules.classifications.domain.export import csv_files
+    from wildintel_zooniverse.modules.classifications.infrastructure.export_folders import ExportFolders
 
     rows = [{"a": "x" * 100, "b": i} for i in range(100)]
-    files = service.write_csv(rows, tmp_path / "obs.csv", ["a", "b"], max_size_mb=0.002)  # ~2 KB
+    files = [
+        ExportFolders().write_csv(path, chunk, ["a", "b"])
+        for path, chunk in csv_files(rows, tmp_path / "obs.csv", ["a", "b"], max_size_mb=0.002)
+    ]  # ~2 KB
 
     assert len(files) > 1
     assert [Path(f["path"]).name for f in files][:2] == ["obs_part001.csv", "obs_part002.csv"]
@@ -247,9 +252,9 @@ def test_big_csvs_are_split(tmp_path: Path):
     ("123", [123]), ("123,456", [123, 456]), ("[123, 456]", [123, 456]), ("['7']", [7]), ("", []), (None, []),
 ])
 def test_subject_ids_are_parsed_as_wildintel_tools_does(value, expected):
-    from wildintel_zooniverse.core.services import classifications_export_service as service
+    from wildintel_zooniverse.modules.classifications.domain.export import parse_subject_ids
 
-    assert service.parse_subject_ids(value) == expected
+    assert parse_subject_ids(value) == expected
 
 
 def test_workflows_say_which_can_be_exported(monkeypatch):
@@ -262,24 +267,28 @@ def test_workflows_say_which_can_be_exported(monkeypatch):
     assert [(w["id"], w["exportable"]) for w in results["results"]] == [(29186, True), (5, False)]
 
 
-def test_the_export_folder_is_the_settings_when_it_has_one(tmp_path: Path, monkeypatch):
+def test_the_export_folder_is_the_settings_when_it_has_one(tmp_path: Path):
     from wildintel_zooniverse.entrypoints.wiring import config
-    from wildintel_zooniverse.core.services import classifications_export_service as service
+    from wildintel_zooniverse.entrypoints.wiring.classifications import export_service
 
-    assert service.default_output_dir() == config.get_app_documents_dir() / "exports"
+    before = config.load_settings()
+    assert export_service().default_output_dir() == config.get_app_documents_dir() / "exports"
 
     settings = config.load_settings()
     settings.ZOONIVERSE.export_output_dir = str(tmp_path / "mine")
-    monkeypatch.setattr(config, "load_settings", lambda: settings)
-    assert service.default_output_dir() == tmp_path / "mine"
+    config.save_settings(settings)
+    try:
+        assert export_service().default_output_dir() == tmp_path / "mine"
+    finally:
+        config.save_settings(before)
 
 
 def test_the_export_folder_can_be_opened(tmp_path: Path, monkeypatch):
-    from wildintel_zooniverse.core.services import classifications_export_service as service
+    from wildintel_zooniverse.entrypoints.wiring.classifications import export_service
     from wildintel_zooniverse.web.api.routers import export as router
 
     opened = []
-    monkeypatch.setattr(service, "default_output_dir", lambda: tmp_path)
+    monkeypatch.setattr(export_service(), "default_output_dir", lambda: tmp_path)
     monkeypatch.setattr(router, "open_folder", opened.append)
 
     response = _client().post("/api/export/open-folder")
@@ -290,9 +299,9 @@ def test_the_export_folder_can_be_opened(tmp_path: Path, monkeypatch):
 
 
 def test_a_missing_export_folder_is_reported(tmp_path: Path, monkeypatch):
-    from wildintel_zooniverse.core.services import classifications_export_service as service
+    from wildintel_zooniverse.entrypoints.wiring.classifications import export_service
 
-    monkeypatch.setattr(service, "default_output_dir", lambda: tmp_path / "nope")
+    monkeypatch.setattr(export_service(), "default_output_dir", lambda: tmp_path / "nope")
     response = _client().post("/api/export/open-folder")
 
     assert response.status_code == 500
@@ -324,7 +333,7 @@ def test_zooniverses_own_csv_can_be_kept_too(fake, tmp_path: Path):
 
 
 def test_a_half_downloaded_raw_csv_is_not_kept(fake, tmp_path: Path, monkeypatch):
-    from wildintel_zooniverse.core.services import classifications_export_service as service
+    from wildintel_zooniverse.modules.classifications.infrastructure import web_downloads
 
     def failing(method, url, **_):
         @contextmanager
@@ -335,7 +344,7 @@ def test_a_half_downloaded_raw_csv_is_not_kept(fake, tmp_path: Path, monkeypatch
             yield SimpleNamespace(headers={}, raise_for_status=lambda: None, iter_lines=lines)
         return stream()
 
-    monkeypatch.setattr(service.httpx, "stream", failing)
+    monkeypatch.setattr(web_downloads.httpx, "stream", failing)
     lines = _export(tmp_path, save_raw_export=True)
 
     assert lines[-1]["type"] == "error"
@@ -343,13 +352,13 @@ def test_a_half_downloaded_raw_csv_is_not_kept(fake, tmp_path: Path, monkeypatch
 
 
 def test_only_the_export_folder_and_what_is_in_it_can_be_opened(tmp_path: Path, monkeypatch):
-    from wildintel_zooniverse.core.services import classifications_export_service as service
+    from wildintel_zooniverse.entrypoints.wiring.classifications import export_service
     from wildintel_zooniverse.web.api.routers import export as router
 
     opened = []
     mine = tmp_path / "wf1_cp2_col3_x"
     mine.mkdir()
-    monkeypatch.setattr(service, "default_output_dir", lambda: tmp_path)
+    monkeypatch.setattr(export_service(), "default_output_dir", lambda: tmp_path)
     monkeypatch.setattr(router, "open_folder", opened.append)
 
     assert _client().post("/api/export/open-folder", json={"path": str(mine)}).status_code == 200
@@ -362,7 +371,7 @@ def test_only_the_export_folder_and_what_is_in_it_can_be_opened(tmp_path: Path, 
 def test_a_media_gets_as_many_observations_as_voted_whatever_it_had_in_trapper():
     from types import SimpleNamespace
 
-    from wildintel_zooniverse.core.services.classifications_export_service import observation_rows
+    from wildintel_zooniverse.modules.classifications.domain.export import observation_rows
 
     voted = [
         SimpleNamespace(observationType="animal", scientificName=name, classificationProbability=0.5, count=1,

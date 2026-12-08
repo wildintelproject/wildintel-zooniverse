@@ -1,4 +1,5 @@
-"""The ported extractors and voters (services.annotations)."""
+"""The ported extractors and voters (modules.classifications.domain)."""
+from dataclasses import asdict
 
 
 def _opinions(*species, k=1):
@@ -6,14 +7,14 @@ def _opinions(*species, k=1):
 
 
 def test_17553_votes_humans_as_humans():
-    from wildintel_zooniverse.core.services.annotations.voter import Workflow17553AnnotationsVoter
+    from wildintel_zooniverse.modules.classifications.domain.voter import Workflow17553AnnotationsVoter
 
     [obs] = Workflow17553AnnotationsVoter.run(_opinions("human", "human", "human"))
     assert (obs.observationType, obs.scientificName, obs.count) == ("human", "Homo sapiens", 1)
 
 
 def test_17553_counts_the_votes_as_29186_does():
-    from wildintel_zooniverse.core.services.annotations.voter import Workflow17553AnnotationsVoter, Workflow29186AnnotationsVoter
+    from wildintel_zooniverse.modules.classifications.domain.voter import Workflow17553AnnotationsVoter, Workflow29186AnnotationsVoter
 
     opinions = _opinions("human", "human", "Vulpes vulpes", k=2)
     ours = Workflow17553AnnotationsVoter.run(opinions)
@@ -23,13 +24,13 @@ def test_17553_counts_the_votes_as_29186_does():
 
 
 def test_every_workflow_votes_the_same_way_but_for_ties():
-    from wildintel_zooniverse.core.services.annotations.voter import (
+    from wildintel_zooniverse.modules.classifications.domain.voter import (
         Workflow17553AnnotationsVoter, Workflow29186AnnotationsVoter, Workflow29187AnnotationsVoter,
     )
 
     opinions = _opinions("human", "human", "Vulpes vulpes", "Vulpes vulpes", "Vulpes vulpes", "Sus scrofa", k=2)
     results = [
-        [o.model_dump() for o in voter.run(opinions)]
+        [asdict(o) for o in voter.run(opinions)]
         for voter in (Workflow17553AnnotationsVoter, Workflow29186AnnotationsVoter, Workflow29187AnnotationsVoter)
     ]
     assert results[0] == results[1] == results[2]
@@ -38,7 +39,7 @@ def test_every_workflow_votes_the_same_way_but_for_ties():
 
 
 def test_a_species_voted_against_another_is_not_a_certainty_even_when_only_one_is_kept():
-    from wildintel_zooniverse.core.services.annotations.voter import Workflow29186AnnotationsVoter
+    from wildintel_zooniverse.modules.classifications.domain.voter import Workflow29186AnnotationsVoter
 
     [obs] = Workflow29186AnnotationsVoter.run(_opinions("Vulpes vulpes", "Vulpes vulpes", "Vulpes vulpes", "Sus scrofa", k=1))
     assert obs.classificationProbability == 0.75
@@ -47,7 +48,7 @@ def test_a_species_voted_against_another_is_not_a_certainty_even_when_only_one_i
 
 
 def test_every_workflow_knows_the_observation_types():
-    from wildintel_zooniverse.core.services.annotations.voter import Workflow29186AnnotationsVoter, Workflow29187AnnotationsVoter
+    from wildintel_zooniverse.modules.classifications.domain.voter import Workflow29186AnnotationsVoter, Workflow29187AnnotationsVoter
 
     for voter in (Workflow29186AnnotationsVoter, Workflow29187AnnotationsVoter):
         for name in ("animal", "human", "vehicle", "blank", "unclassified", "unknown"):
@@ -57,7 +58,7 @@ def test_every_workflow_knows_the_observation_types():
 
 
 def test_ties_are_broken_by_each_workflow_its_own_way():
-    from wildintel_zooniverse.core.services.annotations.voter import Workflow29186AnnotationsVoter, Workflow29187AnnotationsVoter
+    from wildintel_zooniverse.modules.classifications.domain.voter import Workflow29186AnnotationsVoter, Workflow29187AnnotationsVoter
 
     opinions = _opinions("Vulpes vulpes", "Cervus elaphus")
     assert [o.scientificName for o in Workflow29186AnnotationsVoter.run(opinions)] == ["Vulpes vulpes"]
@@ -65,7 +66,7 @@ def test_ties_are_broken_by_each_workflow_its_own_way():
 
 
 def test_every_listed_workflow_has_an_extractor_and_voter():
-    from wildintel_zooniverse.core.services.annotations import registry
+    from wildintel_zooniverse.modules.classifications.domain import registry
 
     for workflow_id in registry.WORKFLOWS:
         extractor, voter = registry.extractor_and_voter(workflow_id)
@@ -73,7 +74,7 @@ def test_every_listed_workflow_has_an_extractor_and_voter():
 
 
 def test_29186_keeps_the_k_most_voted_species_not_k_plus_one():
-    from wildintel_zooniverse.core.services.annotations.voter import Workflow17553AnnotationsVoter, Workflow29186AnnotationsVoter
+    from wildintel_zooniverse.modules.classifications.domain.voter import Workflow17553AnnotationsVoter, Workflow29186AnnotationsVoter
 
     # One species seen per classification (k=1): a stray vote isn't an
     # observation of its own.
@@ -86,7 +87,7 @@ def test_29186_keeps_the_k_most_voted_species_not_k_plus_one():
 
 
 def test_no_animal_votes_dont_count_when_several_species_were_seen():
-    from wildintel_zooniverse.core.services.annotations.voter import Workflow29186AnnotationsVoter, Workflow29187AnnotationsVoter
+    from wildintel_zooniverse.modules.classifications.domain.voter import Workflow29186AnnotationsVoter, Workflow29187AnnotationsVoter
 
     # "blank" (NOANIMAL) outvotes the fox, but with k=2 it isn't counted.
     opinions = _opinions("blank", "blank", "blank", "Vulpes vulpes", "Meles meles", k=2)
@@ -98,7 +99,7 @@ def test_no_animal_votes_dont_count_when_several_species_were_seen():
 
 
 def test_humans_are_homo_sapiens_in_every_workflow():
-    from wildintel_zooniverse.core.services.annotations.voter import Workflow17553AnnotationsVoter, Workflow29187AnnotationsVoter
+    from wildintel_zooniverse.modules.classifications.domain.voter import Workflow17553AnnotationsVoter, Workflow29187AnnotationsVoter
 
     for voter in (Workflow17553AnnotationsVoter, Workflow29187AnnotationsVoter):
         [obs] = voter.run(_opinions("human", "human"))
@@ -106,8 +107,8 @@ def test_humans_are_homo_sapiens_in_every_workflow():
 
 
 def test_the_extractor_maps_a_choice_with_the_workflows_own_mapping():
-    from wildintel_zooniverse.core.services.annotations import registry
-    from wildintel_zooniverse.core.services.annotations.extractor import AnnotationsExtractor
+    from wildintel_zooniverse.modules.classifications.domain import registry
+    from wildintel_zooniverse.modules.classifications.domain.extractor import AnnotationsExtractor
 
     assert registry.extractor_and_voter(29186)[0].trapper_name("IBERIANLYNX") == "Lynx pardinus"
     assert registry.extractor_and_voter(29187)[0].trapper_name("BROWNBEAR") == "Ursus arctos"
@@ -117,8 +118,8 @@ def test_the_extractor_maps_a_choice_with_the_workflows_own_mapping():
 
 
 def test_oder_delta_maps_every_choice_of_its_workflow():
-    from wildintel_zooniverse.core.services.annotations import registry
-    from wildintel_zooniverse.core.services.annotations.voter import Workflow29187AnnotationsVoter
+    from wildintel_zooniverse.modules.classifications.domain import registry
+    from wildintel_zooniverse.modules.classifications.domain.voter import Workflow29187AnnotationsVoter
 
     extractor, voter = registry.extractor_and_voter(31813)
     assert issubclass(voter, Workflow29187AnnotationsVoter)
@@ -131,7 +132,7 @@ def test_oder_delta_maps_every_choice_of_its_workflow():
 
 
 def test_species_sharing_a_photo_dont_penalise_each_other():
-    from wildintel_zooniverse.core.services.annotations.voter import Workflow29186AnnotationsVoter
+    from wildintel_zooniverse.modules.classifications.domain.voter import Workflow29186AnnotationsVoter
 
     opinions = _opinions(*["Bos taurus"] * 6, *["Aves"] * 4, *["Equus caballus"] * 2, k=3)
     result = Workflow29186AnnotationsVoter.run(opinions)
@@ -142,7 +143,7 @@ def test_species_sharing_a_photo_dont_penalise_each_other():
 
 
 def _info(cid, *choices, user=None, created_at=None, sid=1):
-    from wildintel_zooniverse.core.services.annotations.models import ClassificationInfo
+    from wildintel_zooniverse.modules.classifications.domain.models import ClassificationInfo
 
     annotations = [{"task": "T0", "value": [{"choice": c, "answers": {}, "filters": {}} for c in choices]}]
     return ClassificationInfo(classification_id=str(cid), user_name=user, user_id=None, annotations=annotations,
@@ -150,7 +151,7 @@ def _info(cid, *choices, user=None, created_at=None, sid=1):
 
 
 def _extractor():
-    from wildintel_zooniverse.core.services.annotations import registry
+    from wildintel_zooniverse.modules.classifications.domain import registry
 
     return registry.extractor_and_voter(29186)[0]
 
@@ -185,7 +186,7 @@ def test_classifications_are_taken_in_the_order_they_were_made():
 
 
 def test_howmany_ranges_count_their_lower_bound_not_their_digits():
-    from wildintel_zooniverse.core.services.annotations.voter import Workflow29186AnnotationsVoter
+    from wildintel_zooniverse.modules.classifications.domain.voter import Workflow29186AnnotationsVoter
 
     def counted(*answers):
         opinions = [(1, 42, [("Bos taurus", {"HOWMANY": a}) for a in answers])]

@@ -33,6 +33,7 @@ from starlette.responses import JSONResponse
 from trapper_client import err as trapper
 
 from wildintel_zooniverse.modules.backup.domain.archive import BackupError
+from wildintel_zooniverse.modules.classifications.domain.registry import UnsupportedWorkflow
 from wildintel_zooniverse.modules.reports.domain.ports import BadFormat, ReportError
 from wildintel_zooniverse.modules.sessions.domain.ports import SessionMissing
 from wildintel_zooniverse.modules.settings.domain.rules import BadConfigName, UnknownConfig
@@ -80,6 +81,7 @@ KINDS: dict[type[BaseException], Kind] = {
     UnknownConfig: Kind("unknown-config", "No such config"),
     BadConfigName: Kind("bad-config-name", "The config can't have that name"),
     SessionMissing: Kind("session-missing", "The unfinished run is not there"),
+    UnsupportedWorkflow: Kind("workflow-not-exportable", "The workflow can't be exported"),
     # Trapper
     trapper.UnauthorizedError: Kind("trapper-not-authorized", "Trapper refused the account"),
     trapper.ForbiddenError: Kind("trapper-forbidden", "Trapper doesn't allow it"),

@@ -75,8 +75,9 @@ wildintel-uploader:
 Moved so far:
 [`reports`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/reports/README.md),
 [`backup`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/backup/README.md),
-[`sessions`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/sessions/README.md) and
-[`settings`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/settings/README.md). `shared/` holds what every part may use (folders, log, version, desktop).
+[`sessions`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/sessions/README.md),
+[`settings`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/settings/README.md) and
+[`classifications`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/classifications/README.md). `shared/` holds what every part may use (folders, log, version, desktop).
 `core/`, `cli/` and `web/` hold what is still to move. `tests/unit/test_architecture.py` holds the rules between
 layers; new code goes into a module.
 
@@ -136,7 +137,7 @@ in `src/wildintel_zooniverse/web/.env` or `~/.config/wildintel_zooniverse_web/.e
 ```text
 wildintel-zooniverse/
 ├── src/wildintel_zooniverse/
-│   ├── modules/                 # reports, backup, sessions, settings — domain / application / infrastructure
+│   ├── modules/                 # reports, backup, sessions, settings, classifications — domain / application / infrastructure
 │   ├── entrypoints/
 │   │   ├── api/                 # the routers of the modules, and the errors (problems.py)
 │   │   └── wiring/              # what puts each module together
@@ -190,11 +191,9 @@ In `core/services/` — shared by the web routers and the command line.
 | `subject_download_service` | Download subject sets. |
 | `validation_service` | Validation & audit. |
 | `metadata_service` | Update metadata. |
-| `classifications_export_service` | Retrieve classifications — the CSV. |
 | `trapper_import_service` | Importing those CSVs into Trapper, through its API. |
 | `id_lists` | `IdLists` — the whitelist/blacklist of media or subject ids (the blacklist wins). |
 | `subjects_service` | The *Subjects* tool: lookup by id, and a subject set's pages. |
-| `annotations/` | Per-workflow extractors and voters (see [section 7](#7-adding-a-zooniverse-workflow)). |
 
 ### panoptes-client and threads
 
@@ -345,7 +344,7 @@ The full, live reference is FastAPI's own, at `/docs` while the backend runs. In
 ## 7. Adding a Zooniverse workflow
 
 A workflow's classifications can only be exported with a **mapping** and a **voter** — its
-questions and species are its own. In `src/wildintel_zooniverse/core/services/annotations/`:
+questions and species are its own. In `src/wildintel_zooniverse/modules/classifications/domain/`:
 
 1. **Mapping** (`mappings.py`) — a dictionary from every Zooniverse choice of the workflow to its
    Trapper name. Start from `**COMMON` (`NOANIMAL` → `"blank"`, `HUMANORVEHICLE` → `"human"`,

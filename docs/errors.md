@@ -29,6 +29,10 @@ A name needs at least one letter or digit.
 
 It finished or was discarded. Start a new one.
 
+## The workflow can't be exported { #workflow-not-exportable }
+
+The app has no mapping nor voter for it. The detail lists the workflows it can export.
+
 ## Trapper refused the account { #trapper-not-authorized }
 
 Check the username and password in **Settings → Trapper**.
