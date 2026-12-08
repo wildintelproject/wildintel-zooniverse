@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 class TrapperCredentials(BaseModel):
     # Any of these left blank falls back to settings.toml (see
-    # services.trapper_service.resolve_credentials).
+    # TrapperService.resolve_credentials).
     url: Optional[str] = None
     username: Optional[str] = None
     password: Optional[str] = None
@@ -63,7 +63,7 @@ class SaveSelectionRequest(BaseModel):
 
 
 class UploadCriteria(BaseModel):
-    """Which of the selection's images get uploaded — see services.sampling.
+    """Which of the selection's images get uploaded — see modules.trapper.domain.sampling.
     The defaults are wildintel-tools' own."""
 
     # Seconds between two consecutive images that still keep them in the

@@ -1,22 +1,22 @@
 """Puts the export of the classifications together (modules.classifications).
 
-Zooniverse and Trapper are still core/, not modules: their side of the export is here until they are."""
+Zooniverse is still core/, not a module: its side of the export is here until it is."""
 from __future__ import annotations
 
-from collections.abc import Iterator
 from functools import cache
 
 from dishka import Provider, Scope, provide
 
-from wildintel_zooniverse.core.services import trapper_service, zooniverse_service
+from wildintel_zooniverse.core.services import zooniverse_service
 from wildintel_zooniverse.core.services.subject_media import media_id_of
 from wildintel_zooniverse.entrypoints.wiring.settings import settings_service
+from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
 from wildintel_zooniverse.modules.classifications.application.use_cases import ClassificationsExportUseCases
-from wildintel_zooniverse.modules.classifications.domain.export import TrapperSource
 from wildintel_zooniverse.modules.classifications.domain.ports import (
-    ClassificationsExportService, TrapperObservations, ZooniverseExports,
+    ClassificationsExportService, ZooniverseExports,
 )
 from wildintel_zooniverse.modules.classifications.infrastructure.export_folders import ExportFolders
+from wildintel_zooniverse.modules.classifications.infrastructure.trapper_observations import TrapperObservationsOfTrapper
 from wildintel_zooniverse.modules.classifications.infrastructure.web_downloads import WebDownloads
 from wildintel_zooniverse.shared import folders
 
@@ -36,16 +36,11 @@ class _Zooniverse(ZooniverseExports):
         zooniverse_service.generate_classifications_export(*credentials, workflow_id)
 
 
-class _Trapper(TrapperObservations):
-    def by_deployment(self, source: TrapperSource) -> Iterator[tuple[str, dict[int, list[int]]]]:
-        return trapper_service.observation_index_stream(source.url, source.username, source.password, source.selection)
-
-
 @cache
 def export_service() -> ClassificationsExportService:
     """Also for the command line, which has no container to ask."""
     return ClassificationsExportUseCases(
-        _Zooniverse(), _Trapper(), WebDownloads(), ExportFolders(), settings_service(),
+        _Zooniverse(), TrapperObservationsOfTrapper(trapper_api()), WebDownloads(), ExportFolders(), settings_service(),
         lambda: folders.get_app_documents_dir(), media_id_of,
     )
 

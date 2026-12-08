@@ -76,8 +76,9 @@ Moved so far:
 [`reports`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/reports/README.md),
 [`backup`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/backup/README.md),
 [`sessions`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/sessions/README.md),
-[`settings`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/settings/README.md) and
-[`classifications`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/classifications/README.md). `shared/` holds what every part may use (folders, log, version, desktop).
+[`settings`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/settings/README.md),
+[`classifications`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/classifications/README.md) and
+[`trapper`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/trapper/README.md). `shared/` holds what every part may use (folders, log, version, desktop).
 `core/`, `cli/` and `web/` hold what is still to move. `tests/unit/test_architecture.py` holds the rules between
 layers; new code goes into a module.
 
@@ -137,7 +138,7 @@ in `src/wildintel_zooniverse/web/.env` or `~/.config/wildintel_zooniverse_web/.e
 ```text
 wildintel-zooniverse/
 ├── src/wildintel_zooniverse/
-│   ├── modules/                 # reports, backup, sessions, settings, classifications — domain / application / infrastructure
+│   ├── modules/                 # reports, backup, sessions, settings, classifications, trapper — domain / application / infrastructure
 │   ├── entrypoints/
 │   │   ├── api/                 # the routers of the modules, and the errors (problems.py)
 │   │   └── wiring/              # what puts each module together
@@ -183,15 +184,12 @@ In `core/services/` — shared by the web routers and the command line.
 
 | Module | Responsibility |
 |---|---|
-| `trapper_service` | Trapper navigation (projects → collection → deployments) and per-deployment fetches: media for sampling (`selections_stream`), media names for metadata (`media_index_stream`), observation ids for exports (`observation_index_stream`). Always one deployment at a time: a big collection times out in one request, and several at once make Trapper answer 500. |
-| `sampling` | The image selection — candidates, sequences, middle-sequence filter, sampling. Pure functions. |
 | `zooniverse_service` | Everything panoptes-client: login, projects, subject sets, subjects, workflows, exports, creating/updating subjects. |
 | `upload_service` | The upload pipeline (dry run and real) — see below. |
 | `retry` | `RetryPolicy` — tenacity with exponential backoff, cancellable. |
 | `subject_download_service` | Download subject sets. |
 | `validation_service` | Validation & audit. |
 | `metadata_service` | Update metadata. |
-| `trapper_import_service` | Importing those CSVs into Trapper, through its API. |
 | `id_lists` | `IdLists` — the whitelist/blacklist of media or subject ids (the blacklist wins). |
 | `subjects_service` | The *Subjects* tool: lookup by id, and a subject set's pages. |
 
@@ -370,7 +368,7 @@ cd frontend && npm test                 # frontend (Vitest)
 cd frontend && npx tsc -b && npm run lint
 ```
 
-- **Backend** — `tests/unit/`, FastAPI's `TestClient`. Trapper (`core.services.trapper_service._client`)
+- **Backend** — `tests/unit/`, FastAPI's `TestClient`. Trapper (`modules.trapper.infrastructure.sdk._client`)
   and panoptes-client are **always faked**: no test touches the network. `conftest.py` points
   `HOME` and the config/documents folders at a temporary directory, so tests never touch a real
   `settings.toml` or sessions.

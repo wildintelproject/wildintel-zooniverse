@@ -27,8 +27,9 @@ from collections import OrderedDict, defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass
 
+from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
 from wildintel_zooniverse.core.schemas.requests import TrapperSelection, UploadCriteria
-from wildintel_zooniverse.core.services import trapper_service, zooniverse_service
+from wildintel_zooniverse.core.services import zooniverse_service
 from wildintel_zooniverse.core.services.upload_service import trapper_metadata
 
 logger = logging.getLogger(__name__)
@@ -109,7 +110,7 @@ def validate_stream(
     right away (errors raise here)."""
     subject_set = zooniverse_service.subject_set_info(*zooniverse, subject_set_id)
     selections = (
-        trapper_service.selections_stream(trapper.url, trapper.username, trapper.password, trapper.selection, trapper.criteria)
+        trapper_api().selections_stream(trapper.url, trapper.username, trapper.password, trapper.selection, trapper.criteria)
         if trapper else None
     )
 

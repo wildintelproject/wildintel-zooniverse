@@ -80,7 +80,7 @@ def fake(monkeypatch):
     client.classification_results.where_project_results.side_effect = lambda cp, deployment, **_: iter(
         SimpleNamespace(mediaID=m.mediaID, observationType="animal") for m in media[deployment]
     )
-    with patch("wildintel_zooniverse.core.services.trapper_service._client", return_value=client) as factory:
+    with patch("wildintel_zooniverse.modules.trapper.infrastructure.sdk._client", return_value=client) as factory:
         yield factory
 
 

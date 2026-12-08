@@ -12,7 +12,8 @@ from fastapi.responses import StreamingResponse
 from panoptes_client.panoptes import PanoptesAPIException
 
 from wildintel_zooniverse.entrypoints.api import problems
-from wildintel_zooniverse.web.api.routers import trapper, zooniverse
+from wildintel_zooniverse.web.api.routers import zooniverse
+from wildintel_zooniverse.entrypoints.api import trapper
 from wildintel_zooniverse.core.schemas.requests import UploadRunRequest
 from wildintel_zooniverse.core.services import upload_service
 from wildintel_zooniverse.shared.logging_setup import debugging

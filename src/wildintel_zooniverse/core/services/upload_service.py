@@ -39,12 +39,13 @@ import httpx
 import requests
 from panoptes_client.panoptes import PanoptesAPIException
 
+from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
 from wildintel_zooniverse.entrypoints.wiring import config
 from wildintel_zooniverse.core.schemas.requests import TrapperSelection, UploadCriteria, ZooniverseDestination
-from wildintel_zooniverse.core.services import trapper_service, zooniverse_service
+from wildintel_zooniverse.core.services import zooniverse_service
 from wildintel_zooniverse.core.services.retry import RetryPolicy, download_retryable
 from wildintel_zooniverse.core.services.id_lists import IdLists
-from wildintel_zooniverse.core.services.sampling import Candidate
+from wildintel_zooniverse.modules.trapper.domain.sampling import Candidate
 from wildintel_zooniverse.shared.logging_setup import debugging
 from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
 
@@ -350,7 +351,7 @@ def run_stream(
     starts."""
     settings = settings or TransferSettings.from_config()
     destination = run.destination
-    selections = trapper_service.selections_stream(*trapper, run.selection, run.criteria, task_id=run.task_id)
+    selections = trapper_api().selections_stream(*trapper, run.selection, run.criteria, task_id=run.task_id)
     if dry_run:
         existing = zooniverse_service.find_subject_set(*zooniverse, destination.project.id, destination.subject_set_name)
         subject_set_id, exists = (existing["id"] if existing else None), existing is not None

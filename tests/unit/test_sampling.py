@@ -1,8 +1,8 @@
-"""services.sampling — the same image selection wildintel-tools makes."""
+"""modules.trapper.domain.sampling — the same image selection wildintel-tools makes."""
 from datetime import datetime, timedelta
 
 from wildintel_zooniverse.core.schemas.requests import UploadCriteria
-from wildintel_zooniverse.core.services.sampling import Candidate, sample_sequence, select_deployment, split_sequences
+from wildintel_zooniverse.modules.trapper.domain.sampling import Candidate, sample_sequence, select_deployment, split_sequences
 
 T0 = datetime(2024, 9, 4, 12, 0)
 

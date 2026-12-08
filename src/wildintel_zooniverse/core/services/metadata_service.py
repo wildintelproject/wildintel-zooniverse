@@ -25,9 +25,10 @@ from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
+from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
 from wildintel_zooniverse.entrypoints.wiring import config
 from wildintel_zooniverse.core.schemas.requests import TrapperSelection
-from wildintel_zooniverse.core.services import trapper_service, zooniverse_service
+from wildintel_zooniverse.core.services import zooniverse_service
 from wildintel_zooniverse.core.services.id_lists import IdLists
 from wildintel_zooniverse.core.services.retry import RetryPolicy
 from wildintel_zooniverse.core.services.upload_service import trapper_metadata, upload_retryable
@@ -142,7 +143,7 @@ def update_stream(
     logger.info("%s of subject set %s from Trapper collection %s",
                 "Metadata dry run" if dry_run else "Metadata update", subject_set_id, trapper.selection.collection.pk)
     subject_set = zooniverse_service.subject_set_info(*zooniverse, subject_set_id)
-    index_stream = trapper_service.media_index_stream(trapper.url, trapper.username, trapper.password, trapper.selection)
+    index_stream = trapper_api().media_index_stream(trapper.url, trapper.username, trapper.password, trapper.selection)
 
     def events() -> Iterator[dict]:
         yield {"type": "trapper", "total": len(trapper.selection.deployments)}

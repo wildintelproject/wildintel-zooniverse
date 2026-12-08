@@ -39,7 +39,7 @@ def fake_trapper():
     client.deployments.by_collection_with_counts.return_value = [
         (_deployment(5, "R0033-DONA_0007_B"), 200), (_deployment(4, "r0033-dona_0001_a"), 150),
     ]
-    with patch("wildintel_zooniverse.core.services.trapper_service._client", return_value=client) as factory:
+    with patch("wildintel_zooniverse.modules.trapper.infrastructure.sdk._client", return_value=client) as factory:
         yield SimpleNamespace(client=client, factory=factory)
 
 

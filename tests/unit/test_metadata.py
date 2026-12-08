@@ -69,7 +69,7 @@ def fake(monkeypatch):
     client.classification_media.where_project_media.side_effect = lambda *a, **k: iter(
         SimpleNamespace(mediaID=m, deploymentID="r0033-dona_0001_a", fileName=f"IMG_{m}.JPG") for m in (1, 2, 3)
     )
-    with patch("wildintel_zooniverse.core.services.trapper_service._client", return_value=client):
+    with patch("wildintel_zooniverse.modules.trapper.infrastructure.sdk._client", return_value=client):
         yield saved
 
 

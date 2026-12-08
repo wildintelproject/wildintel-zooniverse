@@ -1,4 +1,4 @@
-"""modules.sessions — the deployment cache (see trapper_service's own tests for the /api/trapper/upload-preview
+"""modules.sessions — the deployment cache (see the Trapper tests for the /api/trapper/upload-preview
 integration), and which ids it accepts."""
 import pytest
 from fastapi.testclient import TestClient

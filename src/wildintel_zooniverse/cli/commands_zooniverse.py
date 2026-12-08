@@ -9,6 +9,7 @@ from typing import Annotated, Optional
 import typer
 from rich.table import Column, Table
 
+from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
 from wildintel_zooniverse.entrypoints.wiring.classifications import export_service
 from wildintel_zooniverse.modules.classifications.domain.export import TrapperSource
 from wildintel_zooniverse.cli.common import (
@@ -22,8 +23,7 @@ from wildintel_zooniverse.cli.commands_upload import (
 from wildintel_zooniverse.cli.common import criteria as make_criteria
 from wildintel_zooniverse.cli.render import ItemsView, progress_bars, run
 from wildintel_zooniverse.core.services import (
-    metadata_service, subject_download_service, trapper_import_service,
-    validation_service,
+    metadata_service, subject_download_service, validation_service,
 )
 from wildintel_zooniverse.core.services.id_lists import IdLists
 
@@ -148,7 +148,7 @@ def export(
         console.print(f"Import them into Trapper with --upload, or at {result['trapper_import_url']}")
         return
     files = [Path(f["path"]) for f in result["files"]]
-    imports = call(lambda: trapper_import_service.import_stream(trapper, selection.classification_project.pk, files, approve=approve))
+    imports = call(lambda: trapper_api().import_stream(trapper, selection.classification_project.pk, files, approve=approve))
     failed = 0
 
     def show(e: dict) -> None:

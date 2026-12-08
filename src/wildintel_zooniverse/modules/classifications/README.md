@@ -18,4 +18,5 @@ how each workflow is read and voted, in `domain/registry.py`, `mappings.py`, `ex
 - `application/use_cases.py` — the run of an export.
 - `infrastructure/` — the download (`web_downloads.py`) and the files (`export_folders.py`).
 
-Zooniverse and Trapper are not modules yet: their adapters are in `entrypoints/wiring/classifications.py` meanwhile.
+Trapper is asked through the contract of its module (`infrastructure/trapper_observations.py`). Zooniverse is not a
+module yet: its adapter is in `entrypoints/wiring/classifications.py` meanwhile.
