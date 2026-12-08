@@ -18,6 +18,7 @@ from wildintel_zooniverse.entrypoints.wiring.container import sessions_service
 from wildintel_zooniverse.modules.sessions.domain.session import new_task_id
 from wildintel_zooniverse.entrypoints.wiring.container import zooniverse_api
 from wildintel_zooniverse.entrypoints.wiring.container import downloads_api
+from wildintel_zooniverse.entrypoints.wiring.container import export_service
 
 runner = CliRunner()
 
@@ -260,3 +261,48 @@ def test_check_missing_media_report_is_a_media_list(fake_trapper, tmp_path):
     from wildintel_zooniverse.entrypoints.cli.id_parsing import parse_ids
     # What import --media @FILE reads.
     assert parse_ids(out.read_text(), "media") == ([3], 0)
+
+
+@pytest.mark.parametrize("options, compared", [([], False), (["--rp", "2", "--cp", "10", "-c", "33"], True)])
+def test_check_subject_set_compares_with_trapper_only_if_asked(fake_trapper, tmp_path, options, compared):
+    extra = {"compared": True, "expected": 2, "missing": [], "extra": [], "deployments": []} if compared else {}
+    out = tmp_path / "check.json"
+    with patch.object(validation_api(), "validate_stream", return_value=iter([_report(**extra), {"type": "done"}])) as stream:
+        result = runner.invoke(app, ["check-subject-set", "5", *options, "-o", str(out)])
+    assert result.exit_code == 0, result.output
+    assert (stream.call_args.args[2] is not None) is compared
+    assert "type" not in json.loads(out.read_text())
+
+
+def test_check_subject_set_needs_all_of_trapper_s_options():
+    result = runner.invoke(app, ["check-subject-set", "5", "--rp", "2"])
+    assert result.exit_code == 1 and "--collection" in result.output
+
+
+def test_export_shows_each_step_and_imports_the_files(fake_trapper, tmp_path):
+    path = str(tmp_path / "observations.csv")
+    done = {"type": "done", "workflow": {"id": 7, "name": "Animals"}, "subjects": 2, "trapper_media": 2, "exported": 2,
+            "observations": 2, "rows": 2, "merged_subjects": 0, "skipped": {"no_votes": 1}, "samples": {},
+            "files": [{"path": path, "rows": 2, "bytes": 10}], "zoo_annotations_file": None, "raw_export_file": None,
+            "output_dir": str(tmp_path), "run_dir": None, "trapper_import_url": "https://trapper.example.org/import"}
+    events = [
+        {"type": "export", "state": "generating", "updated_at": None},
+        {"type": "export", "state": "ready", "updated_at": "2026-01-02T03:04:05"},
+        {"type": "classifications", "rows": 5, "bytes": 100, "total_bytes": 200},
+        {"type": "classifications_done", "rows": 10, "subjects": 2},
+        {"type": "trapper", "total": 1},
+        {"type": "deployment", "deployment_id": "R0033-DONA_0001_A", "media": 2, "observations": 2},
+        {"type": "subjects", "total": 2},
+        {"type": "progress", "done": 2},
+        done,
+    ]
+    imported = [{"type": "file", "path": path, "index": 1, "total": 1},
+                {"type": "imported", "path": path, "message": None, "task_id": "t1"},
+                {"type": "done", "imported": 1, "failed": 0}]
+    with patch.object(export_service(), "export_stream", return_value=iter(events)), \
+         patch.object(trapper_api(), "import_stream", return_value=iter(imported)) as imports:
+        result = runner.invoke(app, ["export", "--wf", "7", "--rp", "2", "--cp", "10", "-c", "33", "-o", str(tmp_path), "--upload"])
+    assert result.exit_code == 0, result.output
+    assert "Animals (7)" in result.output and "t1" in result.output
+    assert imports.call_args.args[1] == 10
+

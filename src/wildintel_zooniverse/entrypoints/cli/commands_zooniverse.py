@@ -3,12 +3,20 @@ download_ss, update-metadata and check-* / uploaded_media, on the web
 app's core (its Export page and its Utils)."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Annotated, Optional
 
 import typer
+from rich.progress import TaskID
 from rich.table import Column, Table
 
+from wildintel_zooniverse.modules.classifications.domain.records import ExportDone, ExportEvent
+from wildintel_zooniverse.modules.metadata.domain.records import MetadataEvent, SubjectChanged
+from wildintel_zooniverse.modules.trapper.domain.records import ImportEvent
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection
+from wildintel_zooniverse.modules.validation.domain.records import Report, ValidationEvent
+from wildintel_zooniverse.modules.zooniverse.domain.records import DownloadDone, DownloadEvent
 from wildintel_zooniverse.entrypoints.wiring.container import metadata_api
 from wildintel_zooniverse.entrypoints.wiring.container import validation_api
 from wildintel_zooniverse.modules.metadata.domain.changes import TrapperSource as MetadataSource
@@ -18,8 +26,8 @@ from wildintel_zooniverse.entrypoints.wiring.container import trapper_api
 from wildintel_zooniverse.entrypoints.wiring.container import export_service
 from wildintel_zooniverse.modules.classifications.domain.export import TrapperSource
 from wildintel_zooniverse.entrypoints.cli.common import (
-    call, console, fail, id_list, output_path, pk_list, resolve_selection, trapper_credentials, write_json,
-    zooniverse_credentials,
+    TrapperLogin, call, console, fail, id_list, output_path, pk_list, resolve_selection, trapper_credentials,
+    write_json, zooniverse_credentials,
 )
 from wildintel_zooniverse.entrypoints.cli.commands_upload import (
     ClassificationProject, CollapseEmpty, Deployments, ExcludeDeployments, ImagesPerSequence, MaxInterval,
@@ -37,11 +45,11 @@ Yes = Annotated[bool, typer.Option("--yes", "-y", help="Don't ask for confirmati
 Verbose = Annotated[bool, typer.Option("--verbose", help="Show every item as it's done.")]
 
 
-def _selection(rp, cp, collection, deployments=None, exclude_deployments=None, *, required: bool = True):
-    """The Trapper credentials and selection — None, None when not asked for
-    and not required."""
-    if rp is None and cp is None and collection is None and not required:
-        return None, None
+def _selection(
+    rp: int | None, cp: int | None, collection: int | None, deployments: str | None = None,
+    exclude_deployments: str | None = None,
+) -> tuple[TrapperLogin, TrapperSelection]:
+    """The Trapper credentials and selection the options name."""
     if rp is None or cp is None or collection is None:
         raise fail("Give the Trapper --rp, --cp and --collection.")
     trapper = trapper_credentials()
@@ -52,12 +60,12 @@ def _subject_lists(white_list: str | None, black_list: str | None) -> IdLists:
     return IdLists.of(id_list(white_list, "subject", "--white-list"), id_list(black_list, "subject", "--black-list"))
 
 
-def _failures(failures: list[dict], id_key: str, title: str = "Failed") -> None:
+def _failures(failures: list[Mapping[str, object]], id_key: str, title: str = "Failed") -> None:
     if not failures:
         return
     table = Table(id_key.replace("_", " ").capitalize(), "Error", title=f"{title} ({len(failures)})", title_justify="left")
     for f in failures[:50]:
-        table.add_row(str(f[id_key]), f.get("detail", ""))
+        table.add_row(str(f[id_key]), str(f.get("detail", "")))
     console.print(table)
 
 
@@ -86,13 +94,13 @@ def export(
         classified_by=classified_by, max_file_size_mb=max_file_size,
     ))
 
-    result: dict = {}
+    result: ExportDone | None = None
     with progress_bars() as progress:
-        tasks: dict[str, int] = {}
+        tasks: dict[str, TaskID] = {}
 
-        def handle(e: dict) -> None:
-            kind = e["type"]
-            if kind == "export":
+        def handle(e: ExportEvent) -> None:
+            nonlocal result
+            if e["type"] == "export":
                 if "export" not in tasks:
                     tasks["export"] = progress.add_task("Zooniverse's classifications export", total=None, count="")
                 if e["state"] == "ready":
@@ -100,33 +108,34 @@ def export(
                                     description=f"[green]✓[/green] Classifications export of {(e['updated_at'] or '')[:16].replace('T', ' ')}")
                 else:
                     progress.update(tasks["export"], description="Zooniverse is generating the classifications export…")
-            elif kind == "classifications":
+            elif e["type"] == "classifications":
                 if "rows" not in tasks:
                     tasks["rows"] = progress.add_task("Downloading classifications", total=e["total_bytes"])
                 mb = f"{e['bytes'] / 1e6:,.0f}" + (f"/{e['total_bytes'] / 1e6:,.0f}" if e["total_bytes"] else "")
                 progress.update(tasks["rows"], completed=e["bytes"], count=f"{mb} MB",
                                 description=f"Downloading classifications ({e['rows']:,} rows)")
-            elif kind == "classifications_done":
+            elif e["type"] == "classifications_done":
                 if "rows" in tasks:
                     t = progress.tasks[tasks["rows"]]
                     progress.update(tasks["rows"], total=t.completed or 1, completed=t.completed or 1)
                 else:
                     tasks["rows"] = progress.add_task("", total=1, completed=1, count="")
                 progress.update(tasks["rows"], description=f"[green]✓[/green] {e['rows']:,} classifications of {e['subjects']:,} subjects")
-            elif kind == "trapper":
+            elif e["type"] == "trapper":
                 tasks["trapper"] = progress.add_task("Trapper's observations (deployments)", total=e["total"])
-            elif kind == "deployment":
+            elif e["type"] == "deployment":
                 progress.advance(tasks["trapper"])
-            elif kind == "subjects":
+            elif e["type"] == "subjects":
                 tasks["subjects"] = progress.add_task("Voting subjects", total=e["total"])
-            elif kind == "progress":
+            elif e["type"] == "progress":
                 progress.update(tasks["subjects"], completed=e["done"])
-            elif kind == "done":
-                result.update(e)
+            elif e["type"] == "done":
+                result = e
 
         finished = call(lambda: run(events, handle))
     if not finished:
         raise typer.Exit(1)
+    assert result is not None  # a run to the end closes with "done"
 
     table = Table(show_header=False, box=None, padding=(0, 2))
     table.add_row("Workflow", f"{result['workflow']['name']} ({result['workflow']['id']})")
@@ -153,7 +162,7 @@ def export(
     imports = call(lambda: trapper_api().import_stream(trapper, selection.classification_project.pk, files, approve=approve))
     failed = 0
 
-    def show(e: dict) -> None:
+    def show(e: ImportEvent) -> None:
         nonlocal failed
         if e["type"] == "file":
             console.print(f"Importing {Path(e['path']).name} ({e['index']}/{e['total']})…")
@@ -185,21 +194,22 @@ def download_ss(
     events = call(lambda: downloads_api().download_stream(
         zoo, ids, folder, overwrite=overwrite, subjects=_subject_lists(white_list, black_list),
     ))
-    result: dict = {}
+    result: DownloadDone | None = None
     with progress_bars() as progress:
         view = ItemsView(progress, verbose)
 
-        def handle(e: dict) -> None:
+        def handle(e: DownloadEvent) -> None:
+            nonlocal result
             if e["type"] == "subject_set":
                 view.group(e["id"], f"{e['name']} ({e['id']})", e["total"])
             elif e["type"] == "subject":
                 view.item(e["subject_set_id"], e["status"], e, e["file_name"])
             elif e["type"] == "done":
-                result.update(e)
+                result = e
 
         call(lambda: run(events, handle))
     _failures(view.failures, "subject_id")
-    if result:
+    if result is not None:
         console.print(
             f"[green]✔[/green] {result['downloaded']:,} downloaded, {result['existing']:,} already there, "
             f"{result['filtered_out']:,} left out by the subject lists, {result['failed']:,} failed — {result['output_dir']}"
@@ -226,26 +236,21 @@ def update_metadata(
         zoo, subject_set, MetadataSource(*trapper, selection), dry_run=dry_run,
         subjects=_subject_lists(white_list, black_list),
     ))
-    changes: list[dict] = []
-    result: dict = {}
+    changes: list[SubjectChanged] = []
     with progress_bars() as progress:
         view = ItemsView(progress, verbose)
 
-        def handle(e: dict) -> None:
-            kind = e["type"]
-            if kind == "trapper":
+        def handle(e: MetadataEvent) -> None:
+            if e["type"] == "trapper":
                 view.group("trapper", "Trapper's media (deployments)", e["total"])
-            elif kind == "deployment":
+            elif e["type"] == "deployment":
                 progress.advance(view.tasks["trapper"])
-            elif kind == "subjects":
+            elif e["type"] == "subjects":
                 view.group("subjects", f"{e['name']} ({e['id']})", e["total"])
-            elif kind == "subject":
+            elif e["type"] == "subject":
                 view.item("subjects", e["status"], e, f"#{e['subject_id']}")
                 if e["status"] in ("would_update", "updated") and len(changes) < 50:
                     changes.append(e)
-            elif kind == "done":
-                result.update(e)
-
         call(lambda: run(events, handle))
     if changes:
         table = Table("Subject", "Field", Column("Now", overflow="fold"), Column("New", overflow="fold"), title="Changes" + (" (first 50)" if len(changes) >= 50 else ""), title_justify="left")
@@ -262,34 +267,34 @@ def update_metadata(
 
 # ── Checks ────────────────────────────────────────────────────────────────────
 
-def _validate(subject_set: int, trapper=None, selection=None, crit=None) -> dict:
+def _validate(subject_set: int, comparison: TrapperComparison | None = None) -> Report:
     zoo = zooniverse_credentials()
-    comparison = (TrapperComparison(*trapper, selection, crit) if selection is not None else None)
     events = call(lambda: validation_api().validate_stream(zoo, subject_set, comparison))
-    report: dict = {}
+    report: Report | None = None
     with progress_bars() as progress:
-        tasks: dict[str, int] = {}
+        tasks: dict[str, TaskID] = {}
 
-        def handle(e: dict) -> None:
-            kind = e["type"]
-            if kind == "subjects":
+        def handle(e: ValidationEvent) -> None:
+            nonlocal report
+            if e["type"] == "subjects":
                 tasks["subjects"] = progress.add_task(f"Listing {e['name']} ({e['id']})", total=e["total"])
-            elif kind == "progress":
+            elif e["type"] == "progress":
                 progress.update(tasks["subjects"], completed=e["done"])
-            elif kind == "trapper":
+            elif e["type"] == "trapper":
                 tasks["trapper"] = progress.add_task("Trapper's selection (deployments)", total=e["total"])
-            elif kind == "deployment":
+            elif e["type"] == "deployment":
                 progress.advance(tasks["trapper"])
-            elif kind == "report":
-                report.update(e)
+            elif e["type"] == "report":
+                report = e
 
         finished = call(lambda: run(events, handle))
     if not finished:
         raise typer.Exit(1)
+    assert report is not None  # a run to the end has reported
     return report
 
 
-def _save(report_part, output: Path | None, name: str, subject_set: int) -> None:
+def _save(report_part: object, output: Path | None, name: str, subject_set: int) -> None:
     path = output_path(output, "reports", f"{name}_ss{subject_set}_", ".json")
     write_json(path, report_part)
     console.print(f"Written to {path}")
@@ -305,12 +310,13 @@ def check_subject_set(
     output: Output = None,
 ) -> None:
     """Every check at once: duplicated media, unmatched subjects, metadata — and, with the Trapper collection, missing and extra images."""
-    trapper, selection = _selection(rp, cp, collection, deployments, exclude_deployments, required=False)
-    crit = (
-        make_criteria(max_interval, n_images_seq, only_classified, remove_middle_humans, remove_middle_vehicles, collapse_empty_sequences)
-        if selection else None
-    )
-    report = _validate(subject_set, trapper, selection, crit)
+    comparison = None
+    # Trapper's part is optional: any of the three asks for it
+    if rp is not None or cp is not None or collection is not None:
+        trapper, selection = _selection(rp, cp, collection, deployments, exclude_deployments)
+        crit = make_criteria(max_interval, n_images_seq, only_classified, remove_middle_humans, remove_middle_vehicles, collapse_empty_sequences)
+        comparison = TrapperComparison(*trapper, selection, crit)
+    report = _validate(subject_set, comparison)
     table = Table(show_header=False, box=None, padding=(0, 2), title=f"{report['subject_set']['name']} ({subject_set})", title_justify="left")
     table.add_row("Subjects", f"{report['subjects']:,}")
     table.add_row("Trapper images", f"{report['media']:,}")
@@ -344,7 +350,7 @@ def check_missing_media(
     """The images an import with these criteria would upload that aren't in the subject set — and those in it it wouldn't."""
     trapper, selection = _selection(rp, cp, collection, deployments, exclude_deployments)
     crit = make_criteria(max_interval, n_images_seq, only_classified, remove_middle_humans, remove_middle_vehicles, collapse_empty_sequences)
-    report = _validate(subject_set, trapper, selection, crit)
+    report = _validate(subject_set, TrapperComparison(*trapper, selection, crit))
     table = Table("Media", Column("Deployment", no_wrap=True), "File", title=f"Missing: {len(report['missing']):,} of {report['expected']:,}", title_justify="left")
     for m in report["missing"][:100]:
         table.add_row(str(m["media_id"]), m["deployment_id"], m["file_name"])

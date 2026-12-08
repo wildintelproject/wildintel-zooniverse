@@ -35,7 +35,7 @@ def parse_ids(text: str, kind: IdKind) -> tuple[list[int], int]:
     header = [h.strip().strip('"').lower() for h in re.split(r"[,;\t]", lines[0])]
     column = next((i for i, h in enumerate(header) if h in _COLUMNS[kind]), None)
     if column is not None:
-        tokens = []
+        tokens: list[str] = []
         for line in lines[1:]:
             cells = re.split(r"[,;\t]", line)
             if column < len(cells):
