@@ -55,9 +55,9 @@ def _media(media_id, minute, deployment="R0033-DONA_0001_A"):
 
 @pytest.fixture(autouse=True)
 def _no_listed_subjects():
-    from wildintel_zooniverse.core.services import validation_service
+    from wildintel_zooniverse.entrypoints.wiring.validation import validation_api
 
-    validation_service._LISTED.clear()
+    validation_api()._listed.clear()
 
 
 @pytest.fixture

@@ -79,8 +79,10 @@ Moved so far:
 [`settings`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/settings/README.md),
 [`classifications`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/classifications/README.md),
 [`trapper`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/trapper/README.md),
-[`zooniverse`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/zooniverse/README.md) and
-[`upload`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/upload/README.md). `shared/` holds what every part may use (folders, log, version, desktop, retries, id lists).
+[`zooniverse`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/zooniverse/README.md),
+[`upload`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/upload/README.md),
+[`validation`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/validation/README.md) and
+[`metadata`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/metadata/README.md). `shared/` holds what every part may use (folders, log, version, desktop, retries, id lists).
 `core/`, `cli/` and `web/` hold what is still to move. `tests/unit/test_architecture.py` holds the rules between
 layers; new code goes into a module.
 
@@ -140,7 +142,7 @@ in `src/wildintel_zooniverse/web/.env` or `~/.config/wildintel_zooniverse_web/.e
 ```text
 wildintel-zooniverse/
 ├── src/wildintel_zooniverse/
-│   ├── modules/                 # reports, backup, sessions, settings, classifications, trapper, zooniverse, upload — domain / application / infrastructure
+│   ├── modules/                 # reports, backup, sessions, settings, classifications, trapper, zooniverse, upload, validation, metadata — domain / application / infrastructure
 │   ├── entrypoints/
 │   │   ├── api/                 # the routers of the modules, and the errors (problems.py)
 │   │   └── wiring/              # what puts each module together
@@ -181,12 +183,8 @@ wildintel-zooniverse/
 
 ### Services
 
-In `core/services/` — shared by the web routers and the command line.
-
-| Module | Responsibility |
-|---|---|
-| `validation_service` | Validation & audit. |
-| `metadata_service` | Update metadata. |
+What the app does is in `modules/`, one folder per subject, each with its own README saying its contract. The web
+routers and the command line ask them through those contracts.
 
 ### panoptes-client and threads
 

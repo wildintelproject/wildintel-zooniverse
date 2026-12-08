@@ -1,5 +1,5 @@
-"""FastAPI router — updating a subject set's metadata from Trapper (the
-Utils page; see services.metadata_service)."""
+"""/api/metadata — updating a subject set's metadata from Trapper (the
+Utils page; modules.metadata)."""
 from __future__ import annotations
 
 import json
@@ -15,7 +15,8 @@ from wildintel_zooniverse.entrypoints.api import upload
 from wildintel_zooniverse.entrypoints.api import zooniverse
 from wildintel_zooniverse.entrypoints.api import trapper
 from wildintel_zooniverse.core.schemas.requests import UpdateMetadataRequest
-from wildintel_zooniverse.core.services import metadata_service
+from wildintel_zooniverse.modules.metadata.domain.changes import TrapperSource
+from wildintel_zooniverse.modules.metadata.domain.ports import MetadataService
 from wildintel_zooniverse.shared.id_lists import IdLists
 from wildintel_zooniverse.shared.logging_setup import debugging
 from wildintel_zooniverse.modules.reports.domain.ports import ReportsService
@@ -26,18 +27,20 @@ logger = logging.getLogger(__name__)
 
 
 @router.post("/update")
-def update_metadata(req: UpdateMetadataRequest, reports: FromDishka[ReportsService]) -> StreamingResponse:
+def update_metadata(
+    req: UpdateMetadataRequest, reports: FromDishka[ReportsService], metadata: FromDishka[MetadataService],
+) -> StreamingResponse:
     """Updates — or, as a dry run (the default), only reports what it would
     change in — the subject set's metadata, as NDJSON (see
-    metadata_service.update_stream for its lines), then {"type": "error",
+    MetadataService.update_stream for its lines), then {"type": "error",
     "detail": ...} if something fails midway. The request going away (Stop)
     stops it."""
     zoo_creds = zooniverse._resolve(req)
     t = req.trapper
     url, username, password = trapper._resolve(t.model_copy(update={"url": t.url or t.selection.url}))
-    source = metadata_service.TrapperSource(url, username, password, t.selection)
+    source = TrapperSource(url, username, password, t.selection)
     try:
-        events = metadata_service.update_stream(
+        events = metadata.update_stream(
             zoo_creds, req.subject_set_id, source, dry_run=req.dry_run,
             subjects=IdLists.of(req.include_subjects, req.exclude_subjects),
         )

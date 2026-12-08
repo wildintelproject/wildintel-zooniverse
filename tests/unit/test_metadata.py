@@ -8,6 +8,9 @@ from fastapi.testclient import TestClient
 from wildintel_zooniverse.modules.zooniverse.infrastructure import panoptes as panoptes_adapter
 from wildintel_zooniverse.entrypoints.wiring.zooniverse import zooniverse_api
 from wildintel_zooniverse.modules.zooniverse.domain.subjects import media_id_from_name
+from wildintel_zooniverse.entrypoints.wiring.metadata import metadata_api
+from wildintel_zooniverse.modules.metadata.domain.changes import UpdateSettings, expected_metadata
+from wildintel_zooniverse.shared.retry import RetryPolicy
 
 TRAPPER = "https://trapper.example.org"
 SELECTION = {
@@ -32,9 +35,7 @@ def _ndjson(response):
 
 
 def _right(media_id):
-    from wildintel_zooniverse.core.services import metadata_service
-
-    return metadata_service.expected_metadata(TRAPPER, media_id, f"IMG_{media_id}.JPG")
+    return expected_metadata(TRAPPER, media_id, f"IMG_{media_id}.JPG")
 
 
 # 101: already right. 102: an old upload — original Filename, http URLs.
@@ -50,8 +51,6 @@ SUBJECTS = [
 
 @pytest.fixture
 def fake(monkeypatch):
-    from wildintel_zooniverse.core.services import metadata_service
-
     saved = []
     monkeypatch.setattr(zooniverse_api(), "subject_set_info", lambda u, p, ss_id: (
         {"id": 8, "display_name": "Doñana R0033", "subjects_count": 4}
@@ -61,9 +60,7 @@ def fake(monkeypatch):
     ))
     monkeypatch.setattr(zooniverse_api(), "new_client", lambda u, p: MagicMock())
     monkeypatch.setattr(zooniverse_api(), "update_subject_metadata", lambda client, sid, changes: saved.append((sid, changes)))
-    monkeypatch.setattr(metadata_service.UpdateSettings, "from_config", classmethod(
-        lambda cls: cls(workers=2, retry=metadata_service.RetryPolicy(attempts=2, min_wait=0, max_wait=0)),
-    ))
+    monkeypatch.setattr(metadata_api(), "update_settings", lambda: UpdateSettings(workers=2, retry=RetryPolicy(attempts=2, min_wait=0, max_wait=0)))
     client = MagicMock()
     client.classification_projects.get_all_project_collections.return_value = SimpleNamespace(results=[
         SimpleNamespace(pk=99, collection_pk=33),
