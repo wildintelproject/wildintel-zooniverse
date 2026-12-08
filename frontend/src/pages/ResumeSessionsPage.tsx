@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api } from '../api'
-import { PAGE_CLASS } from '../components/pageClass'
+import { PAGE_CLASS, PageTitle } from '../components/PageBar'
 import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
 import { formatDateTime } from '../lib/format'
 import type { SessionSummary } from '../types'
@@ -71,16 +71,15 @@ function SessionCard({ session, onResume, onDiscarded }: { session: SessionSumma
 }
 
 export default function ResumeSessionsPage({ sessions, onResume, onDiscarded, onSkip }: Props) {
-  usePageTrail({ title: 'Unfinished runs', icon: TRAIL_ICONS.resume })
+  usePageTrail({ title: 'Unfinished runs', icon: TRAIL_ICONS.resume, description: 'Runs left before they finished' })
   return (
     <div className={PAGE_CLASS}>
-      <h1 className="text-2xl font-bold mb-1">Unfinished run{sessions.length > 1 ? 's' : ''}</h1>
-      <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">
-        {sessions.length === 1
+      <PageTitle
+        title={sessions.length > 1 ? 'Unfinished runs' : 'Unfinished run'}
+        description={`${sessions.length === 1
           ? 'A previous run was left before it finished. Resume it to pick up where it left off.'
-          : 'These runs were left before they finished. Resume one to pick up where it left off.'}{' '}
-        Credentials are never saved in a session, so you may be asked for them again.
-      </p>
+          : 'These runs were left before they finished. Resume one to pick up where it left off.'} Credentials are never saved in a session, so you may be asked for them again.`}
+      />
 
       <div className="space-y-4 mb-6">
         {sessions.map((session) => (

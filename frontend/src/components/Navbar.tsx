@@ -69,6 +69,9 @@ export default function Navbar({ version, onOpenSettings, settingsOpen, onHome }
                   </span>
                 )
               })}
+              {!settingsOpen && pageTrail?.description && (
+                <span className="hidden min-w-0 truncate lg:inline" title={pageTrail.description}>— {pageTrail.description}</span>
+              )}
             </nav>
           )}
         </div>

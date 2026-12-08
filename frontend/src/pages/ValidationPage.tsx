@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { PageTitle } from '../components/PageBar'
 import { api } from '../api'
 import BackButton from '../components/BackButton'
 import Combobox from '../components/Combobox'
@@ -420,11 +421,10 @@ export default function ValidationPage({ onBack }: Props) {
 
   return (
     <div>
-      <h4 className="text-lg font-semibold mb-1">Validation &amp; audit</h4>
-      <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">
-        Check a subject set: duplicated images, subjects that can&rsquo;t be traced back to Trapper, and their metadata.
-        Then compare it with a Trapper collection to find which images are missing or shouldn&rsquo;t be there.
-      </p>
+      <PageTitle
+        title="Validation & audit"
+        description="Check a subject set: duplicated images, subjects that can’t be traced back to Trapper, and their metadata. Then compare it with a Trapper collection to find which images are missing or shouldn’t be there."
+      />
 
       <Step
         n={1} title="Subject set" status={status(1)} canEdit={!running} onEdit={() => setOpen(1)}

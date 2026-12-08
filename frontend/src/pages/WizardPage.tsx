@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import MediaListsEditor from '../components/MediaListsEditor'
 import OptionCards from '../components/OptionCards'
-import { PAGE_CLASS } from '../components/pageClass'
+import { PAGE_CLASS, PageTitle } from '../components/PageBar'
 import StepBar from '../components/StepBar'
 import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
 import type { Option } from '../components/OptionCards'
@@ -17,6 +17,11 @@ import type { SessionSummary, SourceType, Task, TrapperSelection, UploadCriteria
 
 // The task choice (step 0) isn't one of them: the indicator starts at Source.
 const STEP_LABELS = ['Source', 'Images', 'Filters', 'Zooniverse', 'Upload']
+/** What each step is for, said beside the path in the header. */
+const STEP_DESCRIPTIONS = [
+  'Where the images come from', 'Which images to send', 'Which images of each sequence are kept', 'The project and subject set they go to',
+  'Send them',
+]
 
 /** The step a resumed session lands on — the one after the last it saved. */
 const RESUME_STEP: Record<SessionSummary['phase'], number> = { selected: 3, filtered: 4, destination: 5, uploading: 5 }
@@ -149,10 +154,10 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
   usePageTrail({
     active: !utilsOpen,
     ...(exportOpen
-      ? { title: 'Retrieve classifications', icon: TRAIL_ICONS.download }
+      ? { title: 'Retrieve classifications', icon: TRAIL_ICONS.download, description: 'Zooniverse classifications, as Trapper observations' }
       : step > 0
-        ? { title: STEP_LABELS[step - 1], parents: ['Upload images'], icon: TRAIL_ICONS.upload }
-        : { title: 'Choose a task' }),
+        ? { title: STEP_LABELS[step - 1], parents: ['Upload images'], icon: TRAIL_ICONS.upload, description: STEP_DESCRIPTIONS[step - 1] }
+        : { title: 'Choose a task', description: 'What to do with your camera-trap images' }),
   })
   useEffect(() => { onProgressChange?.(inProgress) }, [inProgress, onProgressChange])
   const [error, setError] = useState<string | null>(null)
@@ -244,15 +249,17 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
       {exportOpen && <ExportClassificationsPage onBack={() => { setExportOpen(false); setTask(null) }} />}
       <div className={utilsOpen || exportOpen ? 'hidden' : ''}>
         {/* Step indicator — not on the first screen: nothing has started yet */}
-        {step > 0 && <StepBar labels={STEP_LABELS} current={step - 1} />}
+        {step > 0 && (
+          <>
+            <PageTitle title="Upload images to Zooniverse" description="Send the images of a Trapper collection to a Zooniverse project, as a new subject set." />
+            <StepBar labels={STEP_LABELS} current={step - 1} />
+          </>
+        )}
 
         {/* ── Step 0: task ── */}
         {step === 0 && (
           <div>
-            <h4 className="text-lg font-semibold mb-1">What do you want to do?</h4>
-            <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">
-              Upload images to a Zooniverse project, or retrieve the classifications volunteers made there.
-            </p>
+            <PageTitle title="What do you want to do?" description="Upload images to a Zooniverse project, or retrieve the classifications volunteers made there." />
             <OptionCards
               options={TASK_OPTIONS} selected={task}
               onChoose={(value) => {

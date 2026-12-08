@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PageTitle } from '../components/PageBar'
 import OptionCards from '../components/OptionCards'
 import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
 import type { Option } from '../components/OptionCards'
@@ -11,24 +12,24 @@ export type Util = 'update-metadata' | 'download-subject-sets' | 'validate' | 's
 
 /** wildintel-tools' own zooniverse utilities (update-metadata, download_ss,
  * and the check-* commands). */
-const UTIL_OPTIONS: Option<Util>[] = [
+const UTIL_OPTIONS: (Option<Util> & { /** Said beside the path in the header. */ summary: string })[] = [
   {
-    value: 'update-metadata', emoji: '🏷️', title: 'Update metadata',
+    value: 'update-metadata', summary: 'Rewrite subjects’ metadata from Trapper', emoji: '🏷️', title: 'Update metadata',
     description: "Rewrite the metadata of a subject set's subjects from Trapper — e.g. for subjects uploaded by older tools.",
     available: true,
   },
   {
-    value: 'download-subject-sets', emoji: '🖼️', title: 'Download subject sets',
+    value: 'download-subject-sets', summary: 'Subject sets’ images, to this computer', emoji: '🖼️', title: 'Download subject sets',
     description: 'Download the images of one or more Zooniverse subject sets to this computer.',
     available: true,
   },
   {
-    value: 'validate', emoji: '🔍', title: 'Validation & audit',
+    value: 'validate', summary: 'Check a subject set against Trapper', emoji: '🔍', title: 'Validation & audit',
     description: 'Check a subject set against its Trapper collection: missing, extra, duplicated or untraceable images, and their metadata.',
     available: true,
   },
   {
-    value: 'subjects', emoji: '🔎', title: 'Subjects',
+    value: 'subjects', summary: 'Look subjects up in Zooniverse', emoji: '🔎', title: 'Subjects',
     description: "Look Zooniverse subjects up by id, or browse a subject set's: their image, Trapper image and metadata.",
     available: true,
   },
@@ -45,7 +46,10 @@ interface Props {
 export default function UtilsPage({ onBack }: Props) {
   const [util, setUtil] = useState<Util | null>(null)
   const chosen = UTIL_OPTIONS.find((o) => o.value === util)
-  usePageTrail({ title: chosen?.title ?? 'Utilities', parents: chosen ? ['Utilities'] : [], icon: TRAIL_ICONS.utils })
+  usePageTrail({
+    title: chosen?.title ?? 'Utilities', parents: chosen ? ['Utilities'] : [], icon: TRAIL_ICONS.utils,
+    description: chosen?.summary ?? 'Maintenance and checks in Zooniverse',
+  })
 
   if (util === 'download-subject-sets') return <DownloadSubjectSetsPage onBack={() => setUtil(null)} />
   if (util === 'validate') return <ValidationPage onBack={() => setUtil(null)} />
@@ -54,10 +58,7 @@ export default function UtilsPage({ onBack }: Props) {
 
   return (
     <div>
-      <h4 className="text-lg font-semibold mb-1">Utilities</h4>
-      <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">
-        Maintenance and checks for images already in Zooniverse.
-      </p>
+      <PageTitle title="Utilities" description="Maintenance and checks for images already in Zooniverse." />
       <OptionCards options={UTIL_OPTIONS} selected={null} onChoose={setUtil} />
       <div className="mt-10">
         <button type="button" className={btnOutline} onClick={onBack}>Back</button>

@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { PageTitle } from '../components/PageBar'
 import { api } from '../api'
 import BackButton from '../components/BackButton'
 import Combobox from '../components/Combobox'
@@ -186,11 +187,10 @@ export default function SubjectsPage({ onBack }: Props) {
 
   return (
     <div>
-      <h4 className="text-lg font-semibold mb-1">Subjects</h4>
-      <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">
-        See the subjects of a Zooniverse subject set, a page at a time: their image, the Trapper image each is, their subject sets and
-        their metadata. Filter them by id to find the ones you need.
-      </p>
+      <PageTitle
+        title="Subjects"
+        description="See the subjects of a Zooniverse subject set, a page at a time: their image, the Trapper image each is, their subject sets and their metadata. Filter them by id to find the ones you need."
+      />
 
       <Step
         n={1} title="Subject set" status={status(1)} canEdit onEdit={() => setOpen(1)}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { PageTitle } from '../components/PageBar'
 import { api } from '../api'
 import BackButton from '../components/BackButton'
 import ChoiceCard from '../components/ChoiceCard'
@@ -382,10 +383,10 @@ export default function UpdateMetadataPage({ onBack }: Props) {
 
   return (
     <div>
-      <h4 className="text-lg font-semibold mb-1">Update metadata</h4>
-      <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">
-        Updates the metadata of Zooniverse subjects using the data of the original images in Trapper.
-      </p>
+      <PageTitle
+        title="Update metadata"
+        description="Updates the metadata of Zooniverse subjects using the data of the original images in Trapper."
+      />
 
       <Step
         n={1} title="Target subject set" status={status(1)} canEdit={!running} onEdit={() => setOpen(1)}
