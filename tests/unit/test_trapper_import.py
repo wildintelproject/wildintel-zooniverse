@@ -36,7 +36,7 @@ def fake_trapper():
     client.classification_results.import_classifications.return_value = SimpleNamespace(
         data=SimpleNamespace(message="Import scheduled", task_id="abc-123"),
     )
-    with patch("wildintel_zooniverse.core.services.trapper_service._client", return_value=client) as factory:
+    with patch("wildintel_zooniverse.modules.trapper.infrastructure.sdk._client", return_value=client) as factory:
         yield SimpleNamespace(client=client, factory=factory)
 
 

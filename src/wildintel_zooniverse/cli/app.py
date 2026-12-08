@@ -12,12 +12,13 @@ import typer
 from pydantic import ValidationError
 from rich.table import Column, Table
 
+from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
 from wildintel_zooniverse.cli import commands_upload, commands_zooniverse
 from wildintel_zooniverse.cli.common import call, console, fail, id_list, trapper_credentials, zooniverse_credentials
 from wildintel_zooniverse.entrypoints.wiring import config
 from wildintel_zooniverse.shared import logging_setup
 from wildintel_zooniverse.shared.version import current_version
-from wildintel_zooniverse.core.services import subjects_service, trapper_service, zooniverse_service
+from wildintel_zooniverse.core.services import subjects_service, zooniverse_service
 from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
 
 app = typer.Typer(
@@ -50,7 +51,7 @@ def main(
 def test_connection() -> None:
     """Test the connection to Trapper and to Zooniverse (settings.toml's accounts)."""
     trapper = trapper_credentials()
-    result = call(lambda: trapper_service.test_connection(*trapper))
+    result = call(lambda: trapper_api().test_connection(*trapper))
     console.print(f"[green]✔[/green] Trapper {trapper[0]} as {trapper[1]} — {result['research_projects_count']} research project(s)")
     zoo = zooniverse_credentials()
     me = call(lambda: zooniverse_service.test_connection(*zoo))
@@ -182,7 +183,7 @@ def _table(title: str, columns: list[str | Column], rows: list[list]) -> None:
 def trapper_research_projects() -> None:
     """The research projects you can access."""
     trapper = trapper_credentials()
-    rows = call(lambda: trapper_service.list_research_projects(*trapper))
+    rows = call(lambda: trapper_api().list_research_projects(*trapper))
     _table("Research projects", ["pk", "Name", "Acronym"], [[str(r["pk"]), r["name"], r["acronym"]] for r in rows])
 
 
@@ -190,7 +191,7 @@ def trapper_research_projects() -> None:
 def trapper_classification_projects(rp: Annotated[int, typer.Option("--rp", "--research-project", help="Research project pk.")]) -> None:
     """A research project's classification projects."""
     trapper = trapper_credentials()
-    rows = call(lambda: trapper_service.list_classification_projects(*trapper, rp))
+    rows = call(lambda: trapper_api().list_classification_projects(*trapper, rp))
     _table("Classification projects", ["pk", "Name", "Active"], [[str(r["pk"]), r["name"], r["is_active"]] for r in rows])
 
 
@@ -198,7 +199,7 @@ def trapper_classification_projects(rp: Annotated[int, typer.Option("--rp", "--r
 def trapper_collections(cp: Annotated[int, typer.Option("--cp", "--classification-project", help="Classification project pk.")]) -> None:
     """A classification project's collections, with their counts."""
     trapper = trapper_credentials()
-    rows = call(lambda: trapper_service.list_collections(*trapper, cp))
+    rows = call(lambda: trapper_api().list_collections(*trapper, cp))
     _table("Collections", ["pk", "Name", "Status", "Images", "Classified", "Approved"],
            [[str(r["pk"]), r["name"], r["status"], r["total_count"], r["classified_count"], r["approved_count"]] for r in rows])
 
@@ -210,7 +211,7 @@ def trapper_deployments(
 ) -> None:
     """The research project's deployments with images in the collection."""
     trapper = trapper_credentials()
-    rows = call(lambda: trapper_service.list_deployments(*trapper, rp, collection))
+    rows = call(lambda: trapper_api().list_deployments(*trapper, rp, collection))
     _table("Deployments", ["pk", Column("Deployment", no_wrap=True), "Location", "Images", "Start", "End"],
            [[str(r["pk"]), r["deployment_id"], r["location_id"], r["image_count"], (r["start_date"] or "")[:10], (r["end_date"] or "")[:10]] for r in rows])
 

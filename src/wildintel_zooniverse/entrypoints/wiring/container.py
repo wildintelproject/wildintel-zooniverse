@@ -8,7 +8,8 @@ from wildintel_zooniverse.entrypoints.wiring.classifications import Classificati
 from wildintel_zooniverse.entrypoints.wiring.reports import ReportsProvider
 from wildintel_zooniverse.entrypoints.wiring.sessions import SessionsProvider
 from wildintel_zooniverse.entrypoints.wiring.settings import SettingsProvider
+from wildintel_zooniverse.entrypoints.wiring.trapper import TrapperProvider
 
 
 def make_app_container() -> Container:
-    return make_container(ReportsProvider(), BackupProvider(), SessionsProvider(), SettingsProvider(), ClassificationsProvider())
+    return make_container(ReportsProvider(), BackupProvider(), SessionsProvider(), SettingsProvider(), ClassificationsProvider(), TrapperProvider())

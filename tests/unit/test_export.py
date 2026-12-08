@@ -112,7 +112,7 @@ def fake(monkeypatch):
         SimpleNamespace(mediaID=1, id=10), SimpleNamespace(mediaID=1, id=11),
         SimpleNamespace(mediaID=3, id=30), SimpleNamespace(mediaID=4, id=40),
     ])
-    with patch("wildintel_zooniverse.core.services.trapper_service._client", return_value=client):
+    with patch("wildintel_zooniverse.modules.trapper.infrastructure.sdk._client", return_value=client):
         state.trapper = client
         yield state
 

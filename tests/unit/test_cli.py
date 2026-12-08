@@ -7,11 +7,12 @@ from unittest.mock import patch
 import pytest
 from typer.testing import CliRunner
 
+from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
 from wildintel_zooniverse.cli.app import app
 from wildintel_zooniverse.entrypoints.wiring import config
 from wildintel_zooniverse.core.schemas.requests import TrapperSelection
 from wildintel_zooniverse.core.services import (
-    subject_download_service, trapper_service, upload_service, validation_service, zooniverse_service,
+    subject_download_service, upload_service, validation_service, zooniverse_service,
 )
 from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
 from wildintel_zooniverse.modules.sessions.domain.session import new_task_id
@@ -40,10 +41,10 @@ def accounts():
 
 @pytest.fixture
 def fake_trapper():
-    with patch.object(trapper_service, "list_research_projects", return_value=RESEARCH_PROJECTS), \
-         patch.object(trapper_service, "list_classification_projects", return_value=CLASSIFICATION_PROJECTS), \
-         patch.object(trapper_service, "list_collections", return_value=COLLECTIONS), \
-         patch.object(trapper_service, "list_deployments", return_value=DEPLOYMENTS):
+    with patch.object(trapper_api(), "list_research_projects", return_value=RESEARCH_PROJECTS), \
+         patch.object(trapper_api(), "list_classification_projects", return_value=CLASSIFICATION_PROJECTS), \
+         patch.object(trapper_api(), "list_collections", return_value=COLLECTIONS), \
+         patch.object(trapper_api(), "list_deployments", return_value=DEPLOYMENTS):
         yield
 
 
@@ -80,7 +81,7 @@ def test_missing_credentials_say_how_to_set_them():
 
 
 def test_service_errors_are_a_message_not_a_traceback(fake_trapper):
-    with patch.object(trapper_service, "list_research_projects", side_effect=RuntimeError("Trapper is down")):
+    with patch.object(trapper_api(), "list_research_projects", side_effect=RuntimeError("Trapper is down")):
         result = runner.invoke(app, ["trapper", "research-projects"])
     assert result.exit_code == 1
     assert "Trapper is down" in result.output
@@ -96,7 +97,7 @@ def test_estimate_upload_resolves_the_selection_and_the_settings_criteria(fake_t
         calls.update(selection=selection, criteria=criteria, detail=detail)
         return iter([_summary(d.deployment_id, 2) for d in selection.deployments])
 
-    with patch.object(trapper_service, "preview_stream", side_effect=preview):
+    with patch.object(trapper_api(), "preview_stream", side_effect=preview):
         result = runner.invoke(app, ["estimate-upload", *SELECTION, "--ed", "R0033-DONA_0002_A", "--n-images-seq", "3"])
     assert result.exit_code == 0, result.output
     selection: TrapperSelection = calls["selection"]
@@ -118,7 +119,7 @@ def test_analyze_sequences_writes_the_csv(fake_trapper, tmp_path):
     sequence = {"number": 1, "start": "2024-09-04T12:00:00", "end": "2024-09-04T12:01:00", "duration_s": 60, "images": 3,
                 "uploaded": [1, 2], "not_sampled": [3], "removed_human": [], "removed_vehicle": [], "collapsed_empty": []}
     out = tmp_path / "seq.csv"
-    with patch.object(trapper_service, "preview_stream", return_value=iter([_summary("R0033-DONA_0001_A", 2, [sequence])])):
+    with patch.object(trapper_api(), "preview_stream", return_value=iter([_summary("R0033-DONA_0001_A", 2, [sequence])])):
         result = runner.invoke(app, ["analyze-sequences", *SELECTION, "--d", "4", "-o", str(out)])
     assert result.exit_code == 0, result.output
     lines = out.read_text().splitlines()

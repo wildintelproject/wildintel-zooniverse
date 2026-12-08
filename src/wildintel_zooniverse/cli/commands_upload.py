@@ -12,13 +12,14 @@ from typing import Annotated, Optional
 import typer
 from rich.table import Column, Table
 
+from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
 from wildintel_zooniverse.cli.common import (
     call, console, criteria, default_subject_set_name, fail, id_list, output_path, pk_list, resolve_selection,
     trapper_credentials, zooniverse_credentials,
 )
 from wildintel_zooniverse.cli.render import UploadView, progress_bars, run
 from wildintel_zooniverse.core.schemas.requests import ZooniverseDestination, ZooniverseProjectRef
-from wildintel_zooniverse.core.services import trapper_service, upload_service, zooniverse_service
+from wildintel_zooniverse.core.services import upload_service, zooniverse_service
 from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
 from wildintel_zooniverse.modules.sessions.domain.session import new_task_id
 
@@ -58,7 +59,7 @@ def _counts_table(title: str, rows: list[dict]) -> Table:
 
 
 def _preview(selection, crit, trapper, detail: bool) -> list[dict]:
-    summaries = call(lambda: trapper_service.preview_stream(*trapper, selection, crit, detail=detail))
+    summaries = call(lambda: trapper_api().preview_stream(*trapper, selection, crit, detail=detail))
     rows: list[dict] = []
     with progress_bars() as progress:
         task = progress.add_task("Counting deployments (one at a time)", total=len(selection.deployments))

@@ -17,10 +17,11 @@ from panoptes_client.panoptes import PanoptesAPIException
 from rich.console import Console
 from trapper_client import err
 
+from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
 from wildintel_zooniverse.entrypoints.wiring import config
 from wildintel_zooniverse.core.id_parsing import IdKind, parse_ids
 from wildintel_zooniverse.core.schemas.requests import DeploymentRef, NamedRef, TrapperSelection, UploadCriteria
-from wildintel_zooniverse.core.services import trapper_service, zooniverse_service
+from wildintel_zooniverse.core.services import zooniverse_service
 
 console = Console()
 err_console = Console(stderr=True)
@@ -70,7 +71,7 @@ def call(fn: Callable[[], T]) -> T:
 
 def trapper_credentials(url: str | None = None) -> tuple[str, str, str]:
     try:
-        return trapper_service.resolve_credentials(url, None, None)
+        return trapper_api().resolve_credentials(url, None, None)
     except ValueError as exc:
         raise fail(f"{exc} Set it with: wildintel-zooniverse config set TRAPPER.<field> …") from exc
 
@@ -126,13 +127,13 @@ def resolve_selection(
     classification project and collection by pk, and their deployments — all
     of the collection's (those with images in it), or those given by pk or
     deployment id, minus the excluded ones."""
-    rp = _pick(call(lambda: trapper_service.list_research_projects(*trapper)), research_project,
+    rp = _pick(call(lambda: trapper_api().list_research_projects(*trapper)), research_project,
                "research project", " you can access")
-    cp = _pick(call(lambda: trapper_service.list_classification_projects(*trapper, research_project)),
+    cp = _pick(call(lambda: trapper_api().list_classification_projects(*trapper, research_project)),
                classification_project, "classification project", f" in research project {research_project}")
-    col = _pick(call(lambda: trapper_service.list_collections(*trapper, classification_project)),
+    col = _pick(call(lambda: trapper_api().list_collections(*trapper, classification_project)),
                 collection, "collection", f" in classification project {classification_project}")
-    available = call(lambda: trapper_service.list_deployments(*trapper, research_project, collection))
+    available = call(lambda: trapper_api().list_deployments(*trapper, research_project, collection))
 
     def matches(d: dict, token: str) -> bool:
         return token == str(d["pk"]) or token.lower() == d["deployment_id"].lower()

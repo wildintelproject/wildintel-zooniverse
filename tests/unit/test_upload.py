@@ -64,7 +64,7 @@ def fake_trapper():
     client.classification_results.where_project_results.side_effect = lambda *a, **k: iter([
         SimpleNamespace(mediaID=1, observationType="animal"), SimpleNamespace(mediaID=2, observationType="animal"),
     ])
-    with patch("wildintel_zooniverse.core.services.trapper_service._client", return_value=client) as factory:
+    with patch("wildintel_zooniverse.modules.trapper.infrastructure.sdk._client", return_value=client) as factory:
         yield SimpleNamespace(client=client, factory=factory)
 
 
@@ -308,7 +308,7 @@ class FlakyTransfer:
 
 
 def _candidate(media_id=1, file_url="https://x/1.jpg"):
-    from wildintel_zooniverse.core.services.sampling import Candidate
+    from wildintel_zooniverse.modules.trapper.domain.sampling import Candidate
 
     return Candidate(media_id=media_id, deployment_id="D", timestamp=datetime(2024, 1, 1), public=True,
                      file_url=file_url, file_name=f"IMG_{media_id}.JPG")

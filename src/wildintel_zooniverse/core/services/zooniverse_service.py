@@ -1,7 +1,7 @@
 """Zooniverse integration — thin wrapper around panoptes-client, the same
 library wildintel-tools' ZooniverseClient uses.
 
-Like services.trapper_service, no server-side session: every call takes
+Like modules.trapper, no server-side session: every call takes
 fresh credentials, falling back to settings.toml's ZOONIVERSE section for
 whatever the request left blank (the password never goes back to the
 frontend).

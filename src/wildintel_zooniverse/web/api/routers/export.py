@@ -1,7 +1,7 @@
 """FastAPI router — exporting Zooniverse classifications as a Trapper
 observations CSV (the "Retrieve classifications" task; see
 modules.classifications), and importing it into Trapper
-(services.trapper_import_service)."""
+(modules.trapper)."""
 from __future__ import annotations
 
 import json
@@ -16,10 +16,11 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from wildintel_zooniverse.entrypoints.api import problems
-from wildintel_zooniverse.web.api.routers import trapper, upload, zooniverse
+from wildintel_zooniverse.web.api.routers import upload, zooniverse
+from wildintel_zooniverse.entrypoints.api import trapper
 from wildintel_zooniverse.shared.desktop import open_folder
 from wildintel_zooniverse.core.schemas.requests import ExportClassificationsRequest, ImportToTrapperRequest
-from wildintel_zooniverse.core.services import trapper_import_service
+from wildintel_zooniverse.entrypoints.wiring.trapper import trapper_api
 from wildintel_zooniverse.shared.logging_setup import debugging
 from wildintel_zooniverse.modules.classifications.domain.export import TrapperSource
 from wildintel_zooniverse.modules.classifications.domain.ports import ClassificationsExportService
@@ -105,16 +106,16 @@ def export_classifications(
 @router.post("/import")
 def import_to_trapper(req: ImportToTrapperRequest) -> StreamingResponse:
     """Imports the CSVs into Trapper, one after another, as NDJSON (see
-    trapper_import_service.import_stream for its lines). A file that isn't
+    TrapperService.import_stream for its lines). A file that isn't
     a CSV, bad credentials or a project that can't be reached is a plain
     HTTP error; a file Trapper refuses is reported, and the rest still go."""
     try:
-        files = trapper_import_service.check_files(req.files)
+        files = trapper_api().check_files(req.files)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
     url, username, password = trapper._resolve(req)
     try:
-        events = trapper_import_service.import_stream(
+        events = trapper_api().import_stream(
             (url, username, password), req.classification_project_id, files, approve=req.approve,
         )
     except Exception as exc:
