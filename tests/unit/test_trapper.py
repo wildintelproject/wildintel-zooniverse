@@ -207,7 +207,7 @@ def test_upload_preview_with_a_task_id_only_fetches_a_deployment_once(fake_trapp
     fake_trapper.client.classification_results.where_project_results.side_effect = lambda *a, **k: iter([
         _obs(1, "animal"), _obs(2, "human"),
     ])
-    body = {**CREDS, "selection": PREVIEW_SELECTION, "criteria": {"max_interval": 60}, "task_id": "task-1"}
+    body = {**CREDS, "selection": PREVIEW_SELECTION, "criteria": {"max_interval": 60}, "task_id": "11111111-1111-4111-8111-111111111111"}
 
     first = _ndjson(_client().post("/api/trapper/upload-preview", json=body))
     assert first[0] == {"type": "deployment", "deployment_id": "R0033-DONA_0001_A", "images": 2, "candidates": 2,

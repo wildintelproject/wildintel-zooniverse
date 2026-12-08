@@ -11,9 +11,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from wildintel_zooniverse.entrypoints.api import backup, problems, reports
+from wildintel_zooniverse.entrypoints.api import backup, problems, reports, sessions
 from wildintel_zooniverse.entrypoints.wiring.container import make_app_container
-from wildintel_zooniverse.web.api.routers import app_settings, export, health, metadata, sessions, trapper, upload, validation, zooniverse
+from wildintel_zooniverse.web.api.routers import app_settings, export, health, metadata, trapper, upload, validation, zooniverse
 from wildintel_zooniverse.web.access import LocalAccess
 from wildintel_zooniverse.web.settings import configure_logging, settings
 

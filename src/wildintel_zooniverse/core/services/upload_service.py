@@ -13,7 +13,7 @@ set on the settings page (TransferSettings).
 Each step retries with tenacity (exponential backoff), as wildintel-tools
 does — a failure left after the last attempt fails that image alone, and
 the run goes on with the next. Each image uploaded is recorded in the
-session (session_store.append_uploaded) right away, by its worker, so
+session (SessionsService.record_uploaded) right away, by its worker, so
 running the upload again — after a Stop, a crash, or to retry failures —
 skips it instead of creating a second subject.
 
@@ -41,11 +41,12 @@ from panoptes_client.panoptes import PanoptesAPIException
 
 from wildintel_zooniverse.core import config
 from wildintel_zooniverse.core.schemas.requests import TrapperSelection, UploadCriteria, ZooniverseDestination
-from wildintel_zooniverse.core.services import session_store, trapper_service, zooniverse_service
+from wildintel_zooniverse.core.services import trapper_service, zooniverse_service
 from wildintel_zooniverse.core.services.retry import RetryPolicy, download_retryable
 from wildintel_zooniverse.core.services.id_lists import IdLists
 from wildintel_zooniverse.core.services.sampling import Candidate
 from wildintel_zooniverse.core.logging_setup import debugging
+from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
 
 logger = logging.getLogger(__name__)
 
@@ -106,7 +107,7 @@ def load_run(task_id: str) -> UploadRun:
         LookupError: no session with that task_id.
         ValueError: the session hasn't reached the destination step yet.
     """
-    manifest = session_store.read_manifest(task_id)
+    manifest = sessions_service().read(task_id)
     if manifest is None:
         raise LookupError(f"Session {task_id} not found.")
     if not manifest.get("destination"):
@@ -359,10 +360,10 @@ def run_stream(
             *zooniverse, destination.project.id, destination.subject_set_name,
         )
         transfer = ZooniverseTransfer(zooniverse, destination.project.id, subject_set_id)
-        session_store.write_upload_phase(run.task_id, upload={
-            "subject_set_id": subject_set_id, "started_at": session_store.now_iso(), "finished_at": None,
+        sessions_service().save_upload(run.task_id, {
+            "subject_set_id": subject_set_id, "started_at": sessions_service().now(), "finished_at": None,
         })
-    already_uploaded = session_store.read_uploaded(run.task_id)
+    already_uploaded = sessions_service().uploaded(run.task_id)
     if run.media_lists.include is not None or run.media_lists.exclude:
         logger.info("Media lists: %s whitelisted, %d blacklisted",
                     len(run.media_lists.include) if run.media_lists.include is not None else "no whitelist —",
@@ -377,7 +378,7 @@ def run_stream(
     trapper_url = trapper[0]
 
     def record(media_id: int, subject_id: str) -> None:
-        session_store.append_uploaded(run.task_id, media_id=media_id, subject_id=subject_id)
+        sessions_service().record_uploaded(run.task_id, media_id=media_id, subject_id=subject_id)
 
     def events() -> Iterator[dict]:
         yield {
@@ -422,11 +423,11 @@ def run_stream(
 
         totals = {"uploaded": counts["uploaded"], "skipped": counts["skipped"], "failed": counts["failed"],
                   "filtered_out": counts["filtered_out"]}
-        result = {"finished_at": session_store.now_iso(), **totals, "subject_set_id": subject_set_id}
+        result = {"finished_at": sessions_service().now(), **totals, "subject_set_id": subject_set_id}
         if dry_run:
-            session_store.write_dry_run_result(run.task_id, result=result)
+            sessions_service().save_dry_run(run.task_id, result)
         else:
-            session_store.write_upload_phase(run.task_id, upload=result, done=totals["failed"] == 0)
+            sessions_service().save_upload(run.task_id, result, done=totals["failed"] == 0)
         logger.info("%s of session %s finished: %s", "Dry run" if dry_run else "Upload", run.task_id, totals)
         yield {"type": "done", "dry_run": dry_run, **totals}
 

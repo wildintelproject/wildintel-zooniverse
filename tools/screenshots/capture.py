@@ -76,7 +76,7 @@ def welcome(page: Page) -> None:
 def unfinished_runs(page: Page) -> None:
     page.add_init_script("window.__mock.sessions = window.__mock.unfinished")
     page.goto("/")
-    expect(page.get_by_text("Unfinished runs")).to_be_visible()
+    expect(page.get_by_role("heading", name="Unfinished runs")).to_be_visible()
     save(page, "unfinished-runs")
 
 

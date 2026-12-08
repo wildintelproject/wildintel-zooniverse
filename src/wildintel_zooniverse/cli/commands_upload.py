@@ -18,7 +18,9 @@ from wildintel_zooniverse.cli.common import (
 )
 from wildintel_zooniverse.cli.render import UploadView, progress_bars, run
 from wildintel_zooniverse.core.schemas.requests import ZooniverseDestination, ZooniverseProjectRef
-from wildintel_zooniverse.core.services import session_store, trapper_service, upload_service, zooniverse_service
+from wildintel_zooniverse.core.services import trapper_service, upload_service, zooniverse_service
+from wildintel_zooniverse.entrypoints.wiring.sessions import sessions_service
+from wildintel_zooniverse.modules.sessions.domain.session import new_task_id
 
 # ── Shared options ────────────────────────────────────────────────────────────
 
@@ -150,12 +152,12 @@ def analyze_sequences(
 # ── import ────────────────────────────────────────────────────────────────────
 
 def _new_session(selection, crit, destination, media, exclude_media) -> str:
-    task_id = session_store.new_task_id()
-    session_store.write_selection_phase(task_id, task="upload", source_type="trapper", selection=selection.model_dump())
-    session_store.write_criteria_phase(task_id, criteria=crit.model_dump())
-    session_store.write_destination_phase(task_id, destination=destination.model_dump())
+    task_id = new_task_id()
+    sessions_service().save_selection(task_id, task="upload", source_type="trapper", selection=selection.model_dump())
+    sessions_service().save_criteria(task_id, crit.model_dump())
+    sessions_service().save_destination(task_id, destination.model_dump())
     if media is not None or exclude_media:
-        session_store.write_media_lists(task_id, include=media, exclude=exclude_media or [])
+        sessions_service().save_media_lists(task_id, include=media, exclude=exclude_media or [])
     return task_id
 
 
@@ -178,12 +180,12 @@ def importation(
     """Import (upload) a Trapper collection's images to a Zooniverse subject set."""
     zoo = zooniverse_credentials()
     if resume:
-        manifest = session_store.read_manifest(resume)
+        manifest = sessions_service().read(resume)
         if manifest is None or not manifest.get("destination"):
             raise fail(f"No session {resume} ready to upload (see: sessions list).")
         task_id = resume
         if media is not None or exclude_media is not None:
-            session_store.write_media_lists(task_id, include=id_list(media, "media", "--media"),
+            sessions_service().save_media_lists(task_id, include=id_list(media, "media", "--media"),
                                             exclude=id_list(exclude_media, "media", "--exclude-media") or [])
     else:
         if project is None:

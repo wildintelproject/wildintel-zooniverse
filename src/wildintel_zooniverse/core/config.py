@@ -37,7 +37,7 @@ def get_logs_dir() -> Path:
 
 def get_sessions_dir() -> Path:
     """Where in-progress and interrupted wizard runs persist — see
-    services.session_store."""
+    modules.sessions."""
     return get_app_documents_dir() / "sessions"
 
 

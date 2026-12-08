@@ -35,6 +35,7 @@ from trapper_client import err as trapper
 from wildintel_zooniverse.core.services.folder_picker import FolderPickerUnavailable
 from wildintel_zooniverse.modules.backup.domain.archive import BackupError
 from wildintel_zooniverse.modules.reports.domain.ports import BadFormat, ReportError
+from wildintel_zooniverse.modules.sessions.domain.ports import SessionMissing
 
 logger = logging.getLogger(__name__)
 
@@ -75,6 +76,7 @@ KINDS: dict[type[BaseException], Kind] = {
     BackupError: Kind("backup-refused", "The backup can't be made or restored"),
     ReportError: Kind("report-missing", "The report is not there"),
     BadFormat: Kind("report-format", "The report is not had in that format"),
+    SessionMissing: Kind("session-missing", "The unfinished run is not there"),
     # Trapper
     trapper.UnauthorizedError: Kind("trapper-not-authorized", "Trapper refused the account"),
     trapper.ForbiddenError: Kind("trapper-forbidden", "Trapper doesn't allow it"),

@@ -5,7 +5,8 @@ from dishka import Container, make_container
 
 from wildintel_zooniverse.entrypoints.wiring.backup import BackupProvider
 from wildintel_zooniverse.entrypoints.wiring.reports import ReportsProvider
+from wildintel_zooniverse.entrypoints.wiring.sessions import SessionsProvider
 
 
 def make_app_container() -> Container:
-    return make_container(ReportsProvider(), BackupProvider())
+    return make_container(ReportsProvider(), BackupProvider(), SessionsProvider())
