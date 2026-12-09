@@ -60,14 +60,15 @@ export function usePageTrail(page: { title: string; parents?: string[]; icon?: R
   useTrail(steps)
 }
 
-/** The icons the pages draw in the last step of their path (24×24, stroked). */
+/** The icon of each task and utility — the same glyphs as wildintel-uploader's (MENU_ICONS, UTIL_ICONS), drawn in
+ * its card and in the last step of the path of its page (24×24, stroked). */
 export const TRAIL_ICONS = {
   menu: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></>,
-  upload: <path d="M12 16V4M7 9l5-5 5 5M4 20h16" />,
-  download: <path d="M12 4v12M7 11l5 5 5-5M4 20h16" />,
-  utils: <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5z" />,
+  upload: <><path d="M20 16.2A4.5 4.5 0 0 0 17.5 8h-1.8A7 7 0 1 0 4 14.9" /><path d="M12 12v9M8 16l4-4 4 4" /></>,
+  download: <><path d="M20 16.2A4.5 4.5 0 0 0 17.5 8h-1.8A7 7 0 1 0 4 14.9" /><path d="M12 12v9M8 17l4 4 4-4" /></>,
+  utils: <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />,
   resume: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
-  setup: <><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5z" /></>,
+  setup: <path d="M12 2l2.4 6.600L21 11l-6.600 2.400L12 20l-2.400-6.600L3 11l6.600-2.400z" />,
   metadata: <><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" /><circle cx="7.5" cy="7.5" r="1" /></>,
   subjectSets: <><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" /></>,
   validate: <><path d="M12 3 4 6v6c0 4.5 3.2 8 8 9 4.8-1 8-4.5 8-9V6z" /><path d="m9 12 2 2 4-4" /></>,

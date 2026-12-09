@@ -40,15 +40,15 @@ const TASKS: { value: Task; title: string; subtitle: string; description: string
   {
     value: 'upload', title: 'Upload images to Zooniverse', subtitle: 'Send camera-trap images to a project',
     description: 'Pick the images of a Trapper collection or of a Camtrap DP package, choose which of each sequence are kept and send them to a Zooniverse project, as a new subject set.',
-    icon: <><path d="M20 16.2A4.5 4.5 0 0 0 17.5 8h-1.8A7 7 0 1 0 4 14.9" /><path d="M12 12v9M8 16l4-4 4 4" /></>,
+    icon: TRAIL_ICONS.upload,
   },
   {
     value: 'download', title: 'Retrieve classifications', subtitle: 'Bring the volunteers’ work back',
     description: 'Turn the classifications volunteers made in a Zooniverse workflow into a CSV of observations for Trapper.',
-    icon: <><path d="M20 16.2A4.5 4.5 0 0 0 17.5 8h-1.8A7 7 0 1 0 4 14.9" /><path d="M12 12v9M8 17l4 4 4-4" /></>,
+    icon: TRAIL_ICONS.download,
   },
 ]
-const UTILS_ICON = <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+const UTILS_ICON = TRAIL_ICONS.utils
 
 const SOURCE_OPTIONS: Option<SourceType>[] = [
   { value: 'trapper', emoji: '🌐', title: 'Trapper Instance', description: 'Upload the images of a Trapper collection, chosen by research project, classification project and deployment.', available: true },

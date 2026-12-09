@@ -60,7 +60,7 @@ export default function SetupWizardPage({ onDone, onSkip, onBack }: {
   /** Goes back to where it was opened from. */
   onBack?: () => void
 }) {
-  usePageTrail({ title: 'Initial setup', parents: onBack ? ['Utilities'] : [], icon: TRAIL_ICONS.settings })
+  usePageTrail({ title: 'Initial setup', parents: onBack ? ['Utilities'] : [], icon: TRAIL_ICONS.setup })
   const { reload } = usePreferences()
   const [saved, setSaved] = useState<AppSettings | null>(null)
   const [step, setStep] = useState(1)
