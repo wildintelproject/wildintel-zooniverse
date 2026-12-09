@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Project: https://github.com/wildintelproject/wildintel-zooniverse
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PreferencesContext, preferencesWith } from '../lib/preferences'
 import { api } from '../api'
@@ -83,15 +83,15 @@ describe('ZooniverseDestinationForm', () => {
     expect(onChange).toHaveBeenLastCalledWith(null)
     expect(screen.getByText('Choose a subject set.')).toBeInTheDocument()
 
-    const list = screen.getByRole('list', { name: 'Subject sets' })
-    expect(within(list).getAllByRole('button')).toHaveLength(2)
+    // labels by default, searched with the table's own box
+    expect(screen.getByRole('button', { name: 'Pick Kittehs' })).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Search subject sets'), 'kit')
-    expect(within(list).getAllByRole('button')).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'Pick Doñana_2_R0033_33_2026-03' })).not.toBeInTheDocument()
     await userEvent.clear(screen.getByLabelText('Search subject sets'))
     await userEvent.type(screen.getByLabelText('Search subject sets'), '134791')
-    await userEvent.click(within(list).getByRole('button', { name: /Doñana_2_R0033_33_2026-03/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Pick Doñana_2_R0033_33_2026-03' }))
 
-    expect(within(list).getByRole('button', { name: /Doñana_2_R0033_33_2026-03/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Let go of Doñana_2_R0033_33_2026-03' })).toBeInTheDocument()
     expect(screen.getByText(/will be added to/)).toHaveTextContent(/Doñana_2_R0033_33_2026-03 \(86\D?878 subjects\)/)
     expect(onChange).toHaveBeenLastCalledWith({
       project: { id: 30567, name: 'European Camera Trap Project', slug: 'wildintel/european-camera-trap-project' },

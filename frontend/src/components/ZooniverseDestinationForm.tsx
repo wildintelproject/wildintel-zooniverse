@@ -11,7 +11,6 @@ import ErrorText from './ErrorText'
 import { isCamtrap } from '../types'
 import type { Selection, ZooniverseDestination, ZooniverseProject, ZooniverseSubjectSet } from '../types'
 
-const inputClass = 'w-full px-3 py-2 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono'
 const hintClass = 'text-xs text-zinc-500 dark:text-zinc-400 mt-1'
 
 const PILL = 'shrink-0 rounded-full border px-3 py-1 text-xs font-semibold'
@@ -65,7 +64,6 @@ export default function ZooniverseDestinationForm({ selection, initial, onDestin
   const [name, setName] = useState(initial?.subject_set_name ?? defaultSubjectSetName(selection))
   // A new subject set, by name — or one of the project's own, searched.
   const [mode, setMode] = useState<'new' | 'existing'>('new')
-  const [search, setSearch] = useState('')
   const [existingId, setExistingId] = useState<number | null>(null)
 
   async function loadSubjectSets(id: string) {
@@ -115,8 +113,6 @@ export default function ZooniverseDestinationForm({ selection, initial, onDestin
   // backend's upload_service) — an existing one's own, or the one typed.
   const trimmed = mode === 'existing' ? (chosen?.display_name ?? '') : name.trim()
   const existing = subjectSets.items.find((s) => s.display_name === trimmed)
-  const query = search.trim().toLowerCase()
-  const found = subjectSets.items.filter((s) => !query || s.display_name.toLowerCase().includes(query) || String(s.id).includes(query))
 
   useEffect(() => {
     onDestinationChange(project && trimmed
@@ -252,31 +248,29 @@ export default function ZooniverseDestinationForm({ selection, initial, onDestin
               )}
               {subjectSets.items.length > 0 && (
                 <>
-                  <input
-                    className={inputClass} placeholder="Search by name or id…" aria-label="Search subject sets"
-                    value={search} onChange={(e) => setSearch(e.target.value)}
-                  />
-                  <ul className="mt-2 max-h-64 overflow-auto rounded border border-zinc-200 dark:border-zinc-700 divide-y divide-zinc-100 dark:divide-zinc-800" aria-label="Subject sets">
-                    {found.map((set) => (
-                      <li key={set.id}>
-                        <button
-                          type="button" onClick={() => setExistingId(set.id)} aria-pressed={set.id === existingId}
-                          className={[
-                            'w-full flex items-center gap-3 px-3 py-1.5 text-left text-sm transition-colors',
-                            set.id === existingId
-                              ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200'
-                              : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/50 text-zinc-800 dark:text-zinc-200',
-                          ].join(' ')}
-                        >
-                          <span className="truncate">{set.display_name}</span>
-                          <span className="ml-auto shrink-0 text-xs text-zinc-500 dark:text-zinc-400">
-                            {set.subjects_count.toLocaleString()} subjects <span className="font-mono">#{set.id}</span>
+                  <PickTable
+                    items={subjectSets.items} keyOf={(set) => String(set.id)} selectedKey={existingId === null ? '' : String(existingId)}
+                    onSelect={(set) => setExistingId(set ? set.id : null)} defaultView="labels" defaultSort="Name"
+                    columns={[
+                      { label: 'Name', className: 'px-4 py-3 font-semibold text-zinc-900 dark:text-zinc-100', cell: (set) => set.display_name, sort: (set) => set.display_name },
+                      { label: 'Subjects', className: 'px-4 py-3 font-mono', cell: (set) => set.subjects_count.toLocaleString(), sort: (set) => set.subjects_count },
+                      { label: 'Id', className: 'px-4 py-3 font-mono text-xs text-zinc-600 dark:text-zinc-300', cell: (set) => `#${set.id}`, sort: (set) => set.id },
+                    ]}
+                    searchText={(set) => `${set.display_name} ${set.id}`} searchPlaceholder="Search by name or id…" empty="No subject set matches."
+                    names={{ table: 'Subject sets', search: 'Search subject sets', items: 'subject sets', pick: (set) => set.display_name, pickPlaceholder: 'Select a subject set…' }}
+                    optionLabel={(set) => `${set.display_name} — ${set.subjects_count.toLocaleString()} subjects`}
+                    renderLabel={(set, picked, press) => (
+                      <LabelFrame picked={picked} name={set.display_name} onPress={press}>
+                        <span className="flex items-start justify-between gap-3">
+                          <span className="min-w-0">
+                            <span className="block truncate font-semibold text-zinc-900 dark:text-zinc-100">{set.display_name}</span>
+                            <span className="block text-xs text-zinc-500 dark:text-zinc-400">{set.subjects_count.toLocaleString()} subjects · <span className="font-mono">#{set.id}</span></span>
                           </span>
-                        </button>
-                      </li>
-                    ))}
-                    {found.length === 0 && <li className="px-3 py-2 text-xs text-zinc-500 dark:text-zinc-400">No subject set matches.</li>}
-                  </ul>
+                          {picked && <PickedTick />}
+                        </span>
+                      </LabelFrame>
+                    )}
+                  />
                   {chosen
                     ? (
                       <p className="text-sm text-amber-700 dark:text-amber-300 mt-2">
