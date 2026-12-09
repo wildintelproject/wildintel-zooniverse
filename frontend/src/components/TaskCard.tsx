@@ -14,6 +14,22 @@ export const LineIcon = ({ children, size = 18 }: { children: ReactNode; size?: 
 
 export const ArrowIcon = () => <LineIcon size={16}><path d="M5 12h14M13 6l6 6-6 6" /></LineIcon>
 
+/** A utility: its line icon in a rounded tile and an arrow, and under them its title and description. */
+export function UtilityCard({ icon, title, description, onClick }: { icon: ReactNode; title: string; description: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className={`${taskCard} flex flex-col items-stretch gap-4 p-5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500`}>
+      <span className="flex items-center justify-between">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300"><LineIcon size={20}>{icon}</LineIcon></span>
+        <span className="text-zinc-500 dark:text-zinc-400"><ArrowIcon /></span>
+      </span>
+      <span>
+        <strong className="block text-base text-zinc-900 dark:text-zinc-100">{title}</strong>
+        <span className="mt-1 block text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">{description}</span>
+      </span>
+    </button>
+  )
+}
+
 /** A task of the menu: the step of the work it is in a tab behind its icon, its title with a subtitle under it, and under
  * both a longer description. */
 export default function TaskCard({ number, icon, title, subtitle, description, onClick }: {

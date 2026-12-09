@@ -56,6 +56,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   out, as before. Unclassified images can contain people or vehicles, and they are uploaded.
 
 #### Changed
+- **Utilities as wildintel-uploader's cards**: an icon in a rounded tile, an arrow, the title and the description, in three columns and with *Initial setup* first; no emojis, and *Back* with its arrow. The icons are the ones the path of each utility shows (#85).
 - The **Reports** dashboard, with its "delete the reports older than…" control, moved from Utilities to Settings, before *Config*, as in wildintel-uploader; expert mode only, like *Backup* and *Config* (#86).
 - In **normal mode** the subject set name is shown but can't be edited: it is the one the app builds. Expert mode still lets it be chosen.
 - **SPDX license header** (`GPL-3.0-or-later`) at the top of every source file, with a test that every new one has it.
