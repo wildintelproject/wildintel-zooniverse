@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Project: https://github.com/wildintelproject/wildintel-zooniverse
 import BackupPanel from '../components/BackupPanel'
+import ReportsDashboardPage from './ReportsDashboardPage'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { api } from '../api'
@@ -76,6 +77,13 @@ const DownloadIcon = () => (
   <Icon>
     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
     <path d="m7 10 5 5 5-5" /><path d="M12 15V3" />
+  </Icon>
+)
+const ReportsIcon = () => (
+  <Icon>
+    <rect width="8" height="4" x="8" y="2" rx="1" />
+    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+    <path d="M12 11h4" /><path d="M12 16h4" /><path d="M8 11h.01" /><path d="M8 16h.01" />
   </Icon>
 )
 const BackIcon = () => (
@@ -164,6 +172,7 @@ const NUMBER_FIELDS: Record<SectionId, [NumberKey, Limits][]> = {
   general: [],
   config: [],
   backup: [],
+  reports: [],
   trapper: [['downloadWorkers', LIMITS.workers], ['downloadAttempts', LIMITS.attempts], ['downloadDelay', LIMITS.delay]],
   zooniverse: [
     ['uploadWorkers', LIMITS.workers], ['uploadAttempts', LIMITS.attempts], ['uploadDelay', LIMITS.delay],
@@ -205,11 +214,11 @@ function toUpdate(d: Draft): AppSettingsUpdate | null {
 
 // ── Layout pieces ───────────────────────────────────────────────────────
 
-type SectionId = 'general' | 'trapper' | 'zooniverse' | 'sequences' | 'backup' | 'config'
+type SectionId = 'general' | 'trapper' | 'zooniverse' | 'sequences' | 'backup' | 'reports' | 'config'
 
 const MODES: { value: 'normal' | 'expert'; label: string; hint: string }[] = [
   { value: 'normal', label: 'Normal', hint: 'No Filters step (the criteria of the Sequences section apply), and no choice of deployments: all are used.' },
-  { value: 'expert', label: 'Expert', hint: 'Also the Filters step, the choice of deployments, sequence analysis, media lists, transfer tuning, the log, backups and several configs.' },
+  { value: 'expert', label: 'Expert', hint: 'Also the Filters step, the choice of deployments, sequence analysis, media lists, transfer tuning, the log, backups, the reports and several configs.' },
 ]
 
 const SECTIONS: { id: SectionId; label: string; icon: () => ReactNode }[] = [
@@ -218,6 +227,7 @@ const SECTIONS: { id: SectionId; label: string; icon: () => ReactNode }[] = [
   { id: 'zooniverse', label: 'Zooniverse', icon: GlobeIcon },
   { id: 'sequences', label: 'Sequences', icon: LayersIcon },
   { id: 'backup', label: 'Backup', icon: DownloadIcon },
+  { id: 'reports', label: 'Reports', icon: ReportsIcon },
   { id: 'config', label: 'Config', icon: FileIcon },
 ]
 
@@ -655,7 +665,7 @@ export default function SettingsPage({ onClose }: Props) {
   const current = SECTIONS.find((s) => s.id === section)!
   // What the saved mode shows (it applies once saved); every section while the settings load.
   const expert = saved === null || saved.GENERAL.mode === 'expert'
-  const shown = SECTIONS.filter((s) => expert || (s.id !== 'backup' && s.id !== 'config'))
+  const shown = SECTIONS.filter((s) => expert || (s.id !== 'backup' && s.id !== 'reports' && s.id !== 'config'))
 
   return (
     <div className="mx-auto px-4 py-6 flex flex-col md:flex-row gap-6" style={{ maxWidth: 1000 }}>
@@ -875,11 +885,13 @@ export default function SettingsPage({ onClose }: Props) {
 
         {section === 'backup' && <div className="pt-5"><BackupPanel onRestored={reloadSettings} /></div>}
 
+        {section === 'reports' && <div className="pt-5"><ReportsDashboardPage /></div>}
+
         {section === 'config' && (
           <ConfigsEditor onSwitched={reloadSettings} onError={(message) => setStatus({ kind: 'error', message })} />
         )}
 
-        {section !== 'backup' && (
+        {section !== 'backup' && section !== 'reports' && (
           <div className="flex items-center justify-end gap-4 pt-5 mt-2 border-t border-zinc-200 dark:border-zinc-800">
             {status.kind === 'error' && <p className="text-sm text-red-600 dark:text-red-400 mr-auto">{status.message}</p>}
             {status.kind === 'saved' && <p className="text-sm text-emerald-700 dark:text-emerald-400 mr-auto">Settings saved.</p>}

@@ -11,7 +11,7 @@ import { APP_SETTINGS } from '../test/fixtures'
 vi.mock('../api', () => ({
   api: {
     getSettings: vi.fn(), saveSettings: vi.fn(), clearLog: vi.fn(),
-    trapperResearchProjects: vi.fn(), zooniverseProjects: vi.fn(), checkForUpdate: vi.fn(), checkVersion: vi.fn(), trapperTestConnection: vi.fn(), zooniverseTestConnection: vi.fn(), configs: vi.fn(), addConfig: vi.fn(), activateConfig: vi.fn(), openConfigFolder: vi.fn(),
+    trapperResearchProjects: vi.fn(), zooniverseProjects: vi.fn(), checkForUpdate: vi.fn(), checkVersion: vi.fn(), trapperTestConnection: vi.fn(), zooniverseTestConnection: vi.fn(), configs: vi.fn(), addConfig: vi.fn(), activateConfig: vi.fn(), openConfigFolder: vi.fn(), listReports: vi.fn(),
   },
 }))
 
@@ -283,11 +283,20 @@ describe('SettingsPage', () => {
     expect(mockedApi.saveSettings).not.toHaveBeenCalled()
   })
 
+  it('has the reports as a section of its own, in expert mode', async () => {
+    mockedApi.listReports.mockResolvedValue([])
+    render(<SettingsPage onClose={vi.fn()} />)
+    await screen.findByRole('radiogroup', { name: 'Mode' })
+    await section('Reports')
+    expect(await screen.findByText(/There are no reports yet/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+  })
+
   it('chooses the mode, and the normal one hides the advanced options once saved', async () => {
     render(<SettingsPage onClose={vi.fn()} />)
     await screen.findByRole('radiogroup', { name: 'Mode' })
     expect(screen.getByRole('radio', { name: /^Expert/ })).toBeChecked()
-    for (const name of ['Backup', 'Config']) expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    for (const name of ['Backup', 'Reports', 'Config']) expect(screen.getByRole('button', { name })).toBeInTheDocument()
     expect(screen.getByRole('radiogroup', { name: 'Level' })).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('radio', { name: /^Normal/ }))
@@ -297,7 +306,7 @@ describe('SettingsPage', () => {
 
     expect(mockedApi.saveSettings.mock.calls[0][0].GENERAL.mode).toBe('normal')
     await waitFor(() => expect(screen.queryByRole('radiogroup', { name: 'Level' })).not.toBeInTheDocument())
-    for (const name of ['Backup', 'Config']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+    for (const name of ['Backup', 'Reports', 'Config']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
     await section('Trapper')
     expect(screen.queryByLabelText('Parallel downloads')).not.toBeInTheDocument()
     expect(screen.getByLabelText('URL')).toBeInTheDocument()

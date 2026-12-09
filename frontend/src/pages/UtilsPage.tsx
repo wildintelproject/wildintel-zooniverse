@@ -11,9 +11,8 @@ import UpdateMetadataPage from './UpdateMetadataPage'
 import SubjectsPage from './SubjectsPage'
 import ValidationPage from './ValidationPage'
 import SetupWizardPage from './SetupWizardPage'
-import ReportsDashboardPage from './ReportsDashboardPage'
 
-export type Util = 'update-metadata' | 'download-subject-sets' | 'validate' | 'subjects' | 'reports' | 'setup'
+export type Util = 'update-metadata' | 'download-subject-sets' | 'validate' | 'subjects' | 'setup'
 
 /** wildintel-tools' own zooniverse utilities (update-metadata, download_ss,
  * and the check-* commands). */
@@ -36,11 +35,6 @@ const UTIL_OPTIONS: (Option<Util> & { /** Said beside the path in the header. */
   {
     value: 'subjects', summary: 'Look subjects up in Zooniverse', emoji: '🔎', title: 'Subjects',
     description: "Look Zooniverse subjects up by id, or browse a subject set's: their image, Trapper image and metadata.",
-    available: true,
-  },
-  {
-    value: 'reports', summary: 'What was uploaded and imported, and its reports', emoji: '📋', title: 'Reports',
-    description: 'Everything the app has done — image uploads, imports of classifications, validations — and the report of each one.',
     available: true,
   },
   {
@@ -69,7 +63,6 @@ export default function UtilsPage({ onBack }: Props) {
   if (util === 'validate') return <ValidationPage onBack={() => setUtil(null)} />
   if (util === 'update-metadata') return <UpdateMetadataPage onBack={() => setUtil(null)} />
   if (util === 'subjects') return <SubjectsPage onBack={() => setUtil(null)} />
-  if (util === 'reports') return <ReportsDashboardPage onBack={() => setUtil(null)} />
   if (util === 'setup') return <SetupWizardPage onDone={() => setUtil(null)} onBack={() => setUtil(null)} />
 
   return (

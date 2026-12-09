@@ -597,9 +597,9 @@ metadata.
 ![The reports](img/screenshots/reports.png){ loading=lazy }
 
 Every image upload (a dry run too), import of classifications and utility leaves a **report** — also when it was stopped or failed.
-**Reports**, in the utilities, lists them: the cards count them by state and filter when pressed, and the table can be searched and
-filtered by kind. **Open** a row to see what was asked, the totals and the rows it kept — for an upload, one per image with its
-status — or download it as a **CSV** (opens in a spreadsheet) or **JSON**, or delete it. The reports older than some days can be deleted at once, under the table. Uploads made before this version have no report.
+**Settings → Reports** (expert mode) lists them, as cards: the buttons above filter them by kind and by state, with their counts, and the box searches by title or date.
+**View** one to see what was asked, the totals and the rows it kept — for an upload, one per image with its
+status — or **Download** it as a **CSV** (opens in a spreadsheet) or **JSON**, or delete it. The reports older than some days can be deleted at once, under the table. Uploads made before this version have no report.
 
 ## 7. Where the app keeps its files
 

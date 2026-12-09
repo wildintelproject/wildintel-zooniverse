@@ -270,7 +270,8 @@ def utils(page: Page) -> None:
 
 @shot("reports")
 def reports(page: Page) -> None:
-    to_util(page, "Reports")
+    page.get_by_role("button", name="Settings").click()
+    page.get_by_role("navigation", name="Settings sections").get_by_text("Reports").click()
     page.get_by_role("table").wait_for()
     save(page, "reports")
 
