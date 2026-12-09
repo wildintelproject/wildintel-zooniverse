@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """WildINTEL Zooniverse — the command-line app: wildintel-tools' zooniverse
 commands, with the web app's improvements, on the same core (and the same
 settings.toml, sessions and log).

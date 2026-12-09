@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """The report of a validation, and the events of its run."""
 from __future__ import annotations
 

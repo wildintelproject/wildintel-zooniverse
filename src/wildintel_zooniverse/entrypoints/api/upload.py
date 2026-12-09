@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """/api/upload — uploading a session's images to Zooniverse, for real
 or as a dry run (modules.upload)."""
 import json

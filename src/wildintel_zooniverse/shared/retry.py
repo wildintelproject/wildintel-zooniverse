@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """Retries shared by uploads and downloads — tenacity, as wildintel-tools
 uses: exponential backoff, and a way to stop waiting when the user presses
 Stop."""

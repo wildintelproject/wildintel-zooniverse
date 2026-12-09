@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Project: https://github.com/wildintelproject/wildintel-zooniverse
 const iconLink = 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors'
 
 /** Where the WildINTEL project is: its website, its code, and its pages on Bluesky and Facebook. */

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """Downloading subject sets' images — wildintel-tools' download_ss.
 
 Subject sets are done one after another, their subjects listed page by page while the first ones already download,

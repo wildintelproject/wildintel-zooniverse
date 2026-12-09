@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Project: https://github.com/wildintelproject/wildintel-zooniverse
 /** The steps of the wizard as one rounded bar of equal segments, `›` between them: each says its number and its name; the current one is
  * highlighted with a bar under it, the ones already done keep the normal colour and the ones to come fade the further away they are. */
 export default function StepBar({ labels, current }: { labels: string[]; current: number }) {

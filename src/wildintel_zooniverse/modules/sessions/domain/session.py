@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """What a session is: one wizard run's own record, so it can be resumed.
 
 A writer merges its own section into what is kept, so no phase erases another's. "phase" says how far the run got; only

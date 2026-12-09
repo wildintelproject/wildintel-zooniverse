@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """/api/settings — the app's own settings.toml (modules.settings), edited on
 the settings page. Passwords never go back to the frontend: each section
 says whether one is saved instead, and saving a blank one keeps it."""

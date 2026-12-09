@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """What each Zooniverse workflow uses to be exported: its mapping of
 choices to Trapper names (mappings.py) and its voter (voter.py) — wildintel-tools
 found them by class name (Workflow<id>AnnotationExtractor/…Voter); here

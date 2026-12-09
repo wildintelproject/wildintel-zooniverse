@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """Packages on disk: a folder read where it is, or a zip downloaded from an address and kept unpacked. They are checked
 with frictionless, the official validator of Camtrap DP."""
 from __future__ import annotations

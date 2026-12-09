@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """The local API answers only this computer's names — a page of another site made to resolve to 127.0.0.1 gets a 400 — and, when the app
 was started with a token, only the browser it opened: the first load at /?token=… gets the cookie, and the API asks for it."""
 import doctest

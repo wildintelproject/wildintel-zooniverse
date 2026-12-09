@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Project: https://github.com/wildintelproject/wildintel-zooniverse
 /** What the ids are: Trapper media ids (an upload's lists) or Zooniverse
  * subject ids (the utilities'). */
 export type IdKind = 'media' | 'subject'

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 def test_settings_file_is_created_with_defaults_and_round_trips(tmp_path):
     from wildintel_zooniverse.entrypoints.wiring import config
 

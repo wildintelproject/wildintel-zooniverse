@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """The settings as TOML files of the user's config folder, read with Dynaconf (so a WILDINTEL_ZOONIVERSE_* variable of
 the environment overrides a setting) and validated with the schema."""
 from __future__ import annotations

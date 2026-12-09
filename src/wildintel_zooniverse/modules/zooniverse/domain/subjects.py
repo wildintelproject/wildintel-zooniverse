@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """What the app knows of a Zooniverse subject: its image, its file name and which Trapper media it is.
 
 A subject's media is read from its metadata in every way the app and wildintel-tools have recorded it

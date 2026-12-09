@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """Which images of a deployment get uploaded to Zooniverse — the same
 selection wildintel-tools' TrapperZooniverseConnector makes
 (_generate_zoo_images_from_media_map and its helpers), as pure functions:

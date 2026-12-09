@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Project: https://github.com/wildintelproject/wildintel-zooniverse
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import StepBar from './StepBar'

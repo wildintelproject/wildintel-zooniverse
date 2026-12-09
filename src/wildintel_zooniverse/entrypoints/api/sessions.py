@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """/api/sessions — the wizard's runs that can be resumed (modules.sessions)."""
 from collections.abc import Callable, Mapping
 

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """What each error of Trapper and Zooniverse tells a person, and the HTTP status it is: the web API and the command
 line say the same."""
 from __future__ import annotations

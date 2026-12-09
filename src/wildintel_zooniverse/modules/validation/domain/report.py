@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """Validation & audit of a Zooniverse subject set — wildintel-tools'
 check-subject-set, check-missing-media, check-duplicated-media,
 check-unmatched-subjects and check_metadata, in two phases: the subject set

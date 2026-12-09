@@ -383,6 +383,11 @@ cd frontend && npx tsc -b && npm run lint
 - **Frontend** — each page/component has a `*.test.tsx` next to it; `api` is mocked with
   `vi.mock`, and streaming calls are driven by the test (`send()` an event, `finish()`).
 
+- **License header** — every source file (Python, TypeScript and the screenshots' JavaScript) starts with the
+  three SPDX lines of the other WildINTEL repositories (`SPDX-FileCopyrightText`, `SPDX-License-Identifier:
+  GPL-3.0-or-later` and `Project`), after a shebang if it has one. `tests/unit/test_spdx_headers.py` fails
+  for a file without them.
+
 ## 9. Building executables
 
 The frontend is built first, then PyInstaller bundles the package with it (as `static`), from

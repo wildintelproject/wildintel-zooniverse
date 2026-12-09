@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """The web manual's screenshots, taken from the built frontend with its
 backend faked in the page (mock_api.js) — sample data only: no Trapper, no
 Zooniverse, no real account.

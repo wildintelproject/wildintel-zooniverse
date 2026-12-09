@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """shared.desktop's folder picker — the actual dialog tools are all mocked, so
 these never pop a real window."""
 from unittest.mock import MagicMock, patch
