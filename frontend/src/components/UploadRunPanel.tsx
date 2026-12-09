@@ -48,6 +48,8 @@ interface Run {
   filteredOut: number
   status: 'running' | 'done' | 'stopped' | 'error'
   error?: string
+  /** The report the run left (its manifest), once it is kept. */
+  reportId?: string
   subjectSet?: { name: string; id: number | null; exists: boolean }
   /** Listing the subject set's subjects, when asked to skip the images
    * already in it. */
@@ -113,6 +115,7 @@ function reduce(run: Run, event: UploadEvent): Run {
       return event.status === 'failed' ? { ...next, failures: [...next.failures, event] } : next
     }
     case 'done': return { ...run, status: 'done' }
+    case 'report': return { ...run, reportId: event.report_id }
     default: return run
   }
 }
@@ -431,9 +434,16 @@ export default function UploadRunPanel({ session, onNext, onMenu, onPhase }: Pro
               <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
                 {run.dryRun ? 'Nothing was sent to Zooniverse.' : failedCount > 0 ? 'Upload again to retry the failed ones.' : 'All the images are in the subject set.'}
               </p>
-              {run.dryRun && (
-                <button type="button" className={`${btnOutline} mt-3`} onClick={() => { stop(); setRun(null); setConfirming(false) }}>Clear dry run</button>
-              )}
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                {run.reportId && (
+                  <a className={`${btnOutline} inline-flex items-center gap-2`} href={api.reportUrl(run.reportId, 'csv')} download>
+                    <Glyph><path d="M12 4v12M7 11l5 5 5-5M4 20h16" /></Glyph>{run.dryRun ? 'Download the dry-run manifest (.csv)' : 'Download the manifest (.csv)'}
+                  </a>
+                )}
+                {run.dryRun && (
+                  <button type="button" className={btnOutline} onClick={() => { stop(); setRun(null); setConfirming(false) }}>Clear dry run</button>
+                )}
+              </div>
               <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <SummaryTile value={source.toLocaleString()} label="Source images" />
                 <SummaryTile value={totals.selected.toLocaleString()} label={`Selected to upload (${sequences.toLocaleString()} sequences)`} tone="green" />

@@ -181,6 +181,8 @@ export type UploadEvent =
   | { type: 'step'; step: 'download' | 'upload'; media_id: MediaId; deployment_id: string; file_name: string }
   | ({ type: 'image' } & ImageResult)
   | { type: 'done'; dry_run: boolean; uploaded: number; skipped: number; failed: number; filtered_out?: number }
+  /** The report the run left, once it is kept: its manifest, a row for each image. */
+  | { type: 'report'; report_id: string }
   | { type: 'error'; detail: string }
 
 export interface ZooniverseProject {

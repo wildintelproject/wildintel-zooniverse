@@ -109,7 +109,7 @@
         }
       }
     })
-    if (finish) events.push({ type: 'done', dry_run: false })
+    if (finish) events.push({ type: 'done', dry_run: false }, { type: 'report', report_id: '20261209-101500_upload' })
     return events
   }
 

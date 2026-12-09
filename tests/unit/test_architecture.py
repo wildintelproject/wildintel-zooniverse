@@ -110,7 +110,7 @@ MAY_USE = {
     "classifications": {"settings", "trapper", "zooniverse"},
     "metadata": {"settings", "trapper", "zooniverse"},
     # it records the runs of these, and reads their events
-    "reports": {"classifications", "metadata", "trapper", "validation", "zooniverse"},
+    "reports": {"classifications", "metadata", "trapper", "upload", "validation", "zooniverse"},
     "sessions": set(),
     "settings": set(),
     "trapper": {"sessions", "settings"},

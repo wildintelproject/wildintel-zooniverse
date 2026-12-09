@@ -48,7 +48,12 @@ def _client() -> TestClient:
 
 
 def _ndjson(response):
-    return [json.loads(line) for line in response.text.splitlines()]
+    """The run's events: the line that says which report it left is not one of them (see _report_id)."""
+    return [line for line in map(json.loads, response.text.splitlines()) if line["type"] != "report"]
+
+
+def _report_id(response):
+    return next(line["report_id"] for line in map(json.loads, response.text.splitlines()) if line["type"] == "report")
 
 
 def _session(destination=True) -> str:
@@ -544,3 +549,37 @@ def test_the_lists_stay_in_the_session_and_can_be_cleared():
 
 def test_media_lists_of_an_unknown_session_are_a_404():
     assert _client().post("/api/sessions/media-lists", json={"task_id": "nope"}).status_code == 404
+
+
+def test_a_run_leaves_a_report_with_a_row_for_each_image(fake_trapper, fake_panoptes, instant_retries):
+    fake_trapper.client.classification_media.where_project_media.side_effect = lambda *a, **k: iter([
+        _media(1, 0), _media(2, 10, url=None),
+    ])
+    client = _client()
+    response = client.post("/api/upload/dry-run", json={**BODY, "task_id": _session()})
+
+    report = client.get(f"/api/reports/{_report_id(response)}").json()
+
+    assert report["kind"] == "upload" and report["status"] == "done"
+    assert report["title"] == "Dry run of images — Doñana_2_R0033_33_2026-09"
+    assert report["parameters"]["dry_run"] is True and report["parameters"]["subject_set"] == DESTINATION["subject_set_name"]
+    assert report["totals"]["uploaded"] == 1 and report["totals"]["failed"] == 1
+    assert report["totals"]["source_images"] >= 2 and "selected" in report["totals"]
+    statuses = {entry["media_id"]: entry for entry in report["entries"]}
+    assert len(statuses) == 2 and sorted(e["status"] for e in statuses.values()) == ["failed", "uploaded"]
+    failed = next(e for e in report["entries"] if e["status"] == "failed")
+    assert failed["step"] == "download" and "no file URL" in failed["detail"]
+    csv = client.get(f"/api/reports/{_report_id(response)}/download?format=csv")
+    assert csv.text.splitlines()[0].startswith("media_id,deployment_id,file_name,status")
+
+
+def test_a_run_that_fails_midway_leaves_its_report_with_the_error(fake_trapper, fake_panoptes):
+    from trapper_client import err
+
+    fake_trapper.client.classification_media.where_project_media.side_effect = err.ServerError("boom")
+    client = _client()
+    client.post("/api/upload/start", json={**BODY, "task_id": _session()})
+
+    report = client.get("/api/reports").json()[0]
+    assert report["kind"] == "upload" and report["status"] == "error"
+    assert client.get(f"/api/reports/{report['id']}").json()["error"] == "boom"

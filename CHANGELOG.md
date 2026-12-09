@@ -17,6 +17,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## Upcoming release
 
 #### Added
+- **Report of each image upload** (`upload` kind): a row per image (media id, deployment, file, status, step and detail), kept when the run ends — also a dry run, a stopped or a failed one. The result of the run offers it as a manifest (.csv). First step of the reports dashboard (#74).
 - **The upload panel and its result as wildintel-uploader's**: a message band with its status and the skip option as a
   switch; once the run begins it is all that is shown, and when it ends it gives way to what was saved and what
   next — the main button, and the ways back to the review or the menu. A summary tells the source images, those
