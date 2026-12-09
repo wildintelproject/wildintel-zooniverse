@@ -56,6 +56,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   out, as before. Unclassified images can contain people or vehicles, and they are uploaded.
 
 #### Changed
+- **Retrieve classifications, Review and export step**: in normal mode it only covers the import into Trapper — it follows the export by itself, with no extra files — and says so in a summary. Expert mode makes the import the main option and puts the volunteers' answers and the original Zooniverse data together as optional **Extra files** (#81).
 - **Retrieve classifications** in normal mode no longer asks which classification export to use: the available one, or a new one made first if there is none; the summary of the step says which. Expert mode keeps the choice (#79).
 - **Utilities as wildintel-uploader's cards**: an icon in a rounded tile, an arrow, the title and the description, in three columns and with *Initial setup* first; no emojis, and *Back* with its arrow. The icons are the ones the path of each utility shows (#85).
 - The **Reports** dashboard, with its "delete the reports older than…" control, moved from Utilities to Settings, before *Config*, as in wildintel-uploader; expert mode only, like *Backup* and *Config* (#86).

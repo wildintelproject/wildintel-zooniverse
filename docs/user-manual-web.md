@@ -447,10 +447,12 @@ subjects were uploaded from: their observations get the classifications. Subject
 
 ### Step 3 — Export
 
-A **summary** of what you chose, and the options: whether to **also save the volunteers' answers**
-(a second CSV with every answer before voting — to see how an observation was decided) and whether
-to **import into Trapper when finished**, and whether to **also keep Zooniverse's own classifications
-CSV** as it was exported (it can be hundreds of MB; off by default). The folder, *Classified by* and the largest CSV size are
+A **summary** of what you chose. In **normal mode** that is all: when the export finishes, the result goes
+into Trapper, as expert classifications (not approved). In **expert mode** the import into Trapper
+(**Import into Trapper when finished**, off by default) is the main option, and **Extra files** are optional:
+whether to **also save the volunteers' answers** (a second CSV with every answer before voting — to see how an
+observation was decided) and whether to **also keep Zooniverse's own classifications CSV** as it was exported
+(it can be hundreds of MB; off by default). The folder, *Classified by* and the largest CSV size are
 the [settings](#3-settings)'.
 
 **Export CSV**, and follow its phases: the export, the classifications downloaded, the Trapper
@@ -483,7 +485,7 @@ Each file shows whether Trapper took it. Trapper may import a file **in the back
 answers with a task id, and the observations can take a while to show. A file Trapper refuses
 (e.g. invalid rows) doesn't stop the rest — **Import again** retries.
 
-To import right after the export, without asking, tick **Import into Trapper when finished** in
+In normal mode the import follows the export by itself; in expert mode, tick **Import into Trapper when finished** in
 the export's options — wildintel-tools' `export --upload`.
 
 If the import fails, the box links to Trapper's own import page, to do it by hand: upload each
