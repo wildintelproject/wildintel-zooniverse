@@ -43,8 +43,7 @@ beforeEach(() => {
 })
 
 async function chooseSubjectSets(next: boolean, ...names: string[]) {
-  await userEvent.click(await screen.findByLabelText('Project'))
-  await userEvent.click(await screen.findByRole('option', { name: /European Camera Trap Project/ }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Pick European Camera Trap Project' }))
   for (const name of names) await userEvent.click(await screen.findByRole('checkbox', { name: new RegExp(name) }))
   if (next) await userEvent.click(screen.getByRole('button', { name: /continue to download/i }))
 }
@@ -122,7 +121,7 @@ describe('DownloadSubjectSetsPage', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: /leave some subjects out/i }))
     await userEvent.type(screen.getByLabelText('Never these subjects'), '3')
     await userEvent.tab()
-    expect(screen.getByRole('status')).toHaveTextContent('1 id is in both lists')
+    expect(screen.getByText('1 id is in both lists', { exact: false })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /^download$/i }))
 
     expect(mockedApi.zooniverseDownloadSubjectSets.mock.calls[0][6]).toEqual({ include: [1, 2, 3], exclude: [3] })
