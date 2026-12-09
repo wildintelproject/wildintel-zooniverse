@@ -71,25 +71,30 @@ describe('TrapperSelectionForm', () => {
     }))
   })
 
-  it('heads the classification project as a numbered part, with what it is for', async () => {
+  it('heads each part as a numbered one, with what it is for', async () => {
     render(<TrapperSelectionForm onSelectionChange={vi.fn()} />)
     await waitFor(() => expect(screen.getByLabelText('Trapper URL')).toHaveValue('https://trapper.example.org'))
     await userEvent.click(screen.getByRole('button', { name: /test connection/i }))
     await chooseCombo('Research project', 'Doñana', 'DONA — Doñana')
     const head = await screen.findByRole('heading', { name: 'Classification project' })
     const circle = () => head.parentElement?.previousElementSibling
-    expect(circle()).toHaveTextContent('2')
+    expect(circle()).toHaveTextContent('3') // after the connection and the research project
     expect(head.nextElementSibling).toHaveTextContent(/DONA.*in which the images were classified/)
-    await userEvent.click(await screen.findByRole('button', { name: 'Pick Main CP' }))
-    expect(circle()?.querySelector('svg[aria-label="Done"]')).not.toBeNull()
   })
 
-  it('heads the collection as a numbered part too', async () => {
+  it('closes a part into its summary once the next one is open, and opens it again to edit', async () => {
     render(<TrapperSelectionForm onSelectionChange={vi.fn()} />)
     await walkToDeployments()
-    const head = screen.getByRole('heading', { name: 'Collection' })
-    expect(head.nextElementSibling).toHaveTextContent(/Main CP.*whose images are used/)
-    expect(head.parentElement?.previousElementSibling?.querySelector('svg[aria-label="Done"]')).not.toBeNull()
+    // the classification project and the collection are chosen: each says what was chosen, with a pencil
+    const cp = screen.getByRole('heading', { name: 'Classification project' })
+    expect(cp.nextElementSibling).toHaveTextContent('Main CP')
+    expect(cp.parentElement?.previousElementSibling?.querySelector('svg[aria-label="Done"]')).not.toBeNull()
+    expect(screen.getByRole('heading', { name: 'Collection' }).nextElementSibling).toHaveTextContent('R0033')
+    expect(screen.getByRole('heading', { name: 'Deployments' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Classification project' }))
+    expect(cp.nextElementSibling).toHaveTextContent(/in which the images were classified/)
+    expect(screen.queryByRole('button', { name: 'Edit Classification project' })).not.toBeInTheDocument()
   })
 
   it('lets the user choose only some deployments, and none is not a valid selection', async () => {
