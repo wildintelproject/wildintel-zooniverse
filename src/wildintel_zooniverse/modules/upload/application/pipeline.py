@@ -62,14 +62,18 @@ def image_event(image: Candidate, naming: Naming) -> ImageProgress:
             "file_name": naming.filename(image)}
 
 
-def failed_event(image: Candidate, naming: Naming, step: Literal["download", "upload"], exc: BaseException) -> ImageProgress:
-    """The last event of an image that failed. It must always be built: if the image's name is what failed, it goes by the
-    name it has in Trapper."""
+def safe_image_event(image: Candidate, naming: Naming) -> ImageProgress:
+    """image_event, which must always be made when an image ends: if its name is what fails, it goes by the one it has in Trapper."""
     try:
-        event = image_event(image, naming)
+        return image_event(image, naming)
     except Exception:
-        event = {"type": "image", "media_id": image.media_id, "deployment_id": image.deployment_id, "file_name": image.file_name or str(image.media_id)}
-    return {**event, "status": "failed", "step": step, "detail": str(exc)}
+        return {"type": "image", "media_id": image.media_id, "deployment_id": image.deployment_id,
+                "file_name": image.file_name or str(image.media_id)}
+
+
+def failed_event(image: Candidate, naming: Naming, step: Literal["download", "upload"], exc: BaseException) -> ImageProgress:
+    """The last event of an image that failed."""
+    return {**safe_image_event(image, naming), "status": "failed", "step": step, "detail": str(exc)}
 
 
 class Pipeline:
@@ -153,14 +157,23 @@ class Pipeline:
                 self._transfer.upload, path, self._naming.metadata(image),
                 retry_if=self._upload_retryable, cancel=self._cancel,
             )
-            if subject_id is not None and self._on_uploaded is not None:
-                self._on_uploaded(image.media_id, subject_id)
         except Exception as exc:
             logger.warning("Upload of media %s failed: %s", image.media_id, exc, exc_info=debugging())
             self.events.put(failed_event(image, self._naming, "upload", exc))
         else:
             logger.debug("↑ media %s done — subject %s", image.media_id, subject_id)
-            self.events.put({**image_event(image, self._naming), "status": "uploaded", "subject_id": subject_id})
+            event = {**safe_image_event(image, self._naming), "status": "uploaded", "subject_id": subject_id}
+            # The image is in Zooniverse now. If keeping its subject id fails, that is not a failed upload: saying so would
+            # have a resumed run upload it again, and the subject set would get it twice.
+            if subject_id is not None and self._on_uploaded is not None:
+                try:
+                    self._on_uploaded(image.media_id, subject_id)
+                except Exception as exc:
+                    logger.error("Media %s is in Zooniverse as subject %s, but saving that failed: %s",
+                                 image.media_id, subject_id, exc, exc_info=debugging())
+                    event["detail"] = (f"Uploaded as subject {subject_id}, but it could not be saved in the session ({exc}): "
+                                       "resuming would upload it again — skip the images the subject set already has.")
+            self.events.put(event)  # type: ignore[arg-type]
         finally:
             _discard(path)
             self._slots.release()

@@ -396,6 +396,23 @@ def test_a_name_that_cant_be_made_fails_the_image_by_its_trapper_name(tmp_path: 
         pipeline.close()
 
 
+def test_an_image_in_zooniverse_is_not_a_failure_when_saving_its_subject_id_fails(tmp_path: Path):
+    # Reporting it as failed would have a resumed run upload it again: the subject set would get it twice.
+    def cant_save(media_id, subject_id):
+        raise OSError("disk full")
+
+    transfer = FlakyTransfer(failures=0)
+    [event] = _run_pipeline(transfer, tmp_path, on_uploaded=cant_save)
+    assert (event["status"], event["subject_id"]) == ("uploaded", "123")
+    assert "disk full" in event["detail"] and "subject 123" in event["detail"]
+    assert transfer.calls == {"download": 1, "upload": 1}  # and it wasn't sent again
+
+
+def test_an_image_saved_without_trouble_has_no_warning(tmp_path: Path):
+    [event] = _run_pipeline(FlakyTransfer(failures=0), tmp_path, on_uploaded=lambda media_id, subject_id: None)
+    assert event["status"] == "uploaded" and "detail" not in event
+
+
 def test_a_missing_file_is_not_retried(tmp_path: Path):
     not_found = httpx.HTTPStatusError("404", request=httpx.Request("GET", "https://x"),
                                       response=httpx.Response(404))
