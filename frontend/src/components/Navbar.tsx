@@ -15,6 +15,8 @@ interface Props {
   settingsOpen: boolean
   /** Back to the first page — what clicking the app's logo does. */
   onHome?: () => void
+  /** Goes back to the task menu: the first step of every path. */
+  onMenu?: () => void
 }
 
 /** The published documentation (docs/, see mkdocs.yml's site_url). */
@@ -22,12 +24,12 @@ export const DOCS_URL = 'https://wildintelproject.github.io/wildintel-zooniverse
 
 const btnOutline = 'px-3 py-1.5 text-sm border border-zinc-300 dark:border-zinc-600 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 transition-colors'
 
-export default function Navbar({ version, onOpenSettings, settingsOpen, onHome }: Props) {
+export default function Navbar({ version, onOpenSettings, settingsOpen, onHome, onMenu }: Props) {
   const { t } = useTranslation()
   const pageTrail = useCurrentTrail()
   // The settings are shown over the page, which stays where it was: their path replaces its own.
   const steps = settingsOpen
-    ? [{ label: 'Home' }, { label: 'Settings', icon: TRAIL_ICONS.settings }]
+    ? [{ label: 'Menu' }, { label: 'Settings', icon: TRAIL_ICONS.settings }]
     : pageTrail?.steps
   const [dark, setDark] = useState(true)
 
@@ -66,16 +68,13 @@ export default function Navbar({ version, onOpenSettings, settingsOpen, onHome }
                           {step.label}
                         </span>
                       )
-                      // Home is always pressable, with the header's own handler: it is the current one.
+                      // The menu is always pressable, with the header's own handler: it is the current one.
                       : i === 0
-                        ? <button type="button" className="underline underline-offset-2 hover:text-zinc-900 dark:hover:text-zinc-100" onClick={onHome}>{step.label}</button>
+                        ? <button type="button" className="underline underline-offset-2 hover:text-zinc-900 dark:hover:text-zinc-100" onClick={onMenu}>{step.label}</button>
                         : <span>{step.label}</span>}
                   </span>
                 )
               })}
-              {!settingsOpen && pageTrail?.description && (
-                <span className="hidden min-w-0 truncate lg:inline" title={pageTrail.description}>— {pageTrail.description}</span>
-              )}
             </nav>
           )}
         </div>

@@ -86,7 +86,7 @@ function SessionCard({ session, onResume, onDiscarded }: { session: SessionSumma
 }
 
 export default function ResumeSessionsPage({ sessions, onResume, onDiscarded, onSkip }: Props) {
-  usePageTrail({ title: 'Unfinished runs', icon: TRAIL_ICONS.resume, description: 'Runs left before they finished' })
+  usePageTrail({ title: 'Unfinished runs', icon: TRAIL_ICONS.resume })
   return (
     <div className={PAGE_CLASS}>
       <PageTitle

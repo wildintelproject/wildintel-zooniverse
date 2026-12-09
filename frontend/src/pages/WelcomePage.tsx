@@ -4,7 +4,6 @@
 import { useState } from 'react'
 import { api } from '../api'
 import ToolOfWildintel from '../components/ToolOfWildintel'
-import { TRAIL_ICONS, useTrail } from '../components/Trail'
 
 interface Props { onStart: () => void }
 
@@ -19,7 +18,6 @@ const STEPS = [
 
 export default function WelcomePage({ onStart }: Props) {
   // the tick that says the page is not shown again: kept in the settings (General), where it is turned on again
-  useTrail([{ label: 'Home', icon: TRAIL_ICONS.home }])
   const [hide, setHide] = useState(false)
   const [hideError, setHideError] = useState<string | null>(null)
   async function hideNextTime(hidden: boolean) {
