@@ -61,10 +61,8 @@ async function chooseEverything() {
   await userEvent.click(screen.getByRole('button', { name: /continue to trapper/i }))
   await userEvent.type(await screen.findByLabelText('Research project'), 'Doñana')
   await userEvent.click(await screen.findByRole('option', { name: 'DONA — Doñana' }))
-  await userEvent.type(await screen.findByLabelText('Classification project'), 'Main')
-  await userEvent.click(await screen.findByRole('option', { name: 'Main CP' }))
-  await userEvent.click(await screen.findByLabelText('Collection'))
-  await userEvent.click(await screen.findByRole('option', { name: /R0033/ }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Pick Main CP' }))
+  await userEvent.click(await screen.findByRole('button', { name: /Pick R0033/ }))
   await screen.findByText(/\d+ of \d+ deployments selected/)
   await userEvent.click(screen.getByRole('button', { name: /continue to review/i }))
 }

@@ -83,10 +83,8 @@ const toExport = () => cont(/continue to export/i)
 async function chooseTrapperImages() {
   await userEvent.type(await screen.findByLabelText('Research project'), 'Doñana')
   await userEvent.click(await screen.findByRole('option', { name: 'DONA — Doñana' }))
-  await userEvent.type(await screen.findByLabelText('Classification project'), 'Main')
-  await userEvent.click(await screen.findByRole('option', { name: 'Main CP' }))
-  await userEvent.click(await screen.findByLabelText('Collection'))
-  await userEvent.click(await screen.findByRole('option', { name: /R0033/ }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Pick Main CP' }))
+  await userEvent.click(await screen.findByRole('button', { name: /Pick R0033/ }))
   await screen.findByText(/\d+ of \d+ deployments selected/)
 }
 
@@ -184,12 +182,12 @@ describe('ExportClassificationsPage', () => {
     expect(screen.getByText(/European Camera Trap Project/)).toBeInTheDocument()
     expect(screen.getAllByText(/Doñana National Park/).length).toBeGreaterThan(0)
     expect(screen.getByText(/Classifications export: the latest, of 20 Sep 2026, 10:00 UTC/)).toBeInTheDocument()
-    expect(screen.getByText(/Main CP/)).toBeInTheDocument()
+    expect(screen.getAllByText(/Main CP/).at(-1)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /export classifications/i })).toBeEnabled()
 
     // A closed step keeps what was chosen.
     await userEvent.click(screen.getByRole('button', { name: 'Edit Trapper deployments' }))
-    expect(screen.getByLabelText('Collection')).toHaveDisplayValue(/R0033/)
+    expect(screen.getByRole('button', { name: /Let go of R0033/ })).toBeInTheDocument()
   })
 
   it('leaves for the task choice', async () => {
