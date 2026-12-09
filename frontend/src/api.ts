@@ -363,6 +363,14 @@ export const api = {
       body: JSON.stringify({ show }),
     }),
 
+  /** Saves only the research project the wizard chooses by itself (null: none). */
+  setDefaultResearchProject: (pk: number | null) =>
+    req<{ default_research_project: number | null }>('/api/settings/default-research-project', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pk }),
+    }),
+
   backupUrl: (reports: boolean) => `/api/backup/download?reports=${reports}`,
   /** What a backup holds; nothing is written. */
   readBackup: (file: Blob) =>

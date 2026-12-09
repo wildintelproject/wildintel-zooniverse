@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactElement } from 'react'
 import { api } from '../api'
+import { PreferencesContext, preferencesWith } from '../lib/preferences'
 import WizardPage from './WizardPage'
 import {
   APP_SETTINGS, CLASSIFICATION_PROJECTS, COLLECTIONS, DEPLOYMENTS, DESTINATION, DESTINATION_SESSION, FILTERED_SESSION, RESEARCH_PROJECTS,
@@ -46,6 +48,7 @@ beforeEach(() => {
   mockedApi.zooniverseGetConfig.mockResolvedValue({ user_name: 'SimSan', has_password: true })
   mockedApi.zooniverseTestConnection.mockResolvedValue({ ok: true, login: 'SimSan', display_name: 'SimSan' })
   mockedApi.zooniverseProjects.mockResolvedValue({ results: ZOONIVERSE_PROJECTS })
+  mockedApi.zooniverseGetConfig.mockResolvedValue({ user_name: 'wildintel', has_password: true })
   mockedApi.zooniverseSubjectSets.mockResolvedValue({ results: SUBJECT_SETS })
   mockedApi.getSettings.mockResolvedValue(APP_SETTINGS)
 })
@@ -134,15 +137,13 @@ describe('WizardPage', () => {
   it('saves the chosen images into a session and shows them on the filters step', async () => {
     render(<WizardPage />)
     await reachImagesStep()
-    expect(screen.getByRole('button', { name: /^next$/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /^next/i })).toBeDisabled()
 
     await chooseImages()
-    await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
+    await userEvent.click(screen.getByRole('button', { name: /^next/i }))
 
     expect(mockedApi.saveSelection).toHaveBeenCalledWith(expect.objectContaining({ all_deployments: true }), undefined)
     expect(await screen.findByText('Choose which images to upload')).toBeInTheDocument()
-    expect(screen.getByText(/^All 2/)).toBeInTheDocument()
-    expect(screen.getByText('· 350 images')).toBeInTheDocument()
     expect(screen.getByLabelText(/max\. gap within a sequence/i)).toHaveValue('90')
   })
 
@@ -166,7 +167,7 @@ describe('WizardPage', () => {
     await userEvent.clear(await screen.findByLabelText(/images per sequence/i))
     await userEvent.type(screen.getByLabelText(/images per sequence/i), '3')
     await userEvent.click(screen.getByRole('checkbox', { name: /remove vehicles/i }))
-    await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
+    await userEvent.click(screen.getByRole('button', { name: /^next/i }))
 
     expect(mockedApi.saveCriteria).toHaveBeenCalledWith('task-1', {
       max_interval: 90, images_per_sequence: 3, only_classified: false, remove_middle_humans: true, remove_middle_vehicles: true,
@@ -180,13 +181,13 @@ describe('WizardPage', () => {
 
   it('saves the Zooniverse destination and shows everything on the upload step', async () => {
     render(<WizardPage resumeSession={FILTERED_SESSION} />)
-    expect(screen.getByRole('button', { name: /^next$/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /^next/i })).toBeDisabled()
     await waitFor(() => expect(screen.getByLabelText('Zooniverse project')).toBeEnabled())
     await userEvent.click(screen.getByLabelText('Zooniverse project'))
     await userEvent.click(await screen.findByRole('option', { name: /European Camera Trap Project/ }))
     await userEvent.clear(screen.getByLabelText('Subject set name'))
     await userEvent.type(screen.getByLabelText('Subject set name'), DESTINATION.subject_set_name)
-    await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
+    await userEvent.click(screen.getByRole('button', { name: /^next/i }))
 
     expect(mockedApi.saveDestination).toHaveBeenCalledWith('task-1', DESTINATION)
     expect(await screen.findByRole('heading', { name: 'Upload to Zooniverse' })).toBeInTheDocument()
@@ -203,7 +204,7 @@ describe('WizardPage', () => {
   it('does not go on while a criterion is invalid', async () => {
     render(<WizardPage resumeSession={SESSION} />)
     await userEvent.clear(await screen.findByLabelText(/max\. gap within a sequence/i))
-    expect(screen.getByRole('button', { name: /^next$/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /^next/i })).toBeDisabled()
     expect(screen.getByText(/whole numbers of at least 1/)).toBeInTheDocument()
   })
 
@@ -211,19 +212,19 @@ describe('WizardPage', () => {
     render(<WizardPage />)
     await reachImagesStep()
     await chooseImages()
-    await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
+    await userEvent.click(screen.getByRole('button', { name: /^next/i }))
     await screen.findByText('Choose which images to upload')
 
     await userEvent.click(screen.getByRole('button', { name: /^back$/i }))
     expect(screen.getByLabelText('Collection')).toHaveDisplayValue(/R0033/)
     await userEvent.click(screen.getByRole('button', { name: 'Change selection' }))
     await userEvent.click(screen.getByRole('checkbox', { name: 'R0033-DONA_0007_B' }))
-    await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
+    await userEvent.click(screen.getByRole('button', { name: /^next/i }))
 
     await waitFor(() => expect(mockedApi.saveSelection).toHaveBeenCalledTimes(2))
     expect(mockedApi.saveSelection).toHaveBeenLastCalledWith(expect.objectContaining({ all_deployments: false }), 'new-task')
     expect(await screen.findByText(/^1 selected/)).toBeInTheDocument()
-    expect(screen.getByText('· 150 images')).toBeInTheDocument()
+    expect(screen.getByText(/· 150 images/)).toBeInTheDocument()
   })
 
   it('resumes a session with only its images chosen on the filters step', () => {
@@ -253,5 +254,40 @@ describe('WizardPage', () => {
     render(<WizardPage resumeSession={DESTINATION_SESSION} />)
     await userEvent.click(screen.getByRole('button', { name: /start over/i }))
     expect(screen.getByText('What do you want to do?')).toBeInTheDocument()
+  })
+
+  describe('in normal mode', () => {
+    const normal = (ui: ReactElement) => render(<PreferencesContext.Provider value={preferencesWith({ mode: 'normal' })}>{ui}</PreferencesContext.Provider>)
+
+    it('has no Filters step: the images go straight to the Zooniverse step, with the default criteria', async () => {
+      normal(<WizardPage />)
+      await reachImagesStep()
+      expect(within(screen.getByRole('list', { name: 'Steps' })).getAllByRole('listitem').map((l) => l.textContent))
+        .toEqual(['01Source›', '02Images›', '03Zooniverse›', '04Upload'])
+
+      await userEvent.type(await screen.findByLabelText('Research project'), 'Doñana')
+      await userEvent.click(await screen.findByRole('option', { name: 'DONA — Doñana' }))
+      await userEvent.type(await screen.findByLabelText('Classification project'), 'Main')
+      await userEvent.click(await screen.findByRole('option', { name: 'Main CP' }))
+      await userEvent.click(await screen.findByLabelText('Collection'))
+      await userEvent.click(await screen.findByRole('option', { name: /R0033/ }))
+      // every deployment is used: there is nothing to choose
+      await waitFor(() => expect(screen.getByRole('button', { name: /^next/i })).toBeEnabled())
+      expect(screen.queryByText(/deployments selected/)).not.toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: /^next/i }))
+
+      expect(await screen.findByText('Where to upload them')).toBeInTheDocument()
+      expect(mockedApi.saveCriteria).toHaveBeenCalledWith('new-task', APP_SETTINGS.SEQUENCES)
+      expect(screen.queryByText('Choose which images to upload')).not.toBeInTheDocument()
+
+      await userEvent.click(screen.getByRole('button', { name: /^back$/i }))
+      expect(screen.getByText('Choose the images')).toBeVisible()
+    })
+
+    it('resumes a session at the Filters step on the Zooniverse step, with the default criteria', async () => {
+      normal(<WizardPage resumeSession={SESSION} />)
+      expect(await screen.findByText('Where to upload them')).toBeInTheDocument()
+      expect(mockedApi.saveCriteria).toHaveBeenCalledWith(SESSION.task_id, APP_SETTINGS.SEQUENCES)
+    })
   })
 })

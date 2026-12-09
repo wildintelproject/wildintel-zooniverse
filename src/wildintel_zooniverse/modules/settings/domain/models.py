@@ -24,6 +24,8 @@ class GeneralSettings:
     log_level: str = "INFO"
     # off, the app opens straight on the wizard
     show_welcome: bool = True
+    # "normal" shows what most people need; "expert" shows every option too
+    mode: str = "normal"
 
 
 @dataclass
@@ -31,6 +33,8 @@ class TrapperSettings:
     base_url: str | None = None
     user_name: str | None = None
     user_password: str | None = None
+    # the research project the wizard chooses by itself, by its pk
+    default_research_project: int | None = None
     # how images are downloaded during an upload (wildintel-tools' own); retries back off from the delay
     download_workers: int = 4
     download_attempts: int = 5
@@ -41,6 +45,8 @@ class TrapperSettings:
 class ZooniverseSettings:
     user_name: str | None = None
     user_password: str | None = None
+    # the project the wizard chooses by itself, by its id
+    default_project: int | None = None
     upload_workers: int = 4
     upload_attempts: int = 5
     upload_retry_delay: int = 30

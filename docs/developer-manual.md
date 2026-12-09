@@ -319,6 +319,7 @@ The full, live reference is FastAPI's own, at `/docs` while the backend runs. In
 | GET, PUT | `/api/settings` | The ⚙️ settings (never passwords; a blank one keeps the saved one). |
 | GET, DELETE | `/api/settings/log` | The current log file; deleting it (and its rotated copies) starts a new one. |
 | PUT | `/api/settings/show-welcome` | Shows or hides the welcome page. |
+| PUT | `/api/settings/default-research-project` | Sets the research project the wizard chooses by itself. |
 | GET, DELETE | `/api/reports`, `/api/reports/{id}` | The reports of the runs (`…/download` as JSON or CSV). |
 | GET | `/api/backup/download` | A backup of the configs (`?reports=true` for the reports too). |
 | POST | `/api/backup/read`, `/api/backup/restore` | What a backup holds; restores it (`?replace=true`). |

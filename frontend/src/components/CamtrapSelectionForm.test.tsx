@@ -5,7 +5,7 @@ import { api } from '../api'
 import CamtrapSelectionForm from './CamtrapSelectionForm'
 import type { PackageSummary } from '../types'
 
-vi.mock('../api', () => ({ api: { camtrapInspect: vi.fn() } }))
+vi.mock('../api', () => ({ api: { camtrapInspect: vi.fn(), browseFolder: vi.fn() } }))
 const mockedApi = vi.mocked(api)
 
 const SUMMARY: PackageSummary = {
@@ -35,7 +35,9 @@ describe('CamtrapSelectionForm', () => {
     expect(screen.getByText(/1 of the 6 images are marked as not public/)).toHaveTextContent('They are not uploaded.')
 
     await userEvent.click(screen.getByLabelText('Upload the images marked as not public too'))
-    await userEvent.click(screen.getByRole('checkbox', { name: /d2/ }))
+    expect(screen.getByText('2 of 2 deployments selected')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Change selection' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'd2' }))
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ deployments: ['d1'], include_private: true }))
   })
 
@@ -54,5 +56,23 @@ describe('CamtrapSelectionForm', () => {
     mockedApi.camtrapInspect.mockRejectedValue(new Error('Not a valid Camtrap DP'))
     await userEvent.click(screen.getByRole('button', { name: 'Load package' }))
     expect(await screen.findByText('Not a valid Camtrap DP')).toBeInTheDocument()
+  })
+
+  it('picks the folder in a dialog and loads it, and says when there is no dialog', async () => {
+    const onChange = vi.fn()
+    mockedApi.camtrapInspect.mockResolvedValue(SUMMARY)
+    mockedApi.browseFolder.mockResolvedValueOnce({ path: '/data/pkg' })
+    render(<CamtrapSelectionForm onSelectionChange={onChange} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Browse…' }))
+    await screen.findByText('Doñana test')
+    expect(screen.getByLabelText('Folder of the package')).toHaveValue('/data/pkg')
+    expect(mockedApi.camtrapInspect).toHaveBeenCalledWith('folder', '/data/pkg')
+
+    mockedApi.browseFolder.mockRejectedValueOnce(new Error('No folder dialog tool found.'))
+    await userEvent.click(screen.getByRole('button', { name: 'Browse…' }))
+    expect(await screen.findByText(/No folder dialog tool found. Type the path instead./)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByLabelText('Remote address'))
+    expect(screen.queryByRole('button', { name: 'Browse…' })).not.toBeInTheDocument()
   })
 })

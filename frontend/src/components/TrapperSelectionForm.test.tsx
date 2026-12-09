@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { PreferencesContext, preferencesWith } from '../lib/preferences'
 import { api } from '../api'
 import TrapperSelectionForm from './TrapperSelectionForm'
 import { CLASSIFICATION_PROJECTS, COLLECTIONS, DEPLOYMENTS, RESEARCH_PROJECTS } from '../test/fixtures'
@@ -128,5 +129,50 @@ describe('TrapperSelectionForm', () => {
 
     expect(await screen.findByText('Incorrect Trapper username or password.')).toBeInTheDocument()
     expect(screen.queryByLabelText('Research project')).not.toBeInTheDocument()
+  })
+
+  it('chooses the default research project by itself, and loads what is below it', async () => {
+    const prefs = preferencesWith({ trapperConfigured: true, defaultResearchProject: 2 })
+    render(
+      <PreferencesContext.Provider value={prefs}>
+        <TrapperSelectionForm onSelectionChange={vi.fn()} useSavedConnection />
+      </PreferencesContext.Provider>,
+    )
+    await waitFor(() => expect(mockedApi.trapperClassificationProjects).toHaveBeenCalledWith({ url: '', username: '', password: '' }, 2))
+  })
+
+  it('does not ask for the research project when the selector at the top has it, in either mode, and follows it when it changes', async () => {
+    const view = (defaultResearchProject: number | null) => (
+      <PreferencesContext.Provider value={preferencesWith({ trapperConfigured: true, defaultResearchProject })}>
+        <TrapperSelectionForm onSelectionChange={vi.fn()} useSavedConnection />
+      </PreferencesContext.Provider>
+    )
+    const { rerender } = render(view(2))
+    await waitFor(() => expect(mockedApi.trapperClassificationProjects).toHaveBeenCalledWith(expect.anything(), 2))
+    expect(screen.queryByLabelText('Research project')).not.toBeInTheDocument()
+    expect(await screen.findByLabelText('Classification project')).toBeInTheDocument()
+
+    rerender(view(5))   // another one chosen at the top: the form follows it
+    await waitFor(() => expect(mockedApi.trapperClassificationProjects).toHaveBeenCalledTimes(1))
+    expect(screen.queryByLabelText('Research project')).not.toBeInTheDocument()
+  })
+
+  it('says where to choose the research project when there is no default', async () => {
+    render(
+      <PreferencesContext.Provider value={preferencesWith({ trapperConfigured: true, defaultResearchProject: null })}>
+        <TrapperSelectionForm onSelectionChange={vi.fn()} useSavedConnection />
+      </PreferencesContext.Provider>,
+    )
+    expect(await screen.findByText(/choose the research project with the selector at the top/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Research project')).not.toBeInTheDocument()
+  })
+
+  it('asks for it itself when there is no selector at the top (no Trapper account saved)', async () => {
+    render(
+      <PreferencesContext.Provider value={preferencesWith({ trapperConfigured: false })}>
+        <TrapperSelectionForm onSelectionChange={vi.fn()} useSavedConnection />
+      </PreferencesContext.Provider>,
+    )
+    expect(await screen.findByLabelText('Research project')).toBeInTheDocument()
   })
 })

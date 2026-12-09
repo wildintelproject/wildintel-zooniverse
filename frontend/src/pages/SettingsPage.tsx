@@ -94,16 +94,22 @@ const BackIcon = () => (
 
 /** Every field as typed — numbers can be briefly empty or invalid. */
 interface Draft {
+  /** Expert mode: every option is shown. */
+  expert: boolean
   showWelcome: boolean
   logLevel: LogLevel
   trapperUrl: string
   trapperUser: string
   trapperPassword: string
+  /** A pk, or blank: none. */
+  defaultResearchProject: string
   downloadWorkers: string
   downloadAttempts: string
   downloadDelay: string
   zooUser: string
   zooPassword: string
+  /** An id, or blank: none. */
+  defaultZooniverseProject: string
   uploadWorkers: string
   uploadAttempts: string
   uploadDelay: string
@@ -124,16 +130,19 @@ type BoolKey = { [K in keyof Draft]: Draft[K] extends boolean ? K : never }[keyo
 
 function toDraft(s: AppSettings): Draft {
   return {
+    expert: s.GENERAL.mode === 'expert',
     logLevel: s.GENERAL.log_level,
     showWelcome: s.GENERAL.show_welcome,
     trapperUrl: s.TRAPPER.base_url ?? '',
     trapperUser: s.TRAPPER.user_name ?? '',
     trapperPassword: '',
+    defaultResearchProject: String(s.TRAPPER.default_research_project ?? ''),
     downloadWorkers: String(s.TRAPPER.download_workers),
     downloadAttempts: String(s.TRAPPER.download_attempts),
     downloadDelay: String(s.TRAPPER.download_retry_delay),
     zooUser: s.ZOONIVERSE.user_name ?? '',
     zooPassword: '',
+    defaultZooniverseProject: String(s.ZOONIVERSE.default_project ?? ''),
     uploadWorkers: String(s.ZOONIVERSE.upload_workers),
     uploadAttempts: String(s.ZOONIVERSE.upload_attempts),
     uploadDelay: String(s.ZOONIVERSE.upload_retry_delay),
@@ -178,13 +187,15 @@ function toUpdate(d: Draft): AppSettingsUpdate | null {
   if (!SECTIONS.every((s) => sectionValid(d, s.id))) return null
   const n = (key: NumberKey) => Number(d[key])
   return {
-    GENERAL: { log_level: d.logLevel, show_welcome: d.showWelcome },
+    GENERAL: { mode: d.expert ? 'expert' : 'normal', log_level: d.logLevel, show_welcome: d.showWelcome },
     TRAPPER: {
       base_url: d.trapperUrl.trim() || null, user_name: d.trapperUser.trim() || null, user_password: d.trapperPassword,
+      default_research_project: Number(d.defaultResearchProject) || null,
       download_workers: n('downloadWorkers'), download_attempts: n('downloadAttempts'), download_retry_delay: n('downloadDelay'),
     },
     ZOONIVERSE: {
       user_name: d.zooUser.trim() || null, user_password: d.zooPassword,
+      default_project: Number(d.defaultZooniverseProject) || null,
       upload_workers: n('uploadWorkers'), upload_attempts: n('uploadAttempts'), upload_retry_delay: n('uploadDelay'),
       export_classified_by: d.exportClassifiedBy.trim(), export_max_file_size_mb: n('exportMaxSizeMb'),
       export_import_timeout: n('exportImportTimeout'),
@@ -201,6 +212,11 @@ function toUpdate(d: Draft): AppSettingsUpdate | null {
 // ── Layout pieces ───────────────────────────────────────────────────────
 
 type SectionId = 'general' | 'trapper' | 'zooniverse' | 'sequences' | 'reports' | 'backup' | 'config'
+
+const MODES: { value: 'normal' | 'expert'; label: string; hint: string }[] = [
+  { value: 'normal', label: 'Normal', hint: 'No Filters step (the criteria of the Sequences section apply), and no choice of deployments: all are used.' },
+  { value: 'expert', label: 'Expert', hint: 'Also the Filters step, the choice of deployments, sequence analysis, media lists, transfer tuning, the log, backups and several configs.' },
+]
 
 const SECTIONS: { id: SectionId; label: string; icon: () => ReactNode }[] = [
   { id: 'general', label: 'General', icon: SlidersIcon },
@@ -543,6 +559,46 @@ function ConfigsEditor({ onSwitched, onError }: { onSwitched: () => void; onErro
   )
 }
 
+/** Chooses one of the account's projects as the default, from the list the saved account gives. */
+function DefaultProjectPicker({ label, value, onChange, load, hint }: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  load: () => Promise<{ value: string; label: string }[]>
+  hint: string
+}) {
+  const [state, setState] = useState<{ status: 'loading' | 'ok' | 'error'; options: { value: string; label: string }[]; message?: string }>(
+    { status: 'loading', options: [] },
+  )
+  useEffect(() => {
+    let cancelled = false
+    load()
+      .then((options) => { if (!cancelled) setState({ status: 'ok', options }) })
+      .catch((e) => { if (!cancelled) setState({ status: 'error', options: [], message: e instanceof Error ? e.message : 'Could not load them.' }) })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the section opens
+  }, [])
+  // A saved default the list doesn't have (not reachable now) is kept, so saving doesn't lose it.
+  const options = value && !state.options.some((o) => o.value === value)
+    ? [...state.options, { value, label: `#${value}` }] : state.options
+  return (
+    <div>
+      <BoxField label={label}>
+        <select
+          className={boxInput} value={value} aria-label={label} disabled={state.status === 'loading'}
+          onChange={(e) => onChange(e.target.value)}
+        >
+          <option value="">{state.status === 'loading' ? 'Loading…' : 'None — choose each time'}</option>
+          {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      </BoxField>
+      <p className={`${hintClass} mt-1 px-1`}>
+        {state.status === 'error' ? `${state.message} Save the account first, then come back to choose one.` : hint}
+      </p>
+    </div>
+  )
+}
+
 // ── The page ────────────────────────────────────────────────────────────
 
 interface Props {
@@ -604,6 +660,9 @@ export default function SettingsPage({ onClose }: Props) {
 
   const passwordHint = (has: boolean) => (has ? 'A password is saved — leave it blank to keep it.' : 'No password saved yet.')
   const current = SECTIONS.find((s) => s.id === section)!
+  // What the saved mode shows (it applies once saved); every section while the settings load.
+  const expert = saved === null || saved.GENERAL.mode === 'expert'
+  const shown = SECTIONS.filter((s) => expert || (s.id !== 'backup' && s.id !== 'config'))
 
   return (
     <div className="mx-auto px-4 py-6 flex flex-col md:flex-row gap-6" style={{ maxWidth: 1000 }}>
@@ -616,7 +675,7 @@ export default function SettingsPage({ onClose }: Props) {
           <BackIcon />Back
         </button>
         <ul className="flex md:flex-col gap-2 overflow-x-auto">
-          {SECTIONS.map(({ id, label, icon: SectionIcon }) => {
+          {shown.map(({ id, label, icon: SectionIcon }) => {
             const active = id === section
             const invalid = draft !== null && !sectionValid(draft, id)
             return (
@@ -649,10 +708,22 @@ export default function SettingsPage({ onClose }: Props) {
         {draft && saved && section === 'general' && (
           <div className="space-y-5 pt-5">
             <AboutBlock />
+            <GroupCard title="Mode" description="Normal shows what most people need. Expert also shows the advanced options. It applies once saved.">
+              <div role="radiogroup" aria-label="Mode" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {MODES.map((m) => (
+                  <button key={m.value} type="button" role="radio" aria-checked={draft.expert === (m.value === 'expert')}
+                          onClick={() => set('expert', m.value === 'expert')}
+                          className={`text-left rounded-xl px-4 py-3 border transition-colors ${draft.expert === (m.value === 'expert') ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40' : 'border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800'}`}>
+                    <span className="block text-sm font-semibold text-zinc-900 dark:text-zinc-100">{m.label}</span>
+                    <span className={`block ${hintClass}`}>{m.hint}</span>
+                  </button>
+                ))}
+              </div>
+            </GroupCard>
             <GroupCard title="Welcome page" description="What the app opens on. Off, it goes straight to the wizard.">
               <CheckOption label="Show the welcome page" checked={draft.showWelcome} onChange={flag('showWelcome')} />
             </GroupCard>
-            <GroupCard title="Activity log" description="The app writes down what it does, so a problem can be tracked down. Raise the detail only while you look for one, then lower it again. It applies right away.">
+            {expert && <GroupCard title="Activity log" description="The app writes down what it does, so a problem can be tracked down. Raise the detail only while you look for one, then lower it again. It applies right away.">
               <div role="radiogroup" aria-label="Level" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {LOG_LEVELS.map((l) => (
                   <button key={l.value} type="button" role="radio" aria-checked={draft.logLevel === l.value} onClick={() => set('logLevel', l.value)}
@@ -703,7 +774,7 @@ export default function SettingsPage({ onClose }: Props) {
                 {clearLog.kind === 'cleared' && <p className="text-xs text-emerald-700 dark:text-emerald-400 px-1">Log cleared — a new one starts now.</p>}
                 {clearLog.kind === 'error' && <p className="text-xs text-red-600 dark:text-red-400 px-1">{clearLog.message}</p>}
               </div>
-            </GroupCard>
+            </GroupCard>}
           </div>
         )}
 
@@ -728,11 +799,19 @@ export default function SettingsPage({ onClose }: Props) {
                 }}
               />
             </Row>
-            <Row label="Downloads" description="How an upload downloads each image from Trapper. Each retry waits twice as long as the one before.">
+            <Row label="Default research project" description="The wizard chooses it by itself, from the account above.">
+              <DefaultProjectPicker
+                label="Research project" value={draft.defaultResearchProject} onChange={(v) => set('defaultResearchProject', v)}
+                hint="Chosen when an image selection starts; you can still pick another."
+                load={async () => (await api.trapperResearchProjects({ url: '', username: '', password: '' })).results
+                  .map((p) => ({ value: String(p.pk), label: p.acronym && p.acronym !== p.name ? `${p.acronym} — ${p.name}` : p.name }))}
+              />
+            </Row>
+            {expert && <Row label="Downloads" description="How an upload downloads each image from Trapper. Each retry waits twice as long as the one before.">
               <NumberBox label="Parallel downloads" value={draft.downloadWorkers} limits={LIMITS.workers} onChange={text('downloadWorkers')} unit="at once" />
               <NumberBox label="Attempts per download" value={draft.downloadAttempts} limits={LIMITS.attempts} onChange={text('downloadAttempts')} unit="including the first" />
               <NumberBox label="Seconds between retries" value={draft.downloadDelay} limits={LIMITS.delay} onChange={text('downloadDelay')} unit="before the first retry" />
-            </Row>
+            </Row>}
           </div>
         )}
 
@@ -752,11 +831,19 @@ export default function SettingsPage({ onClose }: Props) {
                 }}
               />
             </Row>
-            <Row label="Transfers" description="How images are uploaded to Zooniverse — and downloaded from it by Download subject sets (Utils). Each retry waits twice as long as the one before.">
+            <Row label="Default project" description="The wizard chooses it by itself, from the account above.">
+              <DefaultProjectPicker
+                label="Zooniverse project" value={draft.defaultZooniverseProject} onChange={(v) => set('defaultZooniverseProject', v)}
+                hint="Chosen on the Zooniverse step; you can still pick another."
+                load={async () => (await api.zooniverseProjects({ username: '', password: '' })).results
+                  .map((p) => ({ value: String(p.id), label: p.display_name }))}
+              />
+            </Row>
+            {expert && <Row label="Transfers" description="How images are uploaded to Zooniverse — and downloaded from it by Download subject sets (Utils). Each retry waits twice as long as the one before.">
               <NumberBox label="Parallel uploads" value={draft.uploadWorkers} limits={LIMITS.workers} onChange={text('uploadWorkers')} unit="at once — downloads too" />
               <NumberBox label="Attempts per upload" value={draft.uploadAttempts} limits={LIMITS.attempts} onChange={text('uploadAttempts')} unit="including the first — per download too" />
               <NumberBox label="Seconds between retries" value={draft.uploadDelay} limits={LIMITS.delay} onChange={text('uploadDelay')} unit="before the first retry" />
-            </Row>
+            </Row>}
             <Row label="Classifications export" description="The CSV of observations Retrieve classifications writes for Trapper's import.">
               <TextBox label="Folder" mono value={draft.exportOutputDir} placeholder="Blank: “exports” in the app’s documents folder" onChange={(v) => set('exportOutputDir', v)} />
               <BoxField label="Classified by" error={draft.exportClassifiedBy.trim() ? null : 'Who the observations are classified by, in Trapper.'}>
@@ -774,7 +861,7 @@ export default function SettingsPage({ onClose }: Props) {
         {draft && saved && section === 'sequences' && (
           <div className="divide-y divide-zinc-200/60 dark:divide-zinc-800/60">
             <p className={`${hintClass} pb-3`}>
-              What a new run&rsquo;s filters start from — each run can still change its own on the Filters step.
+              What a new run&rsquo;s filters start from. In normal mode they are used as they are, with no Filters step; in expert mode each run can still change its own there.
             </p>
             <Row label="Sequences" description="A longer gap between two consecutive images starts a new sequence. A few evenly spaced images of each are kept, first and last included.">
               <NumberBox label="Max. gap within a sequence" value={draft.maxInterval} limits={LIMITS.positive} onChange={text('maxInterval')} unit="seconds" />

@@ -7,6 +7,7 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 LogLevel = Literal["ERROR", "WARNING", "INFO", "DEBUG"]
+Mode = Literal["normal", "expert"]
 
 
 class GeneralSettings(BaseModel):
@@ -18,6 +19,10 @@ class GeneralSettings(BaseModel):
         default=True,
         description="Whether the welcome page is shown when the app opens: off, it opens straight on the wizard. (GENERAL.show_welcome)",
     )
+    mode: Mode = Field(
+        default="normal",
+        description="Normal shows what most people need; expert shows every option too. (GENERAL.mode)",
+    )
 
 
 class TrapperSettings(BaseModel):
@@ -25,6 +30,9 @@ class TrapperSettings(BaseModel):
     user_name: Optional[str] = Field(default=None, description="Trapper username. (TRAPPER.user_name)")
     user_password: Optional[str] = Field(
         default=None, description="Trapper password. (TRAPPER.user_password)", json_schema_extra={"secret": True},
+    )
+    default_research_project: Optional[int] = Field(
+        default=None, gt=0, description="The research project the wizard chooses by itself, by its pk. (TRAPPER.default_research_project)",
     )
 
 
@@ -42,6 +50,9 @@ class ZooniverseSettings(BaseModel):
     user_name: Optional[str] = Field(default=None, description="Zooniverse username. (ZOONIVERSE.user_name)")
     user_password: Optional[str] = Field(
         default=None, description="Zooniverse password. (ZOONIVERSE.user_password)", json_schema_extra={"secret": True},
+    )
+    default_project: Optional[int] = Field(
+        default=None, gt=0, description="The project the wizard chooses by itself, by its id. (ZOONIVERSE.default_project)",
     )
     # The same, for uploading them to Zooniverse.
     upload_workers: int = Field(default=4, ge=1, le=32, description="Images uploaded at once. (ZOONIVERSE.upload_workers)")

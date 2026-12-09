@@ -8,7 +8,7 @@ import { APP_SETTINGS } from '../test/fixtures'
 vi.mock('../api', () => ({
   api: {
     getSettings: vi.fn(), saveSettings: vi.fn(), clearLog: vi.fn(),
-    checkForUpdate: vi.fn(), checkVersion: vi.fn(), trapperTestConnection: vi.fn(), zooniverseTestConnection: vi.fn(), configs: vi.fn(), listReports: vi.fn(), addConfig: vi.fn(), activateConfig: vi.fn(), openConfigFolder: vi.fn(),
+    trapperResearchProjects: vi.fn(), zooniverseProjects: vi.fn(), checkForUpdate: vi.fn(), checkVersion: vi.fn(), trapperTestConnection: vi.fn(), zooniverseTestConnection: vi.fn(), configs: vi.fn(), listReports: vi.fn(), addConfig: vi.fn(), activateConfig: vi.fn(), openConfigFolder: vi.fn(),
   },
 }))
 
@@ -18,6 +18,8 @@ beforeEach(() => {
   vi.clearAllMocks()
   mockedApi.getSettings.mockResolvedValue(APP_SETTINGS)
   mockedApi.checkVersion.mockResolvedValue({ current: '0.1.0' })
+  mockedApi.trapperResearchProjects.mockResolvedValue({ results: [{ pk: 12, name: 'Doñana', acronym: 'DON' }, { pk: 13, name: 'Sierra Nevada' }] })
+  mockedApi.zooniverseProjects.mockResolvedValue({ results: [{ id: 345, display_name: 'Doñana camera traps', slug: 'u/dona' }] })
   mockedApi.saveSettings.mockImplementation(async (update) => ({
     GENERAL: { ...APP_SETTINGS.GENERAL, ...update.GENERAL },
     TRAPPER: { ...APP_SETTINGS.TRAPPER, ...update.TRAPPER },
@@ -77,13 +79,13 @@ describe('SettingsPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(mockedApi.saveSettings).toHaveBeenCalledWith({
-      GENERAL: { log_level: 'INFO', show_welcome: true },
+      GENERAL: { mode: 'expert', log_level: 'INFO', show_welcome: true },
       TRAPPER: {
-        base_url: 'https://trapper.example.org', user_name: 'alice', user_password: '',
+        base_url: 'https://trapper.example.org', user_name: 'alice', user_password: '', default_research_project: null,
         download_workers: 8, download_attempts: 5, download_retry_delay: 15,
       },
       ZOONIVERSE: {
-        user_name: 'bob', user_password: 'pw', upload_workers: 4, upload_attempts: 5, upload_retry_delay: 30,
+        user_name: 'bob', user_password: 'pw', default_project: null, upload_workers: 4, upload_attempts: 5, upload_retry_delay: 30,
         export_classified_by: 'zooniverse@wildintel-project.org', export_max_file_size_mb: 1.5, export_import_timeout: 600, export_output_dir: '~/exports',
       },
       SEQUENCES: { ...APP_SETTINGS.SEQUENCES, remove_middle_vehicles: true },
@@ -120,7 +122,7 @@ describe('SettingsPage', () => {
     await userEvent.click(screen.getByRole('radio', { name: /^Debug/ }))
     expect(screen.getByRole('radio', { name: /^Debug/ })).toBeChecked()
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(mockedApi.saveSettings.mock.calls[0][0].GENERAL).toEqual({ log_level: 'DEBUG', show_welcome: true })
+    expect(mockedApi.saveSettings.mock.calls[0][0].GENERAL).toEqual({ mode: 'expert', log_level: 'DEBUG', show_welcome: true })
   })
 
   it('clears the log only once confirmed', async () => {
@@ -286,5 +288,50 @@ describe('SettingsPage', () => {
     expect(await screen.findByText('Connected as Alice Smith.')).toBeInTheDocument()
     expect(mockedApi.zooniverseTestConnection).toHaveBeenCalledWith(expect.objectContaining({ password: 's3cret' }), false)
     expect(mockedApi.saveSettings).not.toHaveBeenCalled()
+  })
+
+  it('chooses the mode, and the normal one hides the advanced options once saved', async () => {
+    render(<SettingsPage onClose={vi.fn()} />)
+    await screen.findByRole('radiogroup', { name: 'Mode' })
+    expect(screen.getByRole('radio', { name: /^Expert/ })).toBeChecked()
+    for (const name of ['Backup', 'Config']) expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    expect(screen.getByRole('radiogroup', { name: 'Level' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('radio', { name: /^Normal/ }))
+    // not yet: it applies once saved
+    expect(screen.getByRole('radiogroup', { name: 'Level' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(mockedApi.saveSettings.mock.calls[0][0].GENERAL.mode).toBe('normal')
+    await waitFor(() => expect(screen.queryByRole('radiogroup', { name: 'Level' })).not.toBeInTheDocument())
+    for (const name of ['Backup', 'Config']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+    await section('Trapper')
+    expect(screen.queryByLabelText('Parallel downloads')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('URL')).toBeInTheDocument()
+    await section('Zooniverse')
+    expect(screen.queryByLabelText('Parallel uploads')).not.toBeInTheDocument()
+  })
+
+  it('chooses the default research project and Zooniverse project from the saved accounts', async () => {
+    render(<SettingsPage onClose={vi.fn()} />)
+    await screen.findByRole('radiogroup', { name: 'Mode' })
+    await section('Trapper')
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Research project' }), '12')
+    await section('Zooniverse')
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Zooniverse project' }), '345')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    const update = mockedApi.saveSettings.mock.calls[0][0]
+    expect([update.TRAPPER.default_research_project, update.ZOONIVERSE.default_project]).toEqual([12, 345])
+  })
+
+  it('keeps a saved default project the account no longer lists, and says when the list could not load', async () => {
+    mockedApi.getSettings.mockResolvedValue({ ...APP_SETTINGS, TRAPPER: { ...APP_SETTINGS.TRAPPER, default_research_project: 99 } })
+    mockedApi.trapperResearchProjects.mockRejectedValue(new Error('Could not connect to the Trapper server'))
+    render(<SettingsPage onClose={vi.fn()} />)
+    await screen.findByRole('radiogroup', { name: 'Mode' })
+    await section('Trapper')
+    expect(await screen.findByText(/save the account first/i)).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Research project' })).toHaveValue('99')
   })
 })

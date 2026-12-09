@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import { usePreferences } from '../lib/preferences'
 import { api } from '../api'
 import type { ZooniverseCredentials } from '../api'
 import Combobox from './Combobox'
@@ -45,6 +46,7 @@ interface Props {
  * settings: one of the user's projects, and a subject set in it — by name, as wildintel-tools does: an
  * existing one with that name gets the new subjects, otherwise it's created. */
 export default function ZooniverseDestinationForm({ selection, initial, onDestinationChange }: Props) {
+  const { defaultZooniverseProject } = usePreferences()
   const [conn, setConn] = useState<{ status: LoadStatus; message: string }>({ status: 'loading', message: '' })
   const [projects, setProjects] = useState<ZooniverseProject[]>([])
   const [projectId, setProjectId] = useState('')
@@ -77,7 +79,7 @@ export default function ZooniverseDestinationForm({ selection, initial, onDestin
         if (cancelled) return
         setProjects(results)
         setConn({ status: 'ok', message: '' })
-        const again = results.find((p) => p.id === initial?.project.id)
+        const again = results.find((p) => p.id === (initial?.project.id ?? defaultZooniverseProject))
         if (again) {
           setProjectId(String(again.id))
           loadSubjectSets(String(again.id))

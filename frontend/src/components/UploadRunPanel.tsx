@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
+import { useExpert } from '../lib/preferences'
 import { deploymentIds, isCamtrap } from '../types'
 import type { MediaId, ImageResult, SessionSummary, UploadEvent } from '../types'
 import ProgressBar from './ProgressBar'
@@ -180,6 +181,7 @@ export default function UploadRunPanel({ session }: Props) {
   const [run, setRun] = useState<Run | null>(null)
   const [confirming, setConfirming] = useState(false)
   // Off by default: listing a big subject set takes minutes.
+  const expert = useExpert()
   const [skipInSubjectSet, setSkipInSubjectSet] = useState(false)
   // Aborts the running request — on Stop or leaving the step. For a real
   // upload, that stops it.
@@ -258,7 +260,8 @@ export default function UploadRunPanel({ session }: Props) {
           )}
       </div>
 
-      {!running && (
+      {/* Normal mode never lists the subject set: only this session's own uploads are skipped. */}
+      {!running && expert && (
         <label className="flex items-start gap-2.5 cursor-pointer mt-3">
           <input
             type="checkbox" className="mt-1" checked={skipInSubjectSet}

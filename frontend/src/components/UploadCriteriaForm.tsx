@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { useExpert } from '../lib/preferences'
 import { api } from '../api'
 import SequencesTable, { sequencesCsv } from './SequencesTable'
 import { isCamtrap } from '../types'
@@ -109,6 +110,7 @@ export default function UploadCriteriaForm({ selection, initial, onCriteriaChang
   // leaving the step.
   const abortRef = useRef<AbortController | null>(null)
 
+  const expert = useExpert()
   const criteria = toCriteria(draft)
 
   useEffect(() => {
@@ -219,12 +221,14 @@ export default function UploadCriteriaForm({ selection, initial, onCriteriaChang
                 <button type="button" className={btnOutline} disabled={!criteria} onClick={() => handlePreview(false)}>
                   {preview && !preview.detail ? 'Count again' : 'Preview'}
                 </button>
-                <button
-                  type="button" className={btnOutline} disabled={!criteria} onClick={() => handlePreview(true)}
-                  title="The preview, plus each deployment's sequences and what becomes of each image"
-                >
-                  {preview?.detail ? 'Analyze again' : 'Analyze sequences'}
-                </button>
+                {expert && (
+                  <button
+                    type="button" className={btnOutline} disabled={!criteria} onClick={() => handlePreview(true)}
+                    title="The preview, plus each deployment's sequences and what becomes of each image"
+                  >
+                    {preview?.detail ? 'Analyze again' : 'Analyze sequences'}
+                  </button>
+                )}
               </div>
             )}
         </div>

@@ -56,13 +56,13 @@
   ]
 
   const SETTINGS = {
-    GENERAL: { log_level: 'INFO', show_welcome: true, log_file: '/home/me/.config/wildintel-zooniverse/logs/wildintel-zooniverse.log', log_level_override: null },
+    GENERAL: { mode: 'expert', log_level: 'INFO', show_welcome: true, log_file: '/home/me/.config/wildintel-zooniverse/logs/wildintel-zooniverse.log', log_level_override: null },
     TRAPPER: {
-      base_url: TRAPPER_URL, user_name: 'field.team', has_password: true,
+      base_url: TRAPPER_URL, user_name: 'field.team', has_password: true, default_research_project: 2,
       download_workers: 4, download_attempts: 5, download_retry_delay: 15,
     },
     ZOONIVERSE: {
-      user_name: 'field.team', has_password: true, upload_workers: 4, upload_attempts: 5, upload_retry_delay: 30,
+      user_name: 'field.team', has_password: true, default_project: null, upload_workers: 4, upload_attempts: 5, upload_retry_delay: 30,
       export_classified_by: 'zooniverse@wildintel-project.org', export_max_file_size_mb: 1.5, export_import_timeout: 600,
     },
     SEQUENCES: { max_interval: 90, images_per_sequence: 5, only_classified: false, remove_middle_humans: true, remove_middle_vehicles: false },
