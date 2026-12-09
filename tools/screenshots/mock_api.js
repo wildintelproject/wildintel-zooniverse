@@ -270,6 +270,10 @@
       'GET /api/health': () => ({ status: 'ok' }),
       'GET /api/version': () => ({ current: '0.1.0' }),
       'GET /api/settings': () => SETTINGS,
+      'GET /api/settings/configs': () => [
+        { id: 'default', name: 'Default config', path: '/home/me/.config/wildintel-zooniverse/settings.toml', active: true },
+        { id: 'trapper-cli', name: 'trapper-cli', path: '/home/me/.config/wildintel-zooniverse/configs/trapper-cli.toml', active: false },
+      ],
       'PUT /api/settings': () => SETTINGS,
       'GET /api/trapper/config': () => ({ base_url: TRAPPER_URL, user_name: 'field.team', has_password: true }),
       'POST /api/trapper/test-connection': () => ({ ok: true, research_projects_count: 3 }),
