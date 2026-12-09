@@ -229,7 +229,7 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
     setStep(1)
   }
 
-  // The title of the page is the one of the step it is on, as every page of the app has its own.
+  // The title of the step it is on, said under the progress bar.
   const heading: { title: string; description?: ReactNode } = ({
     1: { title: 'Where are the images?', description: 'Choose where the images to upload come from.' },
     2: source === 'camtrapdp'
@@ -248,10 +248,15 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
         {/* Step indicator — not on the first screen: nothing has started yet */}
         {step > 0 && (
           <>
-            <PageTitle title={heading.title} description={heading.description} />
+            <PageTitle title="Upload images to Zooniverse" description="Send camera-trap images to a Zooniverse project, as a new subject set." />
             <StepBar labels={visibleSteps.map((n) => STEP_LABELS[n - 1])} current={visibleSteps.indexOf(step)} />
             {/* What was chosen in the steps before: the images, and from the Zooniverse step the criteria. */}
             {(step === 3 || step === 4) && session && <ChoicesBar selection={session.selection} criteria={step === 4 ? session.criteria : null} />}
+            {/* The step's own title, under the progress bar. */}
+            <div className="mb-6">
+              <h2 className="text-lg font-semibold">{heading.title}</h2>
+              {heading.description && <p className="text-sm text-zinc-500 dark:text-zinc-400">{heading.description}</p>}
+            </div>
           </>
         )}
 
