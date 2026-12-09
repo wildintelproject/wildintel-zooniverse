@@ -47,6 +47,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   or move them to another computer, and restoring one. Passwords are never in it.
 
 #### Fixed
+- An image whose download can't be prepared (its folder, its name) now fails with its error instead of leaving the upload waiting for ever, and gives its slot back (#114).
 - **Unfinished runs**: a request with a made-up id such as `..` could delete folders outside the
   sessions one, reports included. Only the ids the app makes are accepted now.
 - **Sampling**: images with no detections (*unclassified*: below the approval threshold in Trapper,
