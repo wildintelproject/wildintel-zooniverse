@@ -8,9 +8,13 @@ export interface Option<T extends string> {
 
 /** A choice among big cards — one per option, those not available yet
  * disabled with a "Coming soon" badge. */
-export default function OptionCards<T extends string>({ options, selected, onChoose }: { options: Option<T>[]; selected: T | null; onChoose: (value: T) => void }) {
+export default function OptionCards<T extends string>({ options, selected, onChoose, columns = 2 }: {
+  options: Option<T>[]; selected: T | null; onChoose: (value: T) => void
+  /** How many cards a row holds on a wide screen. */
+  columns?: 2 | 3
+}) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div className={`grid grid-cols-1 gap-4 ${columns === 3 ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2'}`}>
       {options.map((option) => (
         <button
           key={option.value}

@@ -250,6 +250,16 @@ def utils(page: Page) -> None:
     save(page, "utils")
 
 
+@shot("setup")
+def setup(page: Page) -> None:
+    to_task(page)
+    page.get_by_role("button", name="Utils").click()
+    page.get_by_text("Initial setup").first.click()
+    expect(page.get_by_role("heading", name="Initial setup")).to_be_visible()
+    page.get_by_role("button", name="Next").click()
+    save(page, "setup")
+
+
 def pick_subject_set(page: Page, name: str | re.Pattern) -> None:
     choose(page, "Project", re.compile("European Camera Trap Project"))
     choose(page, "Subject set", name)
