@@ -173,6 +173,16 @@ def upload_running(page: Page) -> None:
     save(page, "upload-running")
 
 
+@shot("upload-done")
+def upload_done(page: Page) -> None:
+    to_upload(page)
+    page.evaluate("window.__mock.finishUpload = true")
+    page.get_by_role("button", name="Upload to Zooniverse").click()
+    page.get_by_role("button", name="Yes, upload").click()
+    expect(page.get_by_role("button", name="Upload more images")).to_be_visible()
+    save(page, "upload-done")
+
+
 @shot("settings")
 def settings(page: Page) -> None:
     start(page)

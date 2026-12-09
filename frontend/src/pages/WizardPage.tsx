@@ -71,6 +71,8 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
   // The Filters step is for experts: in normal mode the settings' criteria apply.
   const visibleSteps = [1, 2, 3, 4, 5].filter((n) => expert || n !== 3)
   const [guideOpen, setGuideOpen] = useState(false)
+  // Where the run of the last step is: once it begins, nothing but it is shown.
+  const [runPhase, setRunPhase] = useState<'idle' | 'running' | 'over'>('idle')
   // The images the Filters step's preview says are kept, once it has counted them.
   const [keptImages, setKeptImages] = useState<number | null>(null)
   const [step, setStep] = useState(resumeSession ? RESUME_STEP[resumeSession.phase] : 0)
@@ -224,6 +226,12 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
     setError(null)
   }
 
+  /** After an upload: a new one, from the first step. */
+  function handleUploadMore() {
+    handleStartOver()
+    setStep(1)
+  }
+
   return (
     <div className={PAGE_CLASS}>
       {utilsOpen && <UtilsPage onBack={() => setUtilsOpen(false)} />}
@@ -353,17 +361,21 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
         {/* ── Step 5: upload ── */}
         {step === 5 && session && (
           <div>
-            <h4 className="text-lg font-semibold mb-1">Review and upload</h4>
-            <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">
-              Review what is going to be done before you upload: the images, the criteria and where they will go. If something is wrong, go Back and change it.
-            </p>
-            <RunPlan selection={session.selection} criteria={session.criteria ?? null} destination={session.destination ?? null} />
-          <div className="mt-6"><UploadRunPanel session={session} /></div>
+            {runPhase === 'idle' && (
+              <>
+              <h4 className="text-lg font-semibold mb-1">Review and upload</h4>
+              <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">
+                Review what is going to be done before you upload: the images, the criteria and where they will go. If something is wrong, go Back and change it.
+              </p>
+                <RunPlan selection={session.selection} criteria={session.criteria ?? null} destination={session.destination ?? null} />
+              </>
+            )}
+          <div className="mt-6"><UploadRunPanel session={session} onNext={handleUploadMore} onMenu={handleStartOver} onPhase={setRunPhase} /></div>
           </div>
         )}
 
         {/* Navigation */}
-        {step > 0 && (
+        {step > 0 && !(step === 5 && runPhase !== 'idle') && (
           <div className="flex justify-between items-start mt-10">
             <button type="button" className={btnOutline} onClick={handleBack}>Back</button>
 

@@ -76,9 +76,24 @@ describe('UploadRunPanel', () => {
     run.send(image(5, { deployment_id: second }))
     run.send({ type: 'done', dry_run: true, uploaded: 4, skipped: 0, failed: 1 })
     await run.finish()
-    expect(bar('Total')).toHaveAttribute('aria-valuenow', '100')
+    // Ended: the run gives way to what came of it, and to what to do next.
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
     expect(screen.getByText(/Dry run finished: 4 images would be uploaded, 1 failed/)).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'What would be saved' })).toBeInTheDocument()
+    // The summary: where the images came from, what was kept and what was left out on the way.
+    const summary = within(screen.getByRole('status'))
+    expect(summary.getByText('350')).toBeInTheDocument()
+    expect(summary.getByText('Selected to upload (70 sequences)')).toBeInTheDocument()
+    expect(summary.getByText('345')).toBeInTheDocument()
+    expect(summary.getByText('Not eligible: 50')).toBeInTheDocument()
+    expect(summary.getByText('Sequence cap: 291')).toBeInTheDocument()
+    expect(summary.getByText('Middle images removed: 4')).toBeInTheDocument()
+    expect(screen.getByText(/Does it look right\?/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /dry run again/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /upload to zooniverse/i })).toBeInTheDocument()
+    // and the way back to the review it came from
+    await userEvent.click(screen.getByRole('button', { name: 'Clear dry run' }))
+    expect(screen.getByText('Nothing is sent until you confirm')).toBeInTheDocument()
   })
 
   it('shows the files being downloaded and uploaded under their deployment', async () => {
@@ -181,7 +196,9 @@ describe('UploadRunPanel', () => {
 
   it('uploads for real only once confirmed, skipping what was already uploaded', async () => {
     const run = controlledRun('uploadStart')
-    render(<UploadRunPanel session={DESTINATION_SESSION} />)
+    const onNext = vi.fn()
+    const onMenu = vi.fn()
+    render(<UploadRunPanel session={DESTINATION_SESSION} onNext={onNext} onMenu={onMenu} />)
 
     await userEvent.click(screen.getByRole('button', { name: /upload to zooniverse/i }))
     expect(mockedApi.uploadStart).not.toHaveBeenCalled()
@@ -211,6 +228,31 @@ describe('UploadRunPanel', () => {
     run.send({ type: 'done', dry_run: false, uploaded: 1, skipped: 1, failed: 0 })
     await run.finish()
     expect(screen.getByText(/Upload finished: 1 images uploaded, 1 already uploaded/)).toBeInTheDocument()
+    // As in wildintel-uploader: the run gives way to how it went, what was set up and what next.
+    expect(screen.getByRole('status')).toHaveTextContent('Upload finished')
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /upload to zooniverse|dry run/i })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'What was saved' })).getByText(/created/)).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Next' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /open in zooniverse lab/i })).toHaveAttribute('href', `https://www.zooniverse.org/lab/${DESTINATION.project.id}`)
+    await userEvent.click(screen.getByRole('button', { name: 'Upload more images' }))
+    expect(onNext).toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Back to the menu' }))
+    expect(onMenu).toHaveBeenCalled()
+  })
+
+  it('offers to upload again when some images failed, and says so in the message', async () => {
+    const run = controlledRun('uploadStart')
+    render(<UploadRunPanel session={DESTINATION_SESSION} />)
+    await userEvent.click(screen.getByRole('button', { name: /upload to zooniverse/i }))
+    await userEvent.click(screen.getByRole('button', { name: /yes, upload/i }))
+    run.send({ type: 'start', dry_run: false, subject_set: { name: DESTINATION.subject_set_name, id: 555, exists: false } })
+    run.send({ type: 'fetching', deployment_id: 'R0033-DONA_0001_A' })
+    run.send({ type: 'deployment', ...PREVIEW_ROWS[0], selected: 1 })
+    run.send(image(1, { status: 'failed', step: 'upload', detail: 'boom' }))
+    run.send({ type: 'done', dry_run: false, uploaded: 0, skipped: 0, failed: 1 })
+    await run.finish()
+    expect(screen.getByRole('status')).toHaveTextContent('Upload finished, with failures')
     expect(screen.getByRole('button', { name: /upload again/i })).toBeInTheDocument()
   })
 

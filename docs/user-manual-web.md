@@ -340,6 +340,22 @@ disk or to Zooniverse. Use it to check what an upload would do.
 
 **Upload to Zooniverse** asks for confirmation, then uploads for real.
 
+The panel starts with a message — *Nothing is sent until you confirm* — and says how the run goes: *Running*, then,
+in green, *Upload finished*, in amber *finished with failures* or *cut short*, or in red *The upload failed* with
+the reason. Once the run begins the review above gives way to it, and when it ends the run gives way to its result,
+as in wildintel-uploader when a deployment or a visit is saved. First a **summary** in the colour of how it went — *Upload
+complete* or *Dry run complete* — with four figures (the source images, those selected to upload and in how many sequences,
+those filtered out and the images that failed) and chips telling what was left out on the way (not eligible or
+unclassified, the sequence cap, middle images removed, media lists); after a dry run, **Clear dry run** goes back to the
+review. Then **What was saved** (the project, the subject set —
+created or already there —, the images uploaded, already there or failed, each deployment, and the images that failed
+with the reason) and **Next**, with its main button — **Upload more images**, a new upload from the first step — and,
+below, **Open in Zooniverse Lab** and **← Menu**. After a dry run the main button is **Upload to Zooniverse**, and
+the others **Dry run again** and **← Menu**. If images failed or the upload was stopped, the
+main button is **Upload again**, which continues it.
+
+![A finished upload: the message, what was saved and what next](img/screenshots/upload-done.png){ loading=lazy }
+
 **Skip images already in the subject set** *(expert; off by default)* — the images this session uploaded
 are always skipped; with this option, so are those already in the subject set whoever uploaded
 them (wildintel-tools, another session…). Use it when adding to a subject set that has images of

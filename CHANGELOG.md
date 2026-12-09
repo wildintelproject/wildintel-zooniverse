@@ -17,6 +17,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## Upcoming release
 
 #### Added
+- **The upload panel and its result as wildintel-uploader's**: a message band with its status and the skip option as a
+  switch; once the run begins it is all that is shown, and when it ends it gives way to what was saved and what
+  next — the main button, and the ways back to the review or the menu. A summary tells the source images, those
+  selected and filtered out, and what was left out on the way.
 - **Classification projects, collections and Zooniverse projects as labels**, in the same table, by default as labels
   (and as a table, or a search field, with a button).
 - **Deployments chosen in a table**, as wildintel-uploader's `PickTable`: search, sortable columns, pages, a
