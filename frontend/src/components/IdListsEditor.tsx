@@ -190,12 +190,8 @@ export default function IdListsEditor({ kind, initial, onCommit, intro, status, 
     const card = 'rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-100/40 dark:bg-zinc-950/40 p-5'
     const pill = 'shrink-0 rounded-full bg-zinc-200 dark:bg-zinc-800 px-2.5 py-0.5 font-mono text-xs font-semibold text-zinc-600 dark:text-zinc-300'
     return (
-      <section aria-label={words.title} className={`${className} rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 p-5`}>
-        <div className="mb-1 flex flex-wrap items-center gap-3">
-          <h5 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">{words.title}</h5>
-          <span className="rounded-full border border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 px-2.5 py-0.5 text-xs font-semibold text-zinc-600 dark:text-zinc-300">Optional · Override lists</span>
-        </div>
-        {intro && <p className="mb-4 text-sm text-zinc-500 dark:text-zinc-400">{intro}</p>}
+      // The page says what the lists are, in the head of its part: here, the lists alone.
+      <section aria-label={words.title} className={className}>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className={card}>
             <div className="mb-2 flex items-center justify-between gap-3">

@@ -52,6 +52,17 @@ describe('UploadCriteriaForm', () => {
     expect(onChange).toHaveBeenLastCalledWith(DEFAULT_CRITERIA)
   })
 
+  it('is laid out in numbered parts: the sequences, then the observation rules', () => {
+    renderForm()
+    const heads = screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)
+    expect(heads).toEqual(['Define the sequences', 'Observation filtering rules'])
+    const sequences = screen.getByRole('heading', { name: 'Define the sequences' })
+    expect(sequences.parentElement?.previousElementSibling).toHaveTextContent('1')
+    expect(screen.getByLabelText('Max. gap within a sequence')).toBeInTheDocument()
+    expect(screen.getByLabelText('Images per sequence')).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: /only classified images/i })).toBeInTheDocument()
+  })
+
   it('reports null while a number is invalid', async () => {
     const onChange = vi.fn()
     render(<UploadCriteriaForm selection={SELECTION} initial={DEFAULT_CRITERIA} onCriteriaChange={onChange} />)

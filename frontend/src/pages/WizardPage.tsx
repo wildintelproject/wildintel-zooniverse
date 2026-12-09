@@ -3,7 +3,8 @@
 // Project: https://github.com/wildintelproject/wildintel-zooniverse
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import CamtrapSelectionForm from '../components/CamtrapSelectionForm'
-import MediaListsEditor from '../components/MediaListsEditor'
+import MediaListsEditor, { MEDIA_LISTS_INTRO } from '../components/MediaListsEditor'
+import SectionHead from '../components/SectionHead'
 import BackButton from '../components/BackButton'
 import TaskCard, { ArrowIcon, LineIcon, UtilityCard, taskCard } from '../components/TaskCard'
 import { PAGE_CLASS, PageTitle, StepHeading } from '../components/PageBar'
@@ -335,7 +336,12 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
               />
             )}
             {/* Its lists are of Trapper media ids. */}
-            {!isCamtrap(session.selection) && <MediaListsEditor session={session} onSaved={setSession} />}
+            {!isCamtrap(session.selection) && (
+              <>
+                <SectionHead n={3} title="Media lists" description={MEDIA_LISTS_INTRO} />
+                <div className="pl-11"><MediaListsEditor session={session} onSaved={setSession} /></div>
+              </>
+            )}
             {error && <p className="mt-4 text-sm text-red-600 dark:text-red-400">{error}</p>}
           </div>
         )}
