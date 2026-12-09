@@ -192,8 +192,9 @@ Where the images come from:
 
 ### Step 2 — Images
 
-With Trapper as the source, there is no connection step: the Trapper account saved in the [settings](#3-settings) is used. Every
-dropdown can be typed in to narrow its options, and shows a spinner while they load.
+With Trapper as the source, there is no connection step: the Trapper account saved in the [settings](#3-settings) is used. The research project is a
+dropdown; the classification project, the collection and the deployments are tables, by default as labels (a
+button at the right of each switches to the table, or to its search field alone), with search, sorting and pages.
 
 1. **Research project**, **Classification project** and **Collection**. In normal mode the research project is the
    default one, chosen with the selector at the top of the page (or in Settings → Trapper), and is not asked.
@@ -309,9 +310,9 @@ left out.
 ### Step 4 — Zooniverse
 
 There is no connection step: the Zooniverse account saved in the [settings](#3-settings) is used,
-and your projects load by themselves (the dropdown can be typed in to narrow it).
+and your projects load by themselves.
 
-1. **Zooniverse project** — only those you own or collaborate on.
+1. **Zooniverse project** — only those you own or collaborate on, as labels (or a table) to pick one from.
 2. **Subject set** — one of two:
    - **New subject set**: its **name**, by default wildintel-tools' own,
      `{research project}_{pk}_{collection}_{pk}_{YYYY-MM}`. If the project already has a subject

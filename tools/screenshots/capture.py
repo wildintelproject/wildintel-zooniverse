@@ -143,7 +143,7 @@ def to_zooniverse(page: Page) -> None:
     to_filters(page)
     page.get_by_role("button", name="Next").click()
     expect(page.get_by_text("Where to upload them")).to_be_visible()
-    choose(page, "Zooniverse project", re.compile("European Camera Trap Project"))
+    pick(page, "European Camera Trap Project")
 
 
 @shot("step-zooniverse")
@@ -187,6 +187,11 @@ def choose(page: Page, label: str, option: str | re.Pattern) -> None:
     page.get_by_role("option", name=option).first.click()
 
 
+def pick(page: Page, name: str | re.Pattern) -> None:
+    """A label of a table of labels: press it to pick it."""
+    page.get_by_role("button", name=re.compile(rf"^Pick {name.pattern if isinstance(name, re.Pattern) else re.escape(name)}")).first.click()
+
+
 def to_classifications(page: Page) -> None:
     to_task(page)
     page.get_by_text("Retrieve classifications").click()
@@ -203,8 +208,8 @@ def classifications_zooniverse(page: Page) -> None:
 def pick_trapper(page: Page) -> None:
     """A Trapper selection form on the page (the saved account): pick R0033."""
     # The research project is the default one (the selector at the top): it is not asked here.
-    choose(page, "Classification project", re.compile("Doñana 2024"))
-    choose(page, "Collection", re.compile("R0033"))
+    pick(page, "Doñana 2024")
+    pick(page, "R0033")
     expect(page.get_by_text("6 of 6 deployments selected")).to_be_visible()
 
 

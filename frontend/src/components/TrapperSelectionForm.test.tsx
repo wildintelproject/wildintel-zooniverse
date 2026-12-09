@@ -40,8 +40,8 @@ async function walkToDeployments() {
   await waitFor(() => expect(screen.getByLabelText('Trapper URL')).toHaveValue('https://trapper.example.org'))
   await userEvent.click(screen.getByRole('button', { name: /test connection/i }))
   await chooseCombo('Research project', 'Doñana', 'DONA — Doñana')
-  await chooseCombo('Classification project', 'Main', 'Main CP')
-  await userEvent.selectOptions(await screen.findByLabelText('Collection'), '33')
+  await userEvent.click(await screen.findByRole('button', { name: 'Pick Main CP' }))
+  await userEvent.click(await screen.findByRole('button', { name: /Pick R0033/ }))
   await screen.findByText(/\d+ of \d+ deployments selected/)
 }
 
@@ -55,7 +55,7 @@ describe('TrapperSelectionForm', () => {
     expect(mockedApi.trapperTestConnection).toHaveBeenCalledWith({ url: 'https://trapper.example.org', username: 'alice', password: '' })
     // by the collection's own pk — only deployments with images in it come back
     expect(mockedApi.trapperDeployments).toHaveBeenCalledWith(expect.anything(), 2, 33)
-    expect(screen.getByText(/70\/100 approved/)).toBeInTheDocument()
+    expect(screen.getByText(/70 \/ 100 approved/)).toBeInTheDocument()
     expect(screen.getByText('2 of 2 deployments selected')).toBeInTheDocument()
     expect(screen.getByText(/350 images/)).toBeInTheDocument()
     expect(screen.getByText('200')).toBeInTheDocument()
@@ -92,7 +92,7 @@ describe('TrapperSelectionForm', () => {
     render(<TrapperSelectionForm onSelectionChange={onSelectionChange} />)
     await walkToDeployments()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Clear classification project' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Let go of Main CP' }))
     expect(screen.queryByLabelText('Collection')).not.toBeInTheDocument()
     expect(screen.queryByText('R0033-DONA_0001_A')).not.toBeInTheDocument()
     expect(onSelectionChange).toHaveBeenLastCalledWith(null)
@@ -106,8 +106,8 @@ describe('TrapperSelectionForm', () => {
     await waitFor(() => expect(screen.getByLabelText('Trapper URL')).toHaveValue('https://trapper.example.org'))
     await userEvent.click(screen.getByRole('button', { name: /test connection/i }))
     await chooseCombo('Research project', 'Doñana', 'DONA — Doñana')
-    await chooseCombo('Classification project', 'Main', 'Main CP')
-    await userEvent.selectOptions(await screen.findByLabelText('Collection'), '33')
+    await userEvent.click(await screen.findByRole('button', { name: 'Pick Main CP' }))
+    await userEvent.click(await screen.findByRole('button', { name: /Pick R0033/ }))
 
     await userEvent.type(await screen.findByLabelText('Filter deployments'), 'SITE_1')
     expect(screen.getByText('R0033-SITE_10')).toBeInTheDocument()
@@ -143,7 +143,7 @@ describe('TrapperSelectionForm', () => {
     const { rerender } = render(view(2))
     await waitFor(() => expect(mockedApi.trapperClassificationProjects).toHaveBeenCalledWith(expect.anything(), 2))
     expect(screen.queryByLabelText('Research project')).not.toBeInTheDocument()
-    expect(await screen.findByLabelText('Classification project')).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Classification projects table' })).toBeInTheDocument()
 
     rerender(view(5))   // another one chosen at the top: the form follows it
     await waitFor(() => expect(mockedApi.trapperClassificationProjects).toHaveBeenCalledTimes(1))

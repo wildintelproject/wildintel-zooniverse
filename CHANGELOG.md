@@ -17,6 +17,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## Upcoming release
 
 #### Added
+- **Classification projects, collections and Zooniverse projects as labels**, in the same table, by default as labels
+  (and as a table, or a search field, with a button).
 - **Deployments chosen in a table**, as wildintel-uploader's `PickTable`: search, sortable columns, pages, a
   selection bar (all, none, the matches) with the images they come to, and a view as labels or as a search field.
 - **Zooniverse step redesigned** as in wildintel-uploader: the account in use, the project with its id,

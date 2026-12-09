@@ -24,9 +24,7 @@ beforeEach(() => {
 })
 
 async function chooseProject() {
-  await waitFor(() => expect(screen.getByLabelText('Zooniverse project')).toBeEnabled())
-  await userEvent.click(screen.getByLabelText('Zooniverse project'))
-  await userEvent.click(await screen.findByRole('option', { name: /European Camera Trap Project/ }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Pick European Camera Trap Project' }))
 }
 
 describe('ZooniverseDestinationForm', () => {
@@ -111,10 +109,10 @@ describe('ZooniverseDestinationForm', () => {
     mockedApi.zooniverseProjects.mockReturnValue(new Promise((r) => { resolve = r }))
     render(<ZooniverseDestinationForm selection={SELECTION} onDestinationChange={vi.fn()} />)
 
-    expect(screen.getByLabelText('Zooniverse project')).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /^Pick / })).not.toBeInTheDocument()
     expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument()
     await act(async () => resolve({ results: ZOONIVERSE_PROJECTS }))
-    await waitFor(() => expect(screen.getByLabelText('Zooniverse project')).toBeEnabled())
+    expect(await screen.findByRole('button', { name: 'Pick European Camera Trap Project' })).toBeInTheDocument()
     expect(screen.queryByRole('status', { name: 'Loading' })).not.toBeInTheDocument()
   })
 
