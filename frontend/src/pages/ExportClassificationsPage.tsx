@@ -3,6 +3,7 @@
 // Project: https://github.com/wildintelproject/wildintel-zooniverse
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { PageTitle } from '../components/PageBar'
+import StepBar from '../components/StepBar'
 import { api, type WorkflowExport } from '../api'
 import BackButton from '../components/BackButton'
 import ChoiceCard from '../components/ChoiceCard'
@@ -301,6 +302,9 @@ interface Props {
   onBack: () => void
 }
 
+/** The steps of the page, as the bar names them: the first is about Zooniverse, the second about Trapper. */
+const EXPORT_STEPS = ['Zooniverse', 'Trapper', 'Options', 'Review and export']
+
 /** Retrieve classifications — the CSV half of wildintel-tools' export: a
  * workflow's Zooniverse classifications, voted into observations and
  * written as a CSV for Trapper's import — and imported into Trapper, from
@@ -452,6 +456,8 @@ function ExportClassifications({ onBack, onAgain }: Props & { onAgain: () => voi
         description="Turn the classifications volunteers made in a Zooniverse workflow into observations ready to import into Trapper."
       />
 
+      <StepBar labels={EXPORT_STEPS} current={open - 1} />
+
       <Step
         n={1} title="Zooniverse project" status={status(1)} canEdit={!running} onEdit={() => setOpen(1)}
         description="The project and workflow to retrieve classifications from, and whether to ask Zooniverse for a new export of them."
@@ -550,7 +556,7 @@ function ExportClassifications({ onBack, onAgain }: Props & { onAgain: () => voi
           {selection.collection.name} · {deploymentsSummary(selection)}
         </>}
       >
-        <TrapperSelectionForm onSelectionChange={handleSelectionChange} useSavedConnection />
+        <TrapperSelectionForm onSelectionChange={handleSelectionChange} useSavedConnection numbered={false} />
         <div className="flex items-center justify-between gap-3 mt-4">
           <BackButton onClick={() => setOpen(1)} />
           <button type="button" className={btnPrimary} disabled={!selection} onClick={() => next(3)}>Continue to export</button>

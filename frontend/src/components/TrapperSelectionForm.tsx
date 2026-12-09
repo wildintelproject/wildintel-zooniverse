@@ -68,6 +68,8 @@ interface Props {
    * research projects load as soon as the form opens (and its steps aren't
    * numbered — the page around it has its own). */
   useSavedConnection?: boolean
+  /** Number the parts (the default); off when the form sits inside a step that has its own number. */
+  numbered?: boolean
   /** Under the classification project field. */
   classificationHint?: ReactNode
 }
@@ -75,7 +77,7 @@ interface Props {
 /** Connects to Trapper and walks it the same way wildintel-tools' own
  * "zooniverse wizard import" does: research project -> classification
  * project -> collection -> deployments (all or some). */
-export default function TrapperSelectionForm({ onSelectionChange, useSavedConnection = false, classificationHint }: Props) {
+export default function TrapperSelectionForm({ onSelectionChange, useSavedConnection = false, numbered = true, classificationHint }: Props) {
   const [form, setForm] = useState<TrapperCredentials>({ url: '', username: '', password: '' })
   const [hasSavedPassword, setHasSavedPassword] = useState(false)
   const [conn, setConn] = useState<{ status: ConnStatus; message: string }>({ status: 'idle', message: '' })
@@ -246,6 +248,7 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
   const nClassification = nResearch + (askedAtTheTop ? 0 : 1)
   const nCollection = nClassification + 1
   const nDeployments = nCollection + 1
+  const num = (n: number) => (numbered ? n : undefined)
 
   return (
     <div>
@@ -318,7 +321,7 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
         <>
           {!useSavedConnection && <Divider />}
           <div className="mb-6">
-            <SectionHead n={nResearch} title="Research project" done={Boolean(researchProject)} htmlFor="trapper-research-project" description="The Trapper project the images belong to; everything below is chosen inside it."
+            <SectionHead n={num(nResearch)} title="Research project" done={Boolean(researchProject)} htmlFor="trapper-research-project" description="The Trapper project the images belong to; everything below is chosen inside it."
               summary={closed.research ? <span className="font-mono">{researchProject!.acronym && researchProject!.acronym !== researchProject!.name ? `${researchProject!.acronym} — ${researchProject!.name}` : researchProject!.name}</span> : undefined} onEdit={() => setReopened('research')} />
             <div className={closed.research ? 'hidden' : 'pl-11'}>
             <Combobox
@@ -343,7 +346,7 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
           {!useSavedConnection && <Divider />}
           <div className="mb-6">
             <SectionHead
-              n={nClassification} title="Classification project" done={Boolean(classificationProject)}
+              n={num(nClassification)} title="Classification project" done={Boolean(classificationProject)}
               description={<>The project of <strong className="font-mono text-zinc-700 dark:text-zinc-200">{researchProject!.acronym || researchProject!.name}</strong> in which the images were classified; the collections to choose from are its own.</>}
             summary={closed.classification ? <span className="font-mono">{classificationProject!.name}</span> : undefined} onEdit={() => setReopened('classification')} />
             <div className={closed.classification ? 'hidden' : 'pl-11'}>
@@ -386,7 +389,7 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
           {!useSavedConnection && <Divider />}
           <div className="mb-6">
             <SectionHead
-              n={nCollection} title="Collection" done={Boolean(collection)}
+              n={num(nCollection)} title="Collection" done={Boolean(collection)}
               description={<>The collection of <strong className="font-mono text-zinc-700 dark:text-zinc-200">{classificationProject!.name}</strong> whose images are used; its deployments are chosen next.</>}
             summary={closed.collection ? <span className="font-mono">{collection!.name}</span> : undefined} onEdit={() => setReopened('collection')} />
             <div className={closed.collection ? 'hidden' : 'pl-11'}>
@@ -428,7 +431,7 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
         <>
           {!useSavedConnection && <Divider />}
           <DeploymentPicker
-            n={nDeployments} collectionName={collection.name} items={pickable} chosen={chosenKeys} onChange={(keys) => setChosenDeployments(new Set([...keys].map(Number)))}
+            n={num(nDeployments)} collectionName={collection.name} items={pickable} chosen={chosenKeys} onChange={(keys) => setChosenDeployments(new Set([...keys].map(Number)))}
             loading={deployments.loading} error={deployments.error}
             emptyMessage="None of this research project's deployments has images in this collection."
           />
