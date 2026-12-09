@@ -31,6 +31,10 @@ class SettingsService(ABC):
         """Saves only whether the welcome page is shown."""
 
     @abstractmethod
+    def set_default_research_project(self, pk: int | None) -> None:
+        """Saves only the Trapper research project the wizard chooses by itself (None: none)."""
+
+    @abstractmethod
     def defaults(self) -> Settings:
         """A record with every default."""
 

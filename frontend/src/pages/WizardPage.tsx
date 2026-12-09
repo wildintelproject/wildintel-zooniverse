@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import CamtrapSelectionForm from '../components/CamtrapSelectionForm'
 import MediaListsEditor from '../components/MediaListsEditor'
 import OptionCards from '../components/OptionCards'
@@ -13,6 +13,7 @@ import UtilsPage from './UtilsPage'
 import UploadCriteriaForm from '../components/UploadCriteriaForm'
 import UploadRunPanel from '../components/UploadRunPanel'
 import ZooniverseDestinationForm from '../components/ZooniverseDestinationForm'
+import { useExpert } from '../lib/preferences'
 import { api } from '../api'
 import { DEFAULT_CRITERIA, isCamtrap } from '../types'
 import type { CamtrapSelection, Selection, SessionSummary, SourceType, Task, TrapperSelection, UploadCriteria, ZooniverseDestination } from '../types'
@@ -151,6 +152,9 @@ interface Props {
 }
 
 export default function WizardPage({ resumeSession, onProgressChange }: Props) {
+  const expert = useExpert()
+  // The Filters step is for experts: in normal mode the settings' criteria apply.
+  const visibleSteps = [1, 2, 3, 4, 5].filter((n) => expert || n !== 3)
   const [step, setStep] = useState(resumeSession ? RESUME_STEP[resumeSession.phase] : 0)
   const [source, setSource] = useState<SourceType | null>(resumeSession?.source_type ?? null)
   // The Trapper form's own current selection (null until complete)...
@@ -222,14 +226,34 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
     setSaving(true)
     setError(null)
     try {
-      setSession(await api.saveSelection(chosenImages, session?.task_id))
-      setStep(3)
+      const saved = await api.saveSelection(chosenImages, session?.task_id)
+      setSession(saved)
+      if (expert) setStep(3)
+      else await applyDefaultCriteria(saved)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save the selection.')
     } finally {
       setSaving(false)
     }
   }
+
+  /** Normal mode has no Filters step: the criteria the settings give are the run's, and the next step comes. */
+  async function applyDefaultCriteria(from: SessionSummary) {
+    setSession(await api.saveCriteria(from.task_id, criteria ?? defaultCriteria))
+    setZooniverseFormShown(true)
+    setStep(4)
+  }
+
+  // A session resumed at the Filters step, in normal mode, gets the default criteria and goes on.
+  const skippingFilters = useRef(false)
+  useEffect(() => {
+    if (expert || step !== 3 || !session || !defaultsLoaded || skippingFilters.current) return
+    skippingFilters.current = true
+    applyDefaultCriteria(session)
+      .catch((e) => { setStep(2); setError(e instanceof Error ? e.message : 'Could not save the criteria.') })
+      .finally(() => { skippingFilters.current = false })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when the step is reached
+  }, [expert, step, session, defaultsLoaded])
 
   async function handleSaveCriteria() {
     if (!criteria || !session) return
@@ -264,7 +288,8 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
     setError(null)
     // A resumed session's Zooniverse form mounts on first reaching its step.
     if (step === 5) setZooniverseFormShown(true)
-    setStep((s) => s - 1)
+    // Without the Filters step, Back from the next one goes to the images.
+    setStep((s) => (!expert && s === 4 ? 2 : s - 1))
   }
 
   function handleStartOver() {
@@ -290,7 +315,7 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
         {step > 0 && (
           <>
             <PageTitle title="Upload images to Zooniverse" description="Send camera-trap images to a Zooniverse project, as a new subject set." />
-            <StepBar labels={STEP_LABELS} current={step - 1} />
+            <StepBar labels={visibleSteps.map((n) => STEP_LABELS[n - 1])} current={visibleSteps.indexOf(step)} />
           </>
         )}
 
@@ -369,7 +394,7 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
         )}
 
         {/* ── Step 3: filters ── */}
-        {step === 3 && session && (
+        {step === 3 && expert && session && (
           <div>
             <h4 className="text-lg font-semibold mb-1">Choose which images to upload</h4>
             <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">
@@ -413,7 +438,7 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
             {session.criteria && <CriteriaSummary criteria={session.criteria} />}
             {session.destination && <DestinationSummary destination={session.destination} />}
             {/* Its lists are of Trapper media ids. */}
-            {!isCamtrap(session.selection) && <MediaListsEditor session={session} onSaved={setSession} />}
+            {expert && !isCamtrap(session.selection) && <MediaListsEditor session={session} onSaved={setSession} />}
           <div className="mt-6"><UploadRunPanel session={session} /></div>
           </div>
         )}

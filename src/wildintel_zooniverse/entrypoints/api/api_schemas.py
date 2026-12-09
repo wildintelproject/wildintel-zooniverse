@@ -285,6 +285,7 @@ class SubjectSetPageRequest(ZooniverseCredentials):
 
 
 LogLevel = Literal["ERROR", "WARNING", "INFO", "DEBUG"]
+Mode = Literal["normal", "expert"]
 
 
 class GeneralSettingsBody(BaseModel):
@@ -296,6 +297,10 @@ class GeneralSettingsBody(BaseModel):
         default=True,
         description="Whether the welcome page is shown when the app opens: off, it opens straight on the wizard. (GENERAL.show_welcome)",
     )
+    mode: Mode = Field(
+        default="normal",
+        description="Normal shows what most people need; expert shows every option too. (GENERAL.mode)",
+    )
 
 
 class TrapperSettingsBody(BaseModel):
@@ -303,6 +308,9 @@ class TrapperSettingsBody(BaseModel):
     user_name: Optional[str] = Field(default=None, description="Trapper username. (TRAPPER.user_name)")
     user_password: Optional[str] = Field(
         default=None, description="Trapper password. (TRAPPER.user_password)"
+    )
+    default_research_project: Optional[int] = Field(
+        default=None, gt=0, description="The research project the wizard chooses by itself, by its pk. (TRAPPER.default_research_project)",
     )
     download_workers: int = Field(default=4, ge=1, le=32, description="Images downloaded at once. (TRAPPER.download_workers)")
     download_attempts: int = Field(default=5, ge=1, le=20, description="Attempts per download. (TRAPPER.download_attempts)")
@@ -315,6 +323,9 @@ class ZooniverseSettingsBody(BaseModel):
     user_name: Optional[str] = Field(default=None, description="Zooniverse username. (ZOONIVERSE.user_name)")
     user_password: Optional[str] = Field(
         default=None, description="Zooniverse password. (ZOONIVERSE.user_password)"
+    )
+    default_project: Optional[int] = Field(
+        default=None, gt=0, description="The project the wizard chooses by itself, by its id. (ZOONIVERSE.default_project)",
     )
     upload_workers: int = Field(default=4, ge=1, le=32, description="Images uploaded at once. (ZOONIVERSE.upload_workers)")
     upload_attempts: int = Field(default=5, ge=1, le=20, description="Attempts per upload. (ZOONIVERSE.upload_attempts)")

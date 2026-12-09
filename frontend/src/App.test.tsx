@@ -6,7 +6,7 @@ import { APP_SETTINGS } from './test/fixtures'
 
 vi.mock('./api', () => ({
   ACCESS_REFUSED: 'wildintel-access-refused',
-  api: { checkHealth: vi.fn(), checkVersion: vi.fn(), listSessions: vi.fn(), getSettings: vi.fn() },
+  api: { checkHealth: vi.fn(), checkVersion: vi.fn(), listSessions: vi.fn(), getSettings: vi.fn(), trapperResearchProjects: vi.fn() },
 }))
 const mockedApi = vi.mocked(api, true)
 
@@ -14,6 +14,7 @@ describe('App', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockedApi.checkHealth.mockResolvedValue(true)
+    mockedApi.trapperResearchProjects.mockResolvedValue({ results: [] })
     mockedApi.checkVersion.mockRejectedValue(new Error('offline'))
     mockedApi.listSessions.mockResolvedValue([])
   })

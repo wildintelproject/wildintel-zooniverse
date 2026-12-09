@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { PreferencesContext, preferencesWith } from '../lib/preferences'
 import { api } from '../api'
 import ZooniverseDestinationForm, { defaultSubjectSetName } from './ZooniverseDestinationForm'
 import { DESTINATION, SELECTION, SUBJECT_SETS, ZOONIVERSE_PROJECTS } from '../test/fixtures'
@@ -119,5 +120,24 @@ describe('ZooniverseDestinationForm', () => {
     mockedApi.zooniverseProjects.mockRejectedValue(new Error('Missing Zooniverse username — save it in the configuration first.'))
     render(<ZooniverseDestinationForm selection={SELECTION} onDestinationChange={vi.fn()} />)
     expect(await screen.findByText(/Missing Zooniverse username/)).toBeInTheDocument()
+  })
+
+  it('chooses the default project by itself, unless a destination was saved', async () => {
+    const onChange = vi.fn()
+    const prefs = preferencesWith({ mode: 'normal', defaultZooniverseProject: 12188 })
+    const { unmount } = render(
+      <PreferencesContext.Provider value={prefs}>
+        <ZooniverseDestinationForm selection={SELECTION} onDestinationChange={onChange} />
+      </PreferencesContext.Provider>,
+    )
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ project: expect.objectContaining({ id: 12188 }) })))
+    unmount()
+
+    render(
+      <PreferencesContext.Provider value={prefs}>
+        <ZooniverseDestinationForm selection={SELECTION} initial={DESTINATION} onDestinationChange={onChange} />
+      </PreferencesContext.Provider>,
+    )
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ project: expect.objectContaining({ id: DESTINATION.project.id }) })))
   })
 })

@@ -7,7 +7,7 @@ from pathlib import Path
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from wildintel_zooniverse.entrypoints.api.api_schemas import SettingsBody
 from wildintel_zooniverse.modules.settings.domain.models import Settings
@@ -59,6 +59,17 @@ def set_show_welcome(req: ShowWelcomeRequest, settings: FromDishka[SettingsServi
     """Saves only GENERAL.show_welcome — the welcome page's own tick."""
     settings.set_show_welcome(req.show)
     return {"show_welcome": req.show}
+
+
+class DefaultResearchProjectRequest(BaseModel):
+    pk: int | None = Field(gt=0)
+
+
+@router.put("/default-research-project")
+def set_default_research_project(req: DefaultResearchProjectRequest, settings: FromDishka[SettingsService]) -> dict:
+    """Saves only TRAPPER.default_research_project — the header's own selector."""
+    settings.set_default_research_project(req.pk)
+    return {"default_research_project": req.pk}
 
 
 class BrowseFolderRequest(BaseModel):

@@ -255,8 +255,12 @@ export interface ConfigInfo {
   active: boolean
 }
 
+/** Normal shows what most people need; expert shows every option too. */
+export type Mode = 'normal' | 'expert'
+
 export interface AppSettings {
   GENERAL: {
+    mode: Mode
     log_level: LogLevel
     /** Off, the app opens straight on the wizard. */
     show_welcome: boolean
@@ -269,6 +273,8 @@ export interface AppSettings {
     base_url: string | null
     user_name: string | null
     has_password: boolean
+    /** The research project the wizard picks by itself (its pk). */
+    default_research_project: number | null
     /** Images downloaded at once during an upload. */
     download_workers: number
     download_attempts: number
@@ -278,6 +284,8 @@ export interface AppSettings {
   ZOONIVERSE: {
     user_name: string | null
     has_password: boolean
+    /** The project the wizard picks by itself (its id). */
+    default_project: number | null
     upload_workers: number
     upload_attempts: number
     upload_retry_delay: number
@@ -307,7 +315,7 @@ export interface Restoration {
 
 /** What saving sends: a blank password keeps the saved one. */
 export type AppSettingsUpdate = {
-  GENERAL: { log_level: LogLevel; show_welcome: boolean }
+  GENERAL: { mode: Mode; log_level: LogLevel; show_welcome: boolean }
   TRAPPER: Omit<AppSettings['TRAPPER'], 'has_password'> & { user_password: string }
   ZOONIVERSE: Omit<AppSettings['ZOONIVERSE'], 'has_password'> & { user_password: string }
   SEQUENCES: UploadCriteria

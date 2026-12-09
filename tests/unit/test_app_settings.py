@@ -33,9 +33,10 @@ def _body(**overrides):
 
 def test_defaults_are_wildintel_tools_own_and_never_show_a_password():
     data = _client().get("/api/settings").json()
-    assert data["TRAPPER"] == {"base_url": None, "user_name": None, "has_password": False,
+    assert data["GENERAL"]["mode"] == "normal"
+    assert data["TRAPPER"] == {"base_url": None, "user_name": None, "has_password": False, "default_research_project": None,
                                "download_workers": 4, "download_attempts": 5, "download_retry_delay": 15}
-    assert data["ZOONIVERSE"] == {"user_name": None, "has_password": False,
+    assert data["ZOONIVERSE"] == {"user_name": None, "has_password": False, "default_project": None,
                                   "upload_workers": 4, "upload_attempts": 5, "upload_retry_delay": 30,
                                   "export_classified_by": "zooniverse@wildintel-project.org",
                                   "export_max_file_size_mb": 1.5, "export_import_timeout": 600, "export_output_dir": None}
@@ -216,3 +217,37 @@ def test_the_welcome_page_can_be_turned_off_without_touching_the_rest():
     saved = config.load_settings()
     assert saved.GENERAL.show_welcome is False
     assert saved.TRAPPER.user_password == "s3cret"
+
+
+def test_the_mode_and_the_default_projects_are_saved_and_checked():
+    client = _client()
+    body = {**_body(), "GENERAL": {"mode": "expert"}}
+    body["TRAPPER"]["default_research_project"] = 12
+    body["ZOONIVERSE"]["default_project"] = 345
+    saved = client.put("/api/settings", json=body).json()
+
+    assert saved["GENERAL"]["mode"] == "expert"
+    assert (saved["TRAPPER"]["default_research_project"], saved["ZOONIVERSE"]["default_project"]) == (12, 345)
+    assert client.get("/api/settings").json()["TRAPPER"]["default_research_project"] == 12
+
+    body["TRAPPER"]["default_research_project"] = None
+    assert client.put("/api/settings", json=body).json()["TRAPPER"]["default_research_project"] is None
+    for bad in ({"GENERAL": {"mode": "advanced"}}, {"TRAPPER": {"default_research_project": 0}}, {"ZOONIVERSE": {"default_project": -1}}):
+        wrong = {**body, **{k: {**body[k], **v} for k, v in bad.items()}}
+        assert client.put("/api/settings", json=wrong).status_code == 422
+
+
+def test_the_default_research_project_can_be_set_without_touching_the_rest():
+    from wildintel_zooniverse.entrypoints.wiring import config
+
+    client = _client()
+    client.put("/api/settings", json=_body())
+
+    assert client.put("/api/settings/default-research-project", json={"pk": 7}).json() == {"default_research_project": 7}
+    saved = config.load_settings()
+    assert saved.TRAPPER.default_research_project == 7
+    assert saved.TRAPPER.user_password == "s3cret"
+
+    assert client.put("/api/settings/default-research-project", json={"pk": None}).json() == {"default_research_project": None}
+    assert config.load_settings().TRAPPER.default_research_project is None
+    assert client.put("/api/settings/default-research-project", json={"pk": 0}).status_code == 422

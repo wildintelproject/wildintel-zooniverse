@@ -17,6 +17,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## Upcoming release
 
 #### Added
+- **Normal and expert modes** (Settings › General): normal, the default, hides the advanced options;
+  expert shows them all. In normal mode the upload has no Filters step (the criteria of Settings › Sequences
+  apply) and no choice of deployments. A research project selector sits at the top of the page, and Settings
+  also choose a default Trapper research project and a default Zooniverse project, which the wizard picks by itself.
 - **Upload from a Camtrap DP package**: a local folder or the address of its zip, validated with
   frictionless. Images marked as not public are left out unless you ask for them. The
   `examples/camtrapdp` folder has packages to try, as folders and as zips.

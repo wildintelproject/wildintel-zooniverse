@@ -52,13 +52,13 @@ export const DESTINATION: ZooniverseDestination = {
 export const DESTINATION_SESSION: SessionSummary = { ...FILTERED_SESSION, phase: 'destination', destination: DESTINATION }
 
 export const APP_SETTINGS: AppSettings = {
-  GENERAL: { log_level: 'INFO', show_welcome: true, log_file: '/home/me/.config/wildintel-zooniverse/logs/wildintel-zooniverse.log', log_level_override: null },
+  GENERAL: { mode: 'expert', log_level: 'INFO', show_welcome: true, log_file: '/home/me/.config/wildintel-zooniverse/logs/wildintel-zooniverse.log', log_level_override: null },
   TRAPPER: {
-    base_url: 'https://trapper.example.org', user_name: 'alice', has_password: true,
+    base_url: 'https://trapper.example.org', user_name: 'alice', has_password: true, default_research_project: null,
     download_workers: 4, download_attempts: 5, download_retry_delay: 15,
   },
   ZOONIVERSE: {
-    user_name: null, has_password: false, upload_workers: 4, upload_attempts: 5, upload_retry_delay: 30,
+    user_name: null, has_password: false, default_project: null, upload_workers: 4, upload_attempts: 5, upload_retry_delay: 30,
     export_classified_by: 'zooniverse@wildintel-project.org', export_max_file_size_mb: 1.5, export_import_timeout: 600, export_output_dir: null,
   },
   SEQUENCES: DEFAULT_CRITERIA,

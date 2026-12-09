@@ -80,6 +80,8 @@ browser tab — the **⚙️ settings** button, and the light/dark mode switch.
 
 ## 3. Settings
 
+### The settings page
+
 The ⚙️ button opens the settings, one section at a time from the sidebar. **Save** saves every
 section at once; a section with an invalid value is marked with a red dot. What you're doing
 elsewhere in the app isn't lost while you're here: **Back** returns to it.
@@ -92,7 +94,26 @@ Changes apply to the next upload, dry run, download or export — not to one alr
 
 It opens with the app's name and version, **Check for updates**, and four links: **Report a problem**
 (opens a GitHub issue already filled in with the version and the browser), **Documentation**,
-**GitHub** and **What's new** (the release notes). Below, the **Activity log** card:
+**GitHub** and **What's new** (the release notes). Below:
+
+The **Mode** card chooses what the app shows. **Normal** (the default) keeps to what most people need.
+**Expert** also shows the advanced options, marked *(expert)* in this manual. It applies once saved.
+
+In normal mode the upload has four steps, **Source → Images → Zooniverse → Upload**: there is no Filters step, and the
+criteria of [Sequences](#sequences) are used as they are — set them there once. Every deployment of the collection
+or package is uploaded.
+
+| Only in expert mode | Where |
+|---|---|
+| The Filters step, and with it Analyze sequences | Step 3 — Filters |
+| Choosing the deployments, and the research project when there is a default one | Step 2 — Images |
+| Media lists | Step 5 — Upload |
+| Skip images already in the subject set | Step 5 — Upload |
+| Parallel downloads and uploads, attempts and retry delays | Settings → Trapper and Zooniverse |
+| Activity log | Settings → General |
+| Backup and Config | Settings |
+
+The **Activity log** card *(expert)*:
 
 | Setting | What it is |
 |---|---|
@@ -104,18 +125,20 @@ It opens with the app's name and version, **Check for updates**, and four links:
 | Setting | What it is |
 |---|---|
 | Server URL, username, password | The Trapper account. Also saved when a connection test succeeds anywhere in the app. A password is never shown: leave it blank to keep the saved one. |
-| Parallel downloads | Images downloaded from Trapper at once during an upload (4). |
-| Attempts per download | Including the first try (5). |
-| Seconds between retries | Before the first retry — each next one waits twice as long (15). |
+| Default research project | The research project the wizard chooses by itself, from the account's list (it needs the account saved). You can still pick another. |
+| Parallel downloads *(expert)* | Images downloaded from Trapper at once during an upload (4). |
+| Attempts per download *(expert)* | Including the first try (5). |
+| Seconds between retries *(expert)* | Before the first retry — each next one waits twice as long (15). |
 
 ### Zooniverse
 
 | Setting | What it is |
 |---|---|
 | Username, password | The Zooniverse account — as for Trapper. |
-| Parallel uploads | Images uploaded to Zooniverse at once (4). Also used by Download subject sets and Update metadata. |
-| Attempts per upload | Including the first try (5). |
-| Seconds between retries | Before the first retry (30). |
+| Default project | The project the wizard chooses by itself on the Zooniverse step, from the account's list. You can still pick another. |
+| Parallel uploads *(expert)* | Images uploaded to Zooniverse at once (4). Also used by Download subject sets and Update metadata. |
+| Attempts per upload *(expert)* | Including the first try (5). |
+| Seconds between retries *(expert)* | Before the first retry (30). |
 | Folder | Where the exports are written — each in a folder of its own inside it. Blank: `exports` in the app's documents folder (see [section 7](#7-where-the-app-keeps-its-files)). |
 | Classified by | Who exported classifications are classified by, in Trapper (`zooniverse@wildintel-project.org`). |
 | Largest CSV | Classification exports bigger than this are split into several files (1.5 MB). |
@@ -123,10 +146,10 @@ It opens with the app's name and version, **Check for updates**, and four links:
 
 ### Sequences
 
-The criteria a new upload starts from — see [Filters](#step-3-filters). Each upload can still
-change its own.
+The criteria a new upload starts from — see [Filters](#step-3-filters). In normal mode they are used as they
+are; in expert mode each upload can still change its own.
 
-### Backup
+### Backup *(expert)*
 
 **Settings → Backup** makes a `.zip` with your configs — and, if you ask for them, the reports —, to keep what the
 app knows or to move it to another computer. Passwords, images and unfinished runs are never in it.
@@ -153,8 +176,9 @@ Where the images come from:
 With Trapper as the source, there is no connection step: the Trapper account saved in the [settings](#3-settings) is used. Every
 dropdown can be typed in to narrow its options, and shows a spinner while they load.
 
-1. **Research project**, **Classification project** and **Collection**.
-2. **Deployments** — all of the collection's deployments with images in it, each with how many
+1. **Research project**, **Classification project** and **Collection**. In normal mode the research project is the
+   default one, chosen with the selector at the top of the page (or in Settings → Trapper), and is not asked.
+2. **Deployments** *(expert)* — all of the collection's deployments with images in it, each with how many
    it has there. Keep **all**, or choose some (the filter box finds them by id or location).
 
 **Next** saves the choice into a new session.
@@ -167,7 +191,8 @@ Say where the package is and press **Load package**. The `examples/camtrapdp` fo
 
 
 
-- **Local folder** — the folder with `datapackage.json`, on this computer. It is only read.
+- **Local folder** — the folder with `datapackage.json`, on this computer. Choose it with **Browse…**, which
+  loads it right away, or type its path. It is only read.
 - **Remote address** — the address of a `.zip` with the whole package. It is downloaded and kept in the
   `packages` folder, inside the app's folder in your documents, so an upload can be resumed; delete it
   from there when you no longer need it. Loading the address again downloads it again.
@@ -193,7 +218,9 @@ The rest of the wizard is the same, with these differences:
     Retrieving classifications, *Validation & audit* and *Update metadata* work with Trapper: they do not
     recognise yet the subjects uploaded from a package.
 
-### Step 3 — Filters
+### Step 3 — Filters *(expert)*
+
+In normal mode this step is skipped and the criteria of [Settings → Sequences](#sequences) apply.
 
 Which of those images are uploaded:
 
@@ -228,7 +255,7 @@ the option on, or process it in Trapper first, to avoid it.
 The preview asks Trapper one deployment at a time — a large collection takes a while. **Stop**
 it whenever you've seen enough.
 
-**Analyze sequences** does the same, and also keeps each deployment's sequences — wildintel-tools'
+**Analyze sequences** *(expert)* does the same, and also keeps each deployment's sequences — wildintel-tools'
 `analyze-sequences`, with exactly the criteria above:
 
 - click a deployment to see its sequences: when each starts, how long it lasts, its images, how
@@ -276,7 +303,7 @@ disk or to Zooniverse. Use it to check what an upload would do.
 
 **Upload to Zooniverse** asks for confirmation, then uploads for real.
 
-**Media lists** (above both) — to upload only some images, or leave some out, by their Trapper
+**Media lists** *(expert)*, above both — to upload only some images, or leave some out, by their Trapper
 media id — wildintel-tools' `--media` and `--exclude-media`:
 
 - **Upload only some images** → **Only these images**: the images the filters keep but aren't
@@ -289,7 +316,7 @@ report — its **missing** images, to upload just those. The lists apply after t
 dry run and the upload alike, and are kept in the session; the result says how many images they
 left out.
 
-**Skip images already in the subject set** (off by default) — the images this session uploaded
+**Skip images already in the subject set** *(expert; off by default)* — the images this session uploaded
 are always skipped; with this option, so are those already in the subject set whoever uploaded
 them (wildintel-tools, another session…). Use it when adding to a subject set that has images of
 the same collection already.

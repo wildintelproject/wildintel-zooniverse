@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { api } from '../api'
+import { PreferencesContext, preferencesWith } from '../lib/preferences'
 import UploadRunPanel from './UploadRunPanel'
 import type { UploadEvent } from '../types'
 import { DESTINATION, DESTINATION_SESSION, PREVIEW_ROWS } from '../test/fixtures'
@@ -229,5 +230,15 @@ describe('UploadRunPanel', () => {
     }} />)
     expect(screen.getByText(/180 uploaded, 3 failed/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /upload again/i })).toBeInTheDocument()
+  })
+
+  it('does not offer to skip what earlier sessions uploaded in normal mode', () => {
+    render(
+      <PreferencesContext.Provider value={preferencesWith({ mode: 'normal' })}>
+        <UploadRunPanel session={DESTINATION_SESSION} />
+      </PreferencesContext.Provider>,
+    )
+    expect(screen.queryByRole('checkbox', { name: /also skip images uploaded in earlier sessions/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^dry run$/i })).toBeInTheDocument()
   })
 })

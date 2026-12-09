@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import Navbar from './components/Navbar'
 import { TrailProvider } from './components/Trail'
 import Footer from './components/Footer'
 import ResumeSessionsPage from './pages/ResumeSessionsPage'
 import SettingsPage from './pages/SettingsPage'
+import { PreferencesContext, SHOW_EVERYTHING, preferencesOf } from './lib/preferences'
+import type { Preferences } from './lib/preferences'
 import WelcomePage from './pages/WelcomePage'
 import WizardPage from './pages/WizardPage'
 import { ACCESS_REFUSED, api } from './api'
@@ -33,6 +35,13 @@ export default function App() {
   const [wizardBusy, setWizardBusy] = useState(false)
   // Whether the welcome page is turned off (GENERAL.show_welcome); null until the settings have been read.
   const [welcomeOff, setWelcomeOff] = useState<boolean | null>(null)
+  // What the settings say that shapes the screens (mode, default projects), read with them.
+  const [preferences, setPreferences] = useState<Preferences>(SHOW_EVERYTHING)
+  // Read again after one is changed from the header.
+  const reloadPreferences = useCallback(() => {
+    api.getSettings().then((s) => setPreferences(preferencesOf(s))).catch(() => {})
+  }, [])
+  const preferencesValue = useMemo(() => ({ ...preferences, reload: reloadPreferences }), [preferences, reloadPreferences])
   // Counts the returns to the first page: each one starts a clean wizard.
   const [run, setRun] = useState(0)
 
@@ -41,8 +50,8 @@ export default function App() {
   useEffect(() => {
     if (settingsOpen) return
     api.getSettings()
-      .then((s) => setWelcomeOff(s.GENERAL.show_welcome === false))
-      .catch(() => setWelcomeOff(false))
+      .then((s) => { setWelcomeOff(s.GENERAL.show_welcome === false); setPreferences(preferencesOf(s)) })
+      .catch(() => { setWelcomeOff(false); setPreferences(SHOW_EVERYTHING) })
   }, [settingsOpen, run])
 
   useEffect(() => {
@@ -101,6 +110,7 @@ export default function App() {
 
   return (
     <TrailProvider>
+    <PreferencesContext.Provider value={preferencesValue}>
     <div className="min-h-screen flex flex-col bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
       <Navbar version={currentVersion} settingsOpen={settingsOpen} onOpenSettings={() => setSettingsOpen(true)} onHome={handleHome} />
       {accessRefused && (
@@ -132,6 +142,7 @@ export default function App() {
       </main>
       <Footer />
     </div>
+    </PreferencesContext.Provider>
     </TrailProvider>
   )
 }

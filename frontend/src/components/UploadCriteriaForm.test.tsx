@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { PreferencesContext, preferencesWith } from '../lib/preferences'
 import { api } from '../api'
 import UploadCriteriaForm from './UploadCriteriaForm'
 import { DEFAULT_CRITERIA } from '../types'
@@ -163,5 +164,20 @@ describe('UploadCriteriaForm', () => {
     expect(image).toHaveAttribute('title', 'Not sampled')
     expect(image).toHaveAttribute('href', 'https://trapper.example.org/storage/resource/media/2/pfile/')
     expect(screen.getByRole('button', { name: /download sequences \(csv\)/i })).toBeInTheDocument()
+  })
+
+  it('offers the sequence analysis to experts only', () => {
+    const normal = preferencesWith({ mode: 'normal' })
+    const { unmount } = render(
+      <PreferencesContext.Provider value={normal}>
+        <UploadCriteriaForm selection={SELECTION} initial={DEFAULT_CRITERIA} onCriteriaChange={vi.fn()} />
+      </PreferencesContext.Provider>,
+    )
+    expect(screen.getByRole('button', { name: /^preview$/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /analyze sequences/i })).not.toBeInTheDocument()
+    unmount()
+
+    renderForm()
+    expect(screen.getByRole('button', { name: /analyze sequences/i })).toBeInTheDocument()
   })
 })

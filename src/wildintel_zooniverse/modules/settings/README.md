@@ -5,7 +5,7 @@ use. A `WILDINTEL_ZOONIVERSE_*` variable of the environment overrides a setting.
 
 ## Its contract
 
-`SettingsService` (`domain/ports.py`): `load`, `save`, `replace`, `set_show_welcome`, `defaults`, `from_data`,
+`SettingsService` (`domain/ports.py`): `load`, `save`, `replace`, `set_show_welcome`, `set_default_research_project`, `defaults`, `from_data`,
 `to_data`, `secret_fields`, `active_config_id`, `active_config_file`, `list_configs`, `create_config`,
 `set_active_config`, `config_file_for`, `config_path`.
 

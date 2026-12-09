@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import { usePreferences } from '../lib/preferences'
 import { api } from '../api'
 import type { TrapperCredentials } from '../api'
 import Combobox from './Combobox'
+import DeploymentPicker from './DeploymentPicker'
+import type { PickableDeployment } from './DeploymentPicker'
 import ErrorText from './ErrorText'
 import FieldLabel from './FieldLabel'
 import type { ClassificationProject, Collection, Deployment, ResearchProject, TrapperSelection } from '../types'
@@ -85,9 +88,6 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
   const [deployments, setDeployments] = useState<Level<Deployment>>(emptyLevel)
   // Chosen deployment pks — starts with every one of them chosen.
   const [chosenDeployments, setChosenDeployments] = useState<Set<number>>(new Set())
-  const [deploymentFilter, setDeploymentFilter] = useState('')
-  // The list of deployments to choose from, folded away behind the summary.
-  const [listOpen, setListOpen] = useState(false)
 
   // Prefill url/username (and whether a password is saved) from settings.toml
   // — the password itself never reaches the frontend: leaving the field
@@ -116,14 +116,25 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
     return () => { cancelled = true }
   }, [useSavedConnection])
 
+  // The research project is the one of the selector at the top of the page — the default one: it is chosen here once its list is
+  // there, and again whenever it is changed there.
+  const { defaultResearchProject, trapperConfigured } = usePreferences()
+  useEffect(() => {
+    if (!trapperConfigured || defaultResearchProject === null || researchProjects.selected === String(defaultResearchProject)) return
+    if (!researchProjects.items.some((p) => p.pk === defaultResearchProject)) return
+    handleResearchProjectChange(String(defaultResearchProject))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when the list or the default arrive or change
+  }, [researchProjects.items, defaultResearchProject, trapperConfigured])
+
+  // With the selector at the top there is nothing to ask here — unless its projects can't be listed.
+  const askedAtTheTop = useSavedConnection && trapperConfigured && !researchProjects.error
+
   function resetBelow(level: 'connection' | 'research' | 'classification' | 'collection') {
     if (level === 'connection') setResearchProjects(emptyLevel)
     if (level === 'connection' || level === 'research') setClassificationProjects(emptyLevel)
     if (level !== 'collection') setCollections(emptyLevel)
     setDeployments(emptyLevel)
     setChosenDeployments(new Set())
-    setDeploymentFilter('')
-    setListOpen(false)
   }
 
   function setField(key: keyof TrapperCredentials, value: string) {
@@ -191,24 +202,15 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
     }
   }
 
-  function toggleDeployment(pk: number) {
-    setChosenDeployments((chosen) => {
-      const next = new Set(chosen)
-      if (next.has(pk)) next.delete(pk)
-      else next.add(pk)
-      return next
-    })
-  }
-
   const researchProject = researchProjects.items.find((p) => String(p.pk) === researchProjects.selected)
   const classificationProject = classificationProjects.items.find((p) => String(p.pk) === classificationProjects.selected)
   const collection = collections.items.find((c) => String(c.pk) === collections.selected)
   const allChosen = deployments.items.length > 0 && chosenDeployments.size === deployments.items.length
-  const chosenImages = deployments.items.filter((d) => chosenDeployments.has(d.pk)).reduce((sum, d) => sum + d.image_count, 0)
-  const needle = deploymentFilter.trim().toLowerCase()
-  const shownDeployments = needle
-    ? deployments.items.filter((d) => [d.deployment_id, d.location_id ?? ''].some((v) => v.toLowerCase().includes(needle)))
-    : deployments.items
+  const pickable: PickableDeployment[] = deployments.items.map((d) => ({
+    key: String(d.pk), id: d.deployment_id, images: d.image_count, location: d.location_id,
+    note: `${day(d.start_date)} → ${day(d.end_date)}`,
+  }))
+  const chosenKeys = new Set([...chosenDeployments].map(String))
 
   useEffect(() => {
     if (!researchProject || !classificationProject || !collection || chosenDeployments.size === 0) {
@@ -290,8 +292,11 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
         </>
       )}
 
+      {askedAtTheTop && researchProjects.selected === '' && !researchProjects.loading && (
+        <p className="mb-6 text-sm text-amber-700 dark:text-amber-400">Choose the research project with the selector at the top of the page.</p>
+      )}
       {/* ── 2. Research project ── */}
-      {(conn.status === 'ok' || useSavedConnection) && (
+      {(conn.status === 'ok' || useSavedConnection) && !askedAtTheTop && (
         <>
           {!useSavedConnection && <Divider />}
           {!useSavedConnection && <StepHeading n={2}>Research project</StepHeading>}
@@ -385,81 +390,11 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
       {collection && (
         <>
           {!useSavedConnection && <Divider />}
-          <div className="flex items-center justify-between mb-4">
-            <h4 className="text-base font-semibold text-zinc-700 dark:text-zinc-300">Deployments</h4>
-            {chosenDeployments.size > 0 && (
-              <svg role="img" aria-label="Done" className="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                <circle cx="12" cy="12" r="9" />
-                <path strokeLinecap="round" strokeLinejoin="round" d="M8 12.5l2.7 2.7L16 9.5" />
-              </svg>
-            )}
-          </div>
-          {deployments.loading && (
-            <p className="text-sm text-zinc-500 dark:text-zinc-400 flex items-center gap-2"><SmallSpinner /> Loading deployments…</p>
-          )}
-          {deployments.error && <ErrorText message={deployments.error} />}
-          {!deployments.loading && !deployments.error && deployments.items.length === 0 && (
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">
-              None of this research project's deployments has images in this collection.
-            </p>
-          )}
-          {deployments.items.length > 0 && (
-            <div>
-              <div className={`flex items-center justify-between gap-3 flex-wrap p-4 rounded-lg border border-zinc-200 dark:border-zinc-700 ${listOpen ? 'rounded-b-none' : ''}`}>
-                <div>
-                  <p className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
-                    {chosenDeployments.size.toLocaleString()} of {deployments.items.length.toLocaleString()} deployments selected
-                  </p>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">{chosenImages.toLocaleString()} images included</p>
-                </div>
-                <button
-                  type="button" aria-expanded={listOpen} onClick={() => setListOpen((v) => !v)}
-                  className="px-4 py-2 text-sm border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors"
-                >
-                  {listOpen ? 'Hide list' : 'Change selection'}
-                </button>
-              </div>
-              {listOpen && (
-                <div className="border border-t-0 border-zinc-200 dark:border-zinc-700 rounded-b-lg p-3">
-                  <div className="relative mb-3">
-                    <svg aria-hidden="true" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                      <circle cx="11" cy="11" r="6.5" />
-                      <path strokeLinecap="round" d="M16 16l4 4" />
-                    </svg>
-                    <input
-                      aria-label="Filter deployments" className={`${inputClass} pl-9`} placeholder="Filter by id or location"
-                      value={deploymentFilter} onChange={(e) => setDeploymentFilter(e.target.value)}
-                    />
-                  </div>
-                  <label className="flex items-center gap-3 px-3 py-2 text-sm font-semibold text-zinc-700 dark:text-zinc-300 cursor-pointer border-b border-zinc-200 dark:border-zinc-700">
-                    <input
-                      type="checkbox" checked={allChosen}
-                      onChange={() => setChosenDeployments(allChosen ? new Set() : new Set(deployments.items.map((d) => d.pk)))}
-                    />
-                    Select all {deployments.items.length.toLocaleString()}
-                  </label>
-                  <ul className="divide-y divide-zinc-200 dark:divide-zinc-700 max-h-72 overflow-y-auto">
-                    {shownDeployments.map((d) => (
-                      <li key={d.pk}>
-                        <label className="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
-                          <input
-                            type="checkbox" checked={chosenDeployments.has(d.pk)} onChange={() => toggleDeployment(d.pk)}
-                            aria-label={d.deployment_id}
-                          />
-                          <span className="font-mono text-zinc-900 dark:text-zinc-100">{d.deployment_id}</span>
-                          <span className="ml-auto text-xs text-zinc-500 dark:text-zinc-400 whitespace-nowrap">{d.image_count.toLocaleString()} images</span>
-                          <span className="text-xs text-zinc-500 dark:text-zinc-400 whitespace-nowrap w-40 text-right">{day(d.start_date)} → {day(d.end_date)}</span>
-                        </label>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              {chosenDeployments.size === 0 && (
-                <p className="text-sm text-red-600 dark:text-red-400 mt-2">Choose at least one deployment.</p>
-              )}
-            </div>
-          )}
+          <DeploymentPicker
+            items={pickable} chosen={chosenKeys} onChange={(keys) => setChosenDeployments(new Set([...keys].map(Number)))}
+            loading={deployments.loading} error={deployments.error}
+            emptyMessage="None of this research project's deployments has images in this collection."
+          />
         </>
       )}
     </div>

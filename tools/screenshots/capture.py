@@ -194,7 +194,7 @@ def classifications_zooniverse(page: Page) -> None:
 
 def pick_trapper(page: Page) -> None:
     """A Trapper selection form on the page (the saved account): pick R0033."""
-    choose(page, "Research project", re.compile("DONA"))
+    # The research project is the default one (the selector at the top): it is not asked here.
     choose(page, "Classification project", re.compile("Doñana 2024"))
     choose(page, "Collection", re.compile("R0033"))
     expect(page.get_by_text("6 of 6 deployments selected")).to_be_visible()

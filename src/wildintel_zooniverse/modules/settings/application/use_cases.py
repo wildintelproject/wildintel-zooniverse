@@ -29,6 +29,11 @@ class SettingsUseCases(SettingsService):
         settings.GENERAL.show_welcome = show
         self.save(settings)
 
+    def set_default_research_project(self, pk: int | None) -> None:
+        settings = self.load()
+        settings.TRAPPER.default_research_project = pk
+        self.save(settings)
+
     def defaults(self) -> Settings:
         return self._files.defaults()
 
