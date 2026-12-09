@@ -201,16 +201,6 @@ function Glyph({ children }: { children: ReactNode }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0 fill-none stroke-current" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{children}</svg>
 }
 
-function Tile({ value, label, tone }: { value: string; label: string; tone?: 'green' | 'amber' }) {
-  const color = tone === 'green' ? 'text-emerald-600 dark:text-emerald-400' : tone === 'amber' ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-900 dark:text-zinc-100'
-  return (
-    <div className="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/60 dark:bg-zinc-800/30 px-4 py-3">
-      <p className={`text-2xl font-bold ${color}`}>{value}</p>
-      <p className="text-xs text-zinc-500 dark:text-zinc-400">{label}</p>
-    </div>
-  )
-}
-
 function Pill({ children, tone }: { children: ReactNode; tone: 'green' | 'grey' | 'blue' | 'amber' }) {
   const colors = {
     green: 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300',
@@ -219,18 +209,6 @@ function Pill({ children, tone }: { children: ReactNode; tone: 'green' | 'grey' 
     amber: 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300',
   }[tone]
   return <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${colors}`}>{children}</span>
-}
-
-function SetUpRow({ name, kind, pill }: { name: string; kind: string; pill: ReactNode }) {
-  return (
-    <li className="flex items-center gap-3 px-5 py-3">
-      <span className="min-w-0 flex-1">
-        <span className="block break-all font-mono text-sm font-semibold text-zinc-900 dark:text-zinc-100">{name}</span>
-        <span className="block text-xs text-zinc-500 dark:text-zinc-400">{kind}</span>
-      </span>
-      {pill}
-    </li>
-  )
 }
 
 /** A deployment of a run that has ended: what became of it. */
@@ -267,6 +245,8 @@ interface Props {
   onNext?: () => void
   /** Once an upload has finished: back to the menu of the tasks. */
   onMenu?: () => void
+  /** Where the run is, for the page to show what fits: the review before it, nothing but the run while it goes. */
+  onPhase?: (phase: 'idle' | 'running' | 'over') => void
 }
 
 /** Runs the session's upload — or a dry run of it — deployment by
@@ -274,7 +254,7 @@ interface Props {
  * run fetches and chooses the images from Trapper exactly as the upload
  * does, and looks the subject set up, but only simulates the downloads and
  * uploads. */
-export default function UploadRunPanel({ session, onNext, onMenu }: Props) {
+export default function UploadRunPanel({ session, onNext, onMenu, onPhase }: Props) {
   const camtrap = isCamtrap(session.selection)
   const from = camtrap ? 'the package' : 'Trapper'
   const [run, setRun] = useState<Run | null>(null)
@@ -287,6 +267,12 @@ export default function UploadRunPanel({ session, onNext, onMenu }: Props) {
   const abortRef = useRef<AbortController | null>(null)
 
   useEffect(() => () => abortRef.current?.abort(), [])
+  const [savedOpen, setSavedOpen] = useState(true)
+  const phase = run === null ? 'idle' : run.status === 'running' ? 'running' : 'over'
+  useEffect(() => {
+    onPhase?.(phase)
+    return () => onPhase?.('idle')
+  }, [phase]) // eslint-disable-line react-hooks/exhaustive-deps -- when it changes
 
   function stop() {
     abortRef.current?.abort()
@@ -409,62 +395,76 @@ export default function UploadRunPanel({ session, onNext, onMenu }: Props) {
       {run?.status === 'error' && <Band tone="error" title={run.dryRun ? 'The dry run failed' : 'The upload failed'} badge="Failed">{run.error}</Band>}
 
       {over && run && totals ? (
-        <div className="p-6">
-          {run.subjectSet && (
-            <p className="mb-4 text-sm text-zinc-600 dark:text-zinc-300">
-              Subject set <span className="font-mono">{run.subjectSet.name}</span>: {subjectSetText(run)}
-            </p>
-          )}
-
-          <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Tile value={totals.uploaded.toLocaleString()} label={run.dryRun ? 'Images that would be uploaded' : 'Images uploaded'} tone={totals.uploaded > 0 ? 'green' : undefined} />
-            <Tile value={totals.skipped.toLocaleString()} label="Already uploaded, skipped" />
-            <Tile value={failedCount.toLocaleString()} label="Images failed" tone={failedCount > 0 ? 'amber' : undefined} />
-            <Tile value={`${run.deployments.filter((d) => d.status === 'done').length} of ${run.deployments.length}`} label="Deployments done" />
-          </div>
-          {run.filteredOut > 0 && <p className={`${hintClass} mb-4`}>{run.filteredOut.toLocaleString()} images were left out by the media lists.</p>}
-
-          <h4 className="font-semibold text-zinc-900 dark:text-zinc-100">Deployments</h4>
-          <ul className="mb-5 mt-2 divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
-            {run.deployments.map((d) => <DeploymentResult key={d.deployment_id} d={d} dryRun={run.dryRun} />)}
-          </ul>
-
-          {failuresTable}
-
-          {run.subjectSet && (
-            <>
-            <h4 className="font-semibold text-zinc-900 dark:text-zinc-100">{run.dryRun ? 'What would be set up in Zooniverse' : 'What was set up in Zooniverse'}</h4>
-            <p className="mb-2 text-xs text-zinc-500 dark:text-zinc-400">
-              {run.dryRun ? 'Nothing was created or sent.' : 'Link the subject set to an active workflow in the project’s Zooniverse Lab so volunteers can classify it — this app does not modify workflows.'}
-            </p>
-            <ul className="mb-5 divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
-              <SetUpRow name={session.destination?.project.name ?? '—'} kind="Project" pill={<Pill tone="grey">Already there</Pill>} />
-              <SetUpRow
-                name={`${run.subjectSet?.name ?? session.destination?.subject_set_name ?? '—'}${run.subjectSet?.id ? ` (#${run.subjectSet.id})` : ''}`} kind="Subject set"
-                pill={run.subjectSet?.exists ? <Pill tone="grey">Already there</Pill> : <Pill tone="green">{run.dryRun ? 'Would be created' : 'Created'}</Pill>}
-              />
-              <SetUpRow name={`${totals.uploaded.toLocaleString()} images`} kind={run.dryRun ? 'Would be added to the subject set' : 'Added to the subject set'} pill={<Pill tone="blue">{run.dryRun ? 'Simulated' : 'Sent'}</Pill>} />
-            </ul>
-            </>
-          )}
+        <div className="space-y-4 p-6">
+          <section aria-label={run.dryRun ? 'What would be saved' : 'What was saved'} className="rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/60 dark:bg-zinc-800/30 p-5">
+            <button type="button" aria-expanded={savedOpen} onClick={() => setSavedOpen((o) => !o)}
+                    className={`flex w-full items-center gap-2 text-left text-sm font-bold uppercase tracking-wide text-zinc-800 dark:text-zinc-100 ${savedOpen ? 'mb-4 border-b border-zinc-200 pb-3 dark:border-zinc-700' : ''}`}>
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-emerald-400" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></svg>
+              {run.dryRun ? 'What would be saved' : 'What was saved'}
+              <svg aria-hidden="true" viewBox="0 0 24 24" className={`ml-auto h-4 w-4 fill-none stroke-current transition-transform ${savedOpen ? '' : '-rotate-90'}`} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            {savedOpen && (
+              <>
+                <dl className="divide-y divide-zinc-200 text-sm dark:divide-zinc-700">
+                  {([
+                    ['Project', <span key="p" className="font-semibold">{session.destination?.project.name}</span>],
+                    ['Subject set', <span key="s" className="font-mono">{run.subjectSet?.name ?? session.destination?.subject_set_name}{run.subjectSet?.id ? ` (#${run.subjectSet.id})` : ''}{run.subjectSet ? (run.subjectSet.exists ? ' · already there' : run.dryRun ? ' · would be created' : ' · created') : ''}</span>],
+                    [run.dryRun ? 'Would be uploaded' : 'Uploaded', <span key="u" className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">{totals.uploaded.toLocaleString()} images</span>],
+                    ['Already uploaded', <span key="k" className="font-mono">{totals.skipped.toLocaleString()} skipped</span>],
+                    ['Failed', <span key="f" className={`font-mono ${failedCount > 0 ? 'font-semibold text-red-600 dark:text-red-400' : ''}`}>{failedCount.toLocaleString()}</span>],
+                    ...(run.filteredOut > 0 ? [['Left out', <span key="o" className="font-mono">{run.filteredOut.toLocaleString()} by the media lists</span>] as [string, ReactNode]] : []),
+                  ] as [string, ReactNode][]).map(([term, value]) => (
+                    <div key={term} className="grid grid-cols-[9rem_1fr] gap-4 py-3">
+                      <dt className="text-zinc-500 dark:text-zinc-400">{term}</dt>
+                      <dd className="text-zinc-900 dark:text-zinc-100">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <ul className="mt-3 divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+                  {run.deployments.map((d) => <DeploymentResult key={d.deployment_id} d={d} dryRun={run.dryRun} />)}
+                </ul>
+                {failuresTable && <div className="mt-3">{failuresTable}</div>}
+                {!run.dryRun && (
+                  <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+                    Link the subject set to an active workflow in the project’s Zooniverse Lab so volunteers can classify it — this app does not modify workflows.
+                  </p>
+                )}
+              </>
+            )}
+          </section>
 
           {confirmation}
-          {/* what happens next is asked as in wildintel-uploader: the question, then the options — one of them the main one */}
-          <div className="flex flex-wrap items-center gap-3" role="group" aria-label="What next">
-            <p className="mr-auto text-sm text-zinc-600 dark:text-zinc-300">
-              {run.dryRun ? 'Does it look right?' : retry ? 'Some images did not go up.' : 'Do you want to upload more images?'}
-            </p>
-            {!run.dryRun && session.destination && (
-              <a className={`${btnOutline} inline-flex items-center gap-2`} href={`https://www.zooniverse.org/lab/${session.destination.project.id}`} target="_blank" rel="noopener noreferrer">Open in Zooniverse Lab<span aria-hidden="true">↗</span></a>
-            )}
-            {run.dryRun && <button type="button" className={btnOutline} onClick={() => start(true)}>Dry run again</button>}
-            {(run.dryRun || retry) && (
-              <button type="button" className={btnPrimary} disabled={confirming} onClick={() => setConfirming(true)}>
-                {run.dryRun ? 'Upload to Zooniverse' : 'Upload again'}
-              </button>
-            )}
-            {!run.dryRun && onNext && <button type="button" className={btnPrimary} onClick={onNext}>Upload more images</button>}
-            {!run.dryRun && onMenu && <button type="button" className={btnOutline} onClick={onMenu}>Back to the menu</button>}
+
+          {/* what comes next is asked as it is when a visit or a deployment is added: the question, then the options — one of them the main one */}
+          <div role="group" aria-label="What next">
+            <section aria-label="Next" className="rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/60 dark:bg-zinc-800/30 p-5">
+              <h6 className="mb-4 flex items-center gap-2 border-b border-zinc-200 dark:border-zinc-700 pb-3 text-sm font-bold uppercase tracking-wide text-zinc-800 dark:text-zinc-100">
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-sky-400" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                Next
+              </h6>
+              <p className="mb-4 text-sm text-zinc-600 dark:text-zinc-300">
+                {run.dryRun ? 'Does it look right? Upload the images for real.' : retry ? 'Some images did not go up. Do you want to try them again?' : 'Do you want to upload more images?'}
+              </p>
+              {(run.dryRun || retry) ? (
+                <button type="button" className={`${btnPrimary} inline-flex w-full items-center justify-center gap-2 !h-14 text-base font-semibold`} disabled={confirming} onClick={() => setConfirming(true)}>
+                  <Glyph><path d="M12 16V4M7 9l5-5 5 5M4 20h16" /></Glyph>{run.dryRun ? 'Upload to Zooniverse' : 'Upload again'}
+                </button>
+              ) : onNext && (
+                <button type="button" className={`${btnPrimary} inline-flex w-full items-center justify-center gap-2 !h-14 text-base font-semibold`} onClick={onNext}>
+                  <Glyph><path d="M12 5v14M5 12h14" /></Glyph>Upload more images
+                </button>
+              )}
+            </section>
+            <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-zinc-500 dark:text-zinc-400">
+              <span>Or</span>
+              {run.dryRun && <button type="button" className="text-zinc-800 hover:text-blue-600 dark:text-zinc-200 dark:hover:text-blue-400" onClick={() => start(true)}>Dry run again</button>}
+              {run.dryRun && <button type="button" aria-label="Back to the review" className="text-zinc-800 hover:text-blue-600 dark:text-zinc-200 dark:hover:text-blue-400" onClick={() => { stop(); setRun(null); setConfirming(false) }}><span aria-hidden="true">← </span>Review</button>}
+              {!run.dryRun && retry && onNext && <button type="button" className="text-zinc-800 hover:text-blue-600 dark:text-zinc-200 dark:hover:text-blue-400" onClick={onNext}>Upload more images</button>}
+              {!run.dryRun && session.destination && (
+                <a className="text-zinc-800 hover:text-blue-600 dark:text-zinc-200 dark:hover:text-blue-400" href={`https://www.zooniverse.org/lab/${session.destination.project.id}`} target="_blank" rel="noopener noreferrer">Open in Zooniverse Lab<span aria-hidden="true"> ↗</span></a>
+              )}
+              {onMenu && <button type="button" aria-label="Back to the menu" className="text-zinc-800 hover:text-blue-600 dark:text-zinc-200 dark:hover:text-blue-400" onClick={onMenu}><span aria-hidden="true">← </span>Menu</button>}
+            </div>
           </div>
         </div>
       ) : (

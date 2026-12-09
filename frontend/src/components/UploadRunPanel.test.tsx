@@ -79,10 +79,13 @@ describe('UploadRunPanel', () => {
     // Ended: the run gives way to what came of it, and to what to do next.
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
     expect(screen.getByText(/Dry run finished: 4 images would be uploaded, 1 failed/)).toBeInTheDocument()
-    expect(screen.getByText('What would be set up in Zooniverse')).toBeInTheDocument()
-    expect(screen.getByText('Does it look right?')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'What would be saved' })).toBeInTheDocument()
+    expect(screen.getByText(/Does it look right\?/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /dry run again/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /upload to zooniverse/i })).toBeInTheDocument()
+    // and the way back to the review it came from
+    await userEvent.click(screen.getByRole('button', { name: 'Back to the review' }))
+    expect(screen.getByText('Nothing is sent until you confirm')).toBeInTheDocument()
   })
 
   it('shows the files being downloaded and uploaded under their deployment', async () => {
@@ -221,8 +224,8 @@ describe('UploadRunPanel', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Upload finished')
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /upload to zooniverse|dry run/i })).not.toBeInTheDocument()
-    expect(screen.getByText('What was set up in Zooniverse')).toBeInTheDocument()
-    expect(screen.getByText('Created')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'What was saved' })).getByText(/created/)).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Next' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /open in zooniverse lab/i })).toHaveAttribute('href', `https://www.zooniverse.org/lab/${DESTINATION.project.id}`)
     await userEvent.click(screen.getByRole('button', { name: 'Upload more images' }))
     expect(onNext).toHaveBeenCalled()
