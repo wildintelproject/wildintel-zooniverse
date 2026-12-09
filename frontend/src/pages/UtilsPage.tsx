@@ -63,7 +63,6 @@ export default function UtilsPage({ onBack }: Props) {
   const chosen = UTIL_OPTIONS.find((o) => o.value === util)
   usePageTrail({
     title: chosen?.title ?? 'Utilities', parents: chosen ? ['Utilities'] : [], icon: TRAIL_ICONS.utils,
-    description: chosen?.summary ?? 'Maintenance and checks in Zooniverse',
   })
 
   if (util === 'download-subject-sets') return <DownloadSubjectSetsPage onBack={() => setUtil(null)} />

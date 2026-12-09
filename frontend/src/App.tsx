@@ -110,6 +110,16 @@ export default function App() {
     api.listSessions().then(setUnfinishedSessions).catch(() => setUnfinishedSessions([]))
   }
 
+  // The path's first step: back to the task menu. Leaving a run under way asks first, as the first page does.
+  function handleMenu() {
+    if (!started) { handleHome(); return }
+    if (wizardBusy && !window.confirm('Leave this task and go to the menu? What is already saved can be resumed from the first page.')) return
+    setSettingsOpen(false)
+    setResumeSession(null)
+    setWizardBusy(false)
+    setRun((r) => r + 1)
+  }
+
   const showResumeScreen = !started && unfinishedSessions !== null && unfinishedSessions.length > 0
 
   // With the welcome page turned off the app opens on the wizard itself (after
@@ -121,10 +131,10 @@ export default function App() {
   }, [skipWelcome])
 
   return (
-    <TrailProvider>
+    <TrailProvider onMenu={handleMenu}>
     <PreferencesContext.Provider value={preferencesValue}>
     <div className="min-h-screen flex flex-col bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
-      <Navbar version={currentVersion} settingsOpen={settingsOpen} onOpenSettings={() => setSettingsOpen(true)} onHome={handleHome} />
+      <Navbar version={currentVersion} settingsOpen={settingsOpen} onOpenSettings={() => setSettingsOpen(true)} onHome={handleHome} onMenu={handleMenu} />
       {accessRefused && (
         <div role="alert" className="bg-red-50 dark:bg-red-950 border-b border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm text-center py-2">
           This page was not opened by the app. Close it and open the app again, or open the address it printed when it started.

@@ -9,7 +9,7 @@ import TaskCard, { ArrowIcon, LineIcon, taskCard } from '../components/TaskCard'
 import { PAGE_CLASS, PageTitle } from '../components/PageBar'
 import QuickGuide, { QuickGuideButton } from '../components/QuickGuide'
 import StepBar from '../components/StepBar'
-import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
+import { TRAIL_ICONS, usePageTrail, useTrail } from '../components/Trail'
 import type { Option } from '../components/OptionCards'
 import TrapperSelectionForm from '../components/TrapperSelectionForm'
 import ExportClassificationsPage from './ExportClassificationsPage'
@@ -25,12 +25,6 @@ import type { CamtrapSelection, Selection, SessionSummary, SourceType, Task, Tra
 
 // The task choice (step 0) isn't one of them: the indicator starts at Source.
 const STEP_LABELS = ['Source', 'Images', 'Filters', 'Zooniverse', 'Review and upload']
-/** What each step is for, said beside the path in the header. */
-const STEP_DESCRIPTIONS = [
-  'Where the images come from', 'Which images to send', 'Which images of each sequence are kept', 'The project and subject set they go to',
-  'Send them',
-]
-
 /** The step a resumed session lands on — the one after the last it saved. */
 const RESUME_STEP: Record<SessionSummary['phase'], number> = { selected: 3, filtered: 4, destination: 5, uploading: 5 }
 
@@ -113,14 +107,15 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
   // Past the task choice, or in a screen of its own: leaving would lose it (a saved session can be resumed).
   const inProgress = step > 0 || utilsOpen || exportOpen
   // Where the header says we are; the utilities say it themselves.
+  const onMenu = !utilsOpen && !exportOpen && step === 0
   usePageTrail({
-    active: !utilsOpen,
+    active: !utilsOpen && !onMenu,
     ...(exportOpen
-      ? { title: 'Retrieve classifications', icon: TRAIL_ICONS.download, description: 'Zooniverse classifications, as Trapper observations' }
-      : step > 0
-        ? { title: 'Upload images', icon: TRAIL_ICONS.upload, description: STEP_DESCRIPTIONS[step - 1] }
-        : { title: 'Choose a task', description: 'What to do with your camera-trap images' }),
+      ? { title: 'Retrieve classifications', icon: TRAIL_ICONS.download }
+      : { title: 'Upload images', icon: TRAIL_ICONS.upload }),
   })
+  // The menu is the first step of every path, and the only one of its own.
+  useTrail(onMenu ? [{ label: 'Menu', icon: TRAIL_ICONS.menu }] : null)
   useEffect(() => { onProgressChange?.(inProgress) }, [inProgress, onProgressChange])
   const [error, setError] = useState<string | null>(null)
 

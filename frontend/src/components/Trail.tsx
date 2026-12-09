@@ -3,7 +3,7 @@
 // Project: https://github.com/wildintelproject/wildintel-zooniverse
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
-/** A step of the path from the home screen to the page: pressable unless it is the last one. */
+/** A step of the path from the menu to the page: pressable unless it is the last one. */
 export interface TrailStep {
   label: string
   onClick?: () => void
@@ -13,23 +13,21 @@ export interface TrailStep {
 
 interface Trail {
   steps: TrailStep[]
-  /** What the page is, said after the path. */
-  description?: string
 }
 
 interface Value {
   trail: Trail | null
   setTrail: (trail: Trail | null) => void
-  /** Goes to the home screen, the first step of every path. */
-  onHome?: () => void
+  /** Goes back to the task menu, the first step of every path. */
+  onMenu?: () => void
 }
 
 const TrailContext = createContext<Value>({ trail: null, setTrail: () => {} })
 
 /** Holds the path of the page that is shown, which the header of the application says. */
-export function TrailProvider({ children, onHome }: { children: ReactNode; onHome?: () => void }) {
+export function TrailProvider({ children, onMenu }: { children: ReactNode; onMenu?: () => void }) {
   const [trail, setTrail] = useState<Trail | null>(null)
-  const value = useMemo(() => ({ trail, setTrail, onHome }), [trail, onHome])
+  const value = useMemo(() => ({ trail, setTrail, onMenu }), [trail, onMenu])
   return <TrailContext.Provider value={value}>{children}</TrailContext.Provider>
 }
 
@@ -39,11 +37,11 @@ export function useCurrentTrail(): Trail | null {
 }
 
 /** A page says where it is: from the home screen to itself; `null` when it is not the one that is shown. The path is cleared when the page goes away. */
-export function useTrail(steps: TrailStep[] | null, description?: string) {
+export function useTrail(steps: TrailStep[] | null) {
   const { setTrail } = useContext(TrailContext)
   const key = steps ? steps.map(s => s.label).join('›') : ''
   // The functions change at every render; the labels say when the path is another one.
-  const latest = useMemo(() => (steps ? { steps, description } : null), [key, description]) // eslint-disable-line react-hooks/exhaustive-deps
+  const latest = useMemo(() => (steps ? { steps } : null), [key]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!latest) return
     setTrail(latest)
@@ -51,20 +49,20 @@ export function useTrail(steps: TrailStep[] | null, description?: string) {
   }, [latest, setTrail])
 }
 
-/** The path of a page that hangs from the home screen, or from a section that hangs from it: Home › parents › the page. */
-export function usePageTrail(page: { title: string; parents?: string[]; icon?: ReactNode; description?: string; active?: boolean }) {
-  const { onHome } = useContext(TrailContext)
+/** The path of a page that hangs from the menu, or from a section that hangs from it: Menu › parents › the page. */
+export function usePageTrail(page: { title: string; parents?: string[]; icon?: ReactNode; active?: boolean }) {
+  const { onMenu } = useContext(TrailContext)
   const steps: TrailStep[] | null = page.active === false ? null : [
-    { label: 'Home', onClick: onHome },
+    { label: 'Menu', onClick: onMenu },
     ...(page.parents ?? []).map(label => ({ label })),
     { label: page.title, icon: page.icon },
   ]
-  useTrail(steps, page.description)
+  useTrail(steps)
 }
 
 /** The icons the pages draw in the last step of their path (24×24, stroked). */
 export const TRAIL_ICONS = {
-  home: <path d="M3 11l9-8 9 8M5 10v10h14V10" />,
+  menu: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></>,
   upload: <path d="M12 16V4M7 9l5-5 5 5M4 20h16" />,
   download: <path d="M12 4v12M7 11l5 5 5-5M4 20h16" />,
   utils: <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5z" />,

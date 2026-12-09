@@ -38,25 +38,19 @@ describe('Navbar', () => {
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['✓ English'])
   })
 
-  it('says where the page is, with Home going back', async () => {
-    const onHome = vi.fn()
-    render(<Navbar version={null} settingsOpen onOpenSettings={vi.fn()} onHome={onHome} />)
+  it('says where the page is, with Menu going back', async () => {
+    const onMenu = vi.fn()
+    render(<Navbar version={null} settingsOpen onOpenSettings={vi.fn()} onMenu={onMenu} />)
     const trail = screen.getByRole('navigation', { name: 'You are here' })
-    expect(trail).toHaveTextContent('Home›Settings')
-    await userEvent.click(screen.getByRole('button', { name: 'Home' }))
-    expect(onHome).toHaveBeenCalled()
+    expect(trail).toHaveTextContent('Menu›Settings')
+    await userEvent.click(screen.getByRole('button', { name: 'Menu' }))
+    expect(onMenu).toHaveBeenCalled()
   })
 
-  it('says what the page is beside the path, on large screens', () => {
-    function Page() {
-      usePageTrail({ title: 'Utilities', description: 'Maintenance and checks' })
-      return null
-    }
-    render(<TrailProvider><Navbar version={null} settingsOpen={false} onOpenSettings={vi.fn()} /><Page /></TrailProvider>)
-
-    const said = screen.getByTitle('Maintenance and checks')
-    expect(said).toHaveTextContent('— Maintenance and checks')
-    expect(said).toHaveClass('hidden', 'lg:inline', 'truncate')
-    expect(screen.getByRole('navigation', { name: 'You are here' })).toContainElement(said)
+  it('shows no path when the page says none, as the welcome page', () => {
+    render(<TrailProvider><Navbar version="1.2.3" settingsOpen={false} onOpenSettings={vi.fn()} /></TrailProvider>)
+    expect(screen.queryByRole('navigation', { name: 'You are here' })).not.toBeInTheDocument()
+    expect(screen.getByText('WildINTEL Zooniverse')).toBeInTheDocument()
   })
+
 })
