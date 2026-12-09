@@ -12,6 +12,7 @@ import FieldLabel from '../components/FieldLabel'
 import TrapperImportPanel from '../components/TrapperImportPanel'
 import { formatAgo, formatBytes, formatDateTime, formatDuration } from '../lib/format'
 import { useExpert } from '../lib/preferences'
+import { PlanCard, selectionRows, type Row } from '../components/RunSummary'
 import TrapperSelectionForm from '../components/TrapperSelectionForm'
 import Step from '../components/WizardStep'
 import { deploymentsSummary } from '../lib/deploymentsSummary'
@@ -304,7 +305,7 @@ interface Props {
  * workflow's Zooniverse classifications, voted into observations and
  * written as a CSV for Trapper's import — and imported into Trapper, from
  * the result (or right away, if asked). */
-export default function ExportClassificationsPage({ onBack }: Props) {
+function ExportClassifications({ onBack, onAgain }: Props & { onAgain: () => void }) {
   // The step that's open, and the furthest one unlocked: Zooniverse, Trapper, review and export, results.
   const [open, setOpen] = useState(1)
   const [reached, setReached] = useState(1)
@@ -433,6 +434,17 @@ export default function ExportClassificationsPage({ onBack }: Props) {
   const nextRequestAt = Number.isNaN(requestedAt) ? null : requestedAt + COOLDOWN_MS
   const cooling = nextRequestAt !== null && nextRequestAt > Date.now()
 
+  const planRows: Row[] = workflow && selection ? [
+    { label: 'Zooniverse project', value: pick?.projectName },
+    { label: 'Workflow', value: `${workflow.display_name} (#${workflow.id})` },
+    { label: 'Classifications export', value: regenerate && !cooling
+      ? 'A new one is made first'
+      : hasFile ? `The latest, of ${formatDateTime(latestExport!.file_date ?? latestExport!.updated_at, { utc: true })}` : 'None yet — one is made first' },
+    ...selectionRows(selection),
+    { label: 'Import into Trapper', value: autoImport ? 'When the export finishes, as expert classifications (not approved)' : 'Not now — it can be done from the result' },
+    ...(saveZoo || saveRaw ? [{ label: 'Extra files', value: [saveZoo && 'Each volunteer’s answer', saveRaw && 'The original Zooniverse data'].filter(Boolean).join(' · ') }] : []),
+  ] : []
+
   return (
     <div>
       <PageTitle
@@ -546,8 +558,8 @@ export default function ExportClassificationsPage({ onBack }: Props) {
       </Step>
 
       <Step
-        n={3} title="Review and export" status={status(3)} canEdit={!running} onEdit={() => setOpen(3)}
-        description="Check everything and start the export. Each observation gets one final answer, decided from the volunteers’ votes, ready to import into Trapper."
+        n={3} title="Options" status={status(3)} canEdit={!running} onEdit={() => setOpen(3)}
+        description="What is done with the result. Each observation gets one final answer, decided from the volunteers’ votes, ready to import into Trapper."
         summary={workflow && selection && <>Workflow {workflow.display_name} → collection {selection.collection.name}</>}
       >
         {workflow && selection && (
@@ -592,26 +604,45 @@ export default function ExportClassificationsPage({ onBack }: Props) {
           </p>
             <div className="flex items-center justify-between gap-3">
               <BackButton onClick={() => setOpen(2)} disabled={running} />
-              <button type="button" className={btnPrimary} disabled={!ready} onClick={handleExport}>
-                {run ? 'Export again' : 'Export classifications'}
-              </button>
+              <button type="button" className={btnPrimary} disabled={!ready} onClick={() => next(4)}>Continue to review</button>
             </div>
           </>
         )}
       </Step>
 
       <Step
-        n={4} title="Export results" status={status(4)} canEdit={!running} onEdit={() => setOpen(3)}
-        description="Progress of the export and the files it wrote."
+        n={4} title="Review and export" status={status(4)} canEdit={!running} onEdit={() => setOpen(4)}
+        description="What is going to be done, then the progress of the export and the files it wrote."
         summary={run?.result && <>{run.result.rows.toLocaleString()} observations exported</>}
         badge={run?.status === 'stopped' ? 'Cancelled' : undefined}
         expanded={run?.status === 'done' && open === 4}
       >
+        {!run && workflow && selection && (
+          <>
+            <PlanCard rows={planRows} note="Nothing is done until you press Export classifications." />
+            <div className="flex items-center justify-between gap-3">
+              <BackButton onClick={() => setOpen(3)} />
+              <button type="button" className={btnPrimary} disabled={!ready} onClick={handleExport}>Export classifications</button>
+            </div>
+          </>
+        )}
         {run?.status === 'running' && <RunningView run={run} now={now} onStop={stop} />}
         {run && (run.status === 'error' || run.status === 'stopped') && <FailedView run={run} now={now} onRetry={handleExport} disabled={!ready} />}
         {run?.result && exportedSelection && <Result run={run} result={run.result} selection={exportedSelection} autoImport={autoImport} now={now} />}
-        <div className="mt-4"><BackButton onClick={() => setOpen(3)} disabled={running} /></div>
+        {run?.status === 'done' && (
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <button type="button" className={btnOutline} onClick={onAgain}>Retrieve other classifications</button>
+            <button type="button" className={btnPrimary} onClick={onBack}>Back to the menu</button>
+          </div>
+        )}
+        {run && run.status !== 'running' && run.status !== 'done' && <div className="mt-4"><BackButton onClick={() => setOpen(3)} /></div>}
       </Step>
     </div>
   )
+}
+
+/** Retrieve classifications — remade from scratch when another retrieval is asked for. */
+export default function ExportClassificationsPage({ onBack }: Props) {
+  const [round, setRound] = useState(0)
+  return <ExportClassifications key={round} onBack={onBack} onAgain={() => setRound((n) => n + 1)} />
 }

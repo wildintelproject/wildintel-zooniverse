@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Project: https://github.com/wildintelproject/wildintel-zooniverse
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { api } from '../api'
 import ExportClassificationsPage from './ExportClassificationsPage'
@@ -90,6 +90,12 @@ async function chooseTrapperImages() {
   await userEvent.click(await screen.findByRole('button', { name: 'Pick Main CP' }))
   await userEvent.click(await screen.findByRole('button', { name: /Pick R0033/ }))
   await screen.findByText(/\d+ of \d+ deployments selected/)
+}
+
+/** From the options to the export itself: the summary, then its button. */
+async function startExport() {
+  await userEvent.click(screen.getByRole('button', { name: /continue to review/i }))
+  await userEvent.click(screen.getByRole('button', { name: /export classifications/i }))
 }
 
 /** The three steps, up to the summary with its Export classifications button. */
@@ -207,6 +213,14 @@ describe('ExportClassificationsPage', () => {
     expect(screen.getAllByText(/Doñana National Park/).length).toBeGreaterThan(0)
     expect(screen.getByText(/Classifications export: the latest, of 20 Sep 2026, 10:00 UTC/)).toBeInTheDocument()
     expect(screen.getAllByText(/Main CP/).at(-1)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /continue to review/i })).toBeEnabled()
+    // The summary comes first, and nothing is done until its button is pressed.
+    await userEvent.click(screen.getByRole('button', { name: /continue to review/i }))
+    const plan = within(screen.getByRole('table', { name: 'Plan' }))
+    expect(plan.getByText('Workflow')).toBeInTheDocument()
+    expect(plan.getByText('Doñana National Park (#29186)')).toBeInTheDocument()
+    expect(plan.getByText('Import into Trapper')).toBeInTheDocument()
+    expect(mockedApi.exportClassifications).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: /export classifications/i })).toBeEnabled()
 
     // A closed step keeps what was chosen.
@@ -259,7 +273,7 @@ describe('ExportClassificationsPage', () => {
     render(<ExportClassificationsPage onBack={vi.fn()} />)
     await reachSummary()
     await userEvent.click(screen.getByRole('radio', { name: /generate a new export/i }))
-    await userEvent.click(screen.getByRole('button', { name: /export classifications/i }))
+    await startExport()
 
     expect(mockedApi.exportClassifications).toHaveBeenCalledWith(
       { username: '', password: '' }, 29186, expect.objectContaining({ collection: { pk: 33, name: 'R0033' } }),
@@ -286,7 +300,7 @@ describe('ExportClassificationsPage', () => {
     expect(screen.getByText('Export completed')).toBeInTheDocument()
     expect(screen.getByText(/3 observations ready to import into Trapper/)).toBeInTheDocument()
     expect(screen.queryByRole('status', { name: 'In progress' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Edit Export results' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit Review and export' })).toBeInTheDocument()
     expect(screen.getByText('Images classified')).toBeInTheDocument()
     expect(screen.getByText('Subjects exported')).toBeInTheDocument()
     expect(screen.getByText(/Not in the Trapper selection/)).toBeInTheDocument()
@@ -306,13 +320,29 @@ describe('ExportClassificationsPage', () => {
     expect(mockedApi.importToTrapper).not.toHaveBeenCalled()
   })
 
+  it('ends with the result and its buttons: another retrieval, or the menu', async () => {
+    const run = controlledExport()
+    const onBack = vi.fn()
+    render(<ExportClassificationsPage onBack={onBack} />)
+    await reachSummary()
+    await startExport()
+    expect(screen.queryByRole('button', { name: /export classifications/i })).not.toBeInTheDocument() // the summary gives way to the progress
+    run.send({ type: 'done', ...RESULT })
+    await run.finish()
+    await userEvent.click(await screen.findByRole('button', { name: 'Back to the menu' }))
+    expect(onBack).toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Retrieve other classifications' }))
+    expect(await screen.findByLabelText('Project')).toBeInTheDocument() // from the start
+    expect(screen.queryByText('Back to the menu')).not.toBeInTheDocument()
+  })
+
   it('keeps the original Zooniverse data only when asked to', async () => {
     controlledExport()
     render(<ExportClassificationsPage onBack={vi.fn()} />)
     await reachSummary()
     expect(screen.getByRole('checkbox', { name: /keep the original zooniverse data/i })).not.toBeChecked()
     await userEvent.click(screen.getByRole('checkbox', { name: /keep the original zooniverse data/i }))
-    await userEvent.click(screen.getByRole('button', { name: /export classifications/i }))
+    await startExport()
 
     expect(mockedApi.exportClassifications).toHaveBeenCalledWith(
       expect.anything(), 29186, expect.anything(),
@@ -331,7 +361,7 @@ describe('ExportClassificationsPage', () => {
     rerender(page('normal'))
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
     expect(screen.getByText('It goes into Trapper when the export finishes')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: /export classifications/i }))
+    await startExport()
     expect(mockedApi.exportClassifications).toHaveBeenCalledWith(
       expect.anything(), 29186, expect.anything(),
       { regenerate: false, saveZooAnnotations: false, saveRawExport: false },
@@ -356,7 +386,7 @@ describe('ExportClassificationsPage', () => {
     render(<ExportClassificationsPage onBack={vi.fn()} />)
     await reachSummary()
     await userEvent.click(screen.getByRole('checkbox', { name: /import into trapper when finished/i }))
-    await userEvent.click(screen.getByRole('button', { name: /export classifications/i }))
+    await startExport()
     run.send({ type: 'done', ...RESULT })
     await run.finish()
 
@@ -369,7 +399,7 @@ describe('ExportClassificationsPage', () => {
     mockedApi.exportClassifications.mockRejectedValue(new Error('Collection 33 is not in classification project 10.'))
     render(<ExportClassificationsPage onBack={vi.fn()} />)
     await reachSummary()
-    await userEvent.click(screen.getByRole('button', { name: /export classifications/i }))
+    await startExport()
     expect((await screen.findAllByText(/is not in classification project/)).length).toBeGreaterThan(0)
     expect(screen.getByText('The export was interrupted')).toBeInTheDocument()
     expect(screen.getByText('Error')).toBeInTheDocument()

@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 import { isCamtrap } from '../types'
 import type { CamtrapSelection, Selection, UploadCriteria, ZooniverseDestination } from '../types'
 
-interface Row { label: string; value: ReactNode; code?: boolean }
+export interface Row { label: string; value: ReactNode; code?: boolean }
 
 
 const images = (n: number) => `${n.toLocaleString()} images`
@@ -30,6 +30,9 @@ function trapperRows(s: Exclude<Selection, CamtrapSelection>): Row[] {
     { label: 'Deployments', value: `${s.all_deployments ? 'All ' : ''}${s.deployments.length}${s.all_deployments ? '' : ' selected'}${total === null ? '' : ` · ${images(total)}`}` },
   ]
 }
+
+/** The rows that say which images were chosen. */
+export const selectionRows = (s: Selection): Row[] => (isCamtrap(s) ? packageRows(s) : trapperRows(s))
 
 /** The rows of the images chosen, for the Filters step. */
 export function SelectionCard({ selection }: { selection: Selection }) {
@@ -60,6 +63,19 @@ function PlanTable({ rows, label }: { rows: Row[]; label: string }) {
         ))}
       </tbody>
     </table>
+  )
+}
+
+/** What is going to be done, as one card with its rows — the review before a run starts. */
+export function PlanCard({ rows, note }: { rows: Row[]; note?: ReactNode }) {
+  return (
+    <div className="mb-4 space-y-4">
+      <section aria-label="What is going to be done" className="rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/60 dark:bg-zinc-800/30 p-5">
+        <h6 className="mb-4 flex items-center gap-2 border-b border-zinc-200 dark:border-zinc-700 pb-3 text-sm font-bold uppercase tracking-wide text-zinc-800 dark:text-zinc-100">{BOOK}What is going to be done</h6>
+        <PlanTable rows={rows} label="Plan" />
+        {note && <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">{note}</p>}
+      </section>
+    </div>
   )
 }
 
