@@ -11,6 +11,7 @@ import DeploymentPicker from './DeploymentPicker'
 import type { PickableDeployment } from './DeploymentPicker'
 import ErrorText from './ErrorText'
 import FieldLabel from './FieldLabel'
+import SectionHead from './SectionHead'
 import PickTable, { LabelFrame, PickedTick } from './PickTable'
 import type { ClassificationProject, Collection, Deployment, ResearchProject, TrapperSelection } from '../types'
 
@@ -323,7 +324,10 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
           {!useSavedConnection && <Divider />}
           {!useSavedConnection && <StepHeading n={3}>Classification project</StepHeading>}
           <div className="mb-6">
-            <FieldLabel htmlFor="trapper-classification-project" done={Boolean(classificationProject)}>Classification project</FieldLabel>
+            <SectionHead
+              n={askedAtTheTop ? 1 : 2} title="Classification project" done={Boolean(classificationProject)}
+              description={<>The project of <strong className="font-mono text-zinc-700 dark:text-zinc-200">{researchProject!.acronym || researchProject!.name}</strong> in which the images were classified; the collections to choose from are its own.</>}
+            />
             {classificationProjects.loading && <p className={hintClass}>Loading classification projects…</p>}
             {!classificationProjects.loading && !classificationProjects.error && classificationProjects.items.length === 0 && <p className={hintClass}>No classification projects found</p>}
             {classificationProjects.items.length > 0 && (
