@@ -155,9 +155,9 @@ describe('ZooniverseDestinationForm', () => {
     await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ project: expect.objectContaining({ id: DESTINATION.project.id }) })))
   })
 
-  it('says the account, verifies the project, counts its subject sets and links to its Lab', async () => {
+  it('verifies the project, counts its subject sets and links to its Lab', async () => {
     render(<ZooniverseDestinationForm selection={SELECTION} onDestinationChange={vi.fn()} />)
-    expect(await screen.findByText('@wildintel')).toBeInTheDocument()
+    expect(screen.queryByText(/Zooniverse account/)).not.toBeInTheDocument()
     expect(screen.queryByText('Verified access')).not.toBeInTheDocument()
 
     await chooseProject()

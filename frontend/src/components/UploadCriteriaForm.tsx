@@ -249,7 +249,7 @@ export default function UploadCriteriaForm({ selection, initial, onCriteriaChang
   return (
     <div>
       <SectionHead
-        n={1} title="Define the sequences" description="Images taken close in time make a sequence: say how long a gap can be inside one, and how many images of each are sent."
+        n={1} title="Define the sequences" done={Boolean(closed.sequences && criteria)} description="Images taken close in time make a sequence: say how long a gap can be inside one, and how many images of each are sent."
         summary={closed.sequences ? `A gap over ${draft.max_interval.trim() || '?'} s starts a new sequence · ${perSequence !== null && perSequence >= ALL_IMAGES ? 'all images of each' : `${draft.images_per_sequence.trim() || '?'} images of each`}` : undefined}
         onEdit={() => toggle('sequences')} onCollapse={() => toggle('sequences')}
       />
@@ -279,7 +279,7 @@ export default function UploadCriteriaForm({ selection, initial, onCriteriaChang
       </div>
 
       <SectionHead
-        n={2} title="Observation filtering rules" description="What is left out of the sequences, by what the images show."
+        n={2} title="Observation filtering rules" done={Boolean(closed.rules)} description="What is left out of the sequences, by what the images show."
         summary={closed.rules ? ([
           draft.only_classified && 'Classified images only', draft.remove_middle_humans && 'No humans in middle sequences',
           draft.remove_middle_vehicles && 'No vehicles in middle sequences', draft.collapse_empty_sequences && 'Empty sequences collapsed',

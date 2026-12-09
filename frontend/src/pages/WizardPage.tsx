@@ -350,7 +350,7 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
             {!isCamtrap(session.selection) && (
               <>
                 <SectionHead
-                  n={3} title="Media lists" description={MEDIA_LISTS_INTRO}
+                  n={3} title="Media lists" done={mediaListsClosed} description={MEDIA_LISTS_INTRO}
                   summary={mediaListsClosed ? mediaListsSummary(session.media_lists) : undefined}
                   onEdit={() => setMediaListsClosed(false)} onCollapse={() => setMediaListsClosed(true)}
                 />
@@ -404,11 +404,6 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
             )}
             {step === 4 && (
               <div className="flex flex-wrap items-center justify-end gap-4">
-                {destination && (
-                  <span className="text-sm text-zinc-500 dark:text-zinc-400">
-                    Ready: <strong className="text-zinc-900 dark:text-zinc-100">{destination.project.name}</strong> → <span className="font-mono">{destination.subject_set_name}</span>
-                  </span>
-                )}
                 <button type="button" className={btnPrimary} disabled={!destination || saving} onClick={handleSaveDestination}>
                   {saving && <SmallSpinner />}
                   {saving ? 'Saving…' : 'Next →'}
