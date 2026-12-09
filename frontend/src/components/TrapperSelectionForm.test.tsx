@@ -71,6 +71,19 @@ describe('TrapperSelectionForm', () => {
     }))
   })
 
+  it('heads the classification project as a numbered part, with what it is for', async () => {
+    render(<TrapperSelectionForm onSelectionChange={vi.fn()} />)
+    await waitFor(() => expect(screen.getByLabelText('Trapper URL')).toHaveValue('https://trapper.example.org'))
+    await userEvent.click(screen.getByRole('button', { name: /test connection/i }))
+    await chooseCombo('Research project', 'Doñana', 'DONA — Doñana')
+    const head = await screen.findByRole('heading', { name: 'Classification project' })
+    const circle = () => head.parentElement?.previousElementSibling
+    expect(circle()).toHaveTextContent('2')
+    expect(head.nextElementSibling).toHaveTextContent(/DONA.*in which the images were classified/)
+    await userEvent.click(await screen.findByRole('button', { name: 'Pick Main CP' }))
+    expect(circle()?.querySelector('svg[aria-label="Done"]')).not.toBeNull()
+  })
+
   it('lets the user choose only some deployments, and none is not a valid selection', async () => {
     const onSelectionChange = vi.fn()
     render(<TrapperSelectionForm onSelectionChange={onSelectionChange} />)
