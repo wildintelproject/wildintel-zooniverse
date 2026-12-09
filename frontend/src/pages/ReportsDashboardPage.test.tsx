@@ -41,28 +41,30 @@ beforeEach(() => {
 describe('ReportsDashboardPage', () => {
   it('counts the reports by state and lists them with their result', async () => {
     render(<ReportsDashboardPage />)
-    const cards = within(await screen.findByRole('group', { name: 'Reports by state' }))
-    expect(cards.getByRole('button', { name: /Completed/ })).toHaveTextContent('1')
-    expect(cards.getByRole('button', { name: /Error/ })).toHaveTextContent('1')
+    const states = within(await screen.findByRole('group', { name: 'Reports by state' }))
+    expect(states.getByRole('button', { name: /Completed/ })).toHaveTextContent('1')
+    expect(states.getByRole('button', { name: /Error/ })).toHaveTextContent('1')
     expect(screen.getByText('40 uploaded · 2 already there · 1 failed')).toBeInTheDocument()
   })
 
   it('filters by a state card, by kind and by search', async () => {
     render(<ReportsDashboardPage />)
-    await userEvent.click(await screen.findByRole('button', { name: /Error/ }))
+    const states = within(await screen.findByRole('group', { name: 'Reports by state' }))
+    await userEvent.click(states.getByRole('button', { name: /Error/ }))
     expect(screen.queryByText('Upload of images — Doñana_R0033')).not.toBeInTheDocument()
     expect(screen.getByText('Export of classifications — Doñana')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: /Error/ }))
-    await userEvent.selectOptions(screen.getByLabelText('Kind'), 'upload')
+    await userEvent.click(states.getByRole('button', { name: /Any state/ }))
+    const kinds = within(screen.getByRole('group', { name: 'Kind of report' }))
+    await userEvent.click(kinds.getByRole('button', { name: /Image upload/ }))
     expect(screen.queryByText('Export of classifications — Doñana')).not.toBeInTheDocument()
-    await userEvent.selectOptions(screen.getByLabelText('Kind'), '')
+    await userEvent.click(kinds.getByRole('button', { name: /All/ }))
     await userEvent.type(screen.getByLabelText('Search the reports'), 'export')
     expect(screen.queryByText('Upload of images — Doñana_R0033')).not.toBeInTheDocument()
   })
 
   it('opens a report, offers its downloads and deletes it', async () => {
     render(<ReportsDashboardPage />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Open Upload of images — Doñana_R0033' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'View Upload of images — Doñana_R0033' }))
     expect(await screen.findByText('IMG_7.JPG')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Download the CSV of Upload of images — Doñana_R0033' }))
       .toHaveAttribute('href', '/api/reports/20261209-101500_upload/download?format=csv')
