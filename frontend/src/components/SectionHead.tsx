@@ -6,7 +6,8 @@ import type { ReactNode } from 'react'
 /** The head of a part of a form, as the uploader's: its number in a circle (a tick once it has a value), what it is
  * and, under it, what it is for. */
 export default function SectionHead({ n, title, description, done = false, htmlFor, summary, onEdit, onCollapse }: {
-  n: number; title: string; description: ReactNode; done?: boolean
+  /** Its number; none when the part sits inside a step that already has its own. */
+  n?: number; title: string; description: ReactNode; done?: boolean
   /** Said instead of the description once the part is closed, with a button to open it again. */
   summary?: ReactNode
   onEdit?: () => void
@@ -20,7 +21,7 @@ export default function SectionHead({ n, title, description, done = false, htmlF
       <span className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-sm font-bold text-white ${done ? 'bg-emerald-700' : 'bg-blue-600'}`}>
         {done
           ? <svg role="img" aria-label="Done" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-          : n}
+          : n ?? <span aria-hidden="true" className="h-2 w-2 rounded-full bg-white" />}
       </span>
       <div className="min-w-0 flex-1">
         <h4 className="min-h-8 text-base font-semibold leading-8 text-zinc-900 dark:text-zinc-100">

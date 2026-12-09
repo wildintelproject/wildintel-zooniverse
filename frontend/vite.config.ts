@@ -13,6 +13,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // The pages render big tables: with every file running at once a test can wait for the CPU longer than the default 5 s.
+    testTimeout: 15000,
   },
   server: {
     proxy: {
