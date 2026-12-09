@@ -10,6 +10,7 @@ vi.mock('../api', () => ({
   api: {
     zooniverseProjects: vi.fn(),
     zooniverseSubjectSets: vi.fn(),
+    zooniverseGetConfig: vi.fn(),
   },
 }))
 
@@ -17,6 +18,7 @@ const mockedApi = vi.mocked(api)
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mockedApi.zooniverseGetConfig.mockResolvedValue({ user_name: 'wildintel', has_password: true })
   mockedApi.zooniverseProjects.mockResolvedValue({ results: ZOONIVERSE_PROJECTS })
   mockedApi.zooniverseSubjectSets.mockResolvedValue({ results: SUBJECT_SETS })
 })
@@ -139,5 +141,24 @@ describe('ZooniverseDestinationForm', () => {
       </PreferencesContext.Provider>,
     )
     await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ project: expect.objectContaining({ id: DESTINATION.project.id }) })))
+  })
+
+  it('says the account, verifies the project, counts its subject sets and links to its Lab', async () => {
+    render(<ZooniverseDestinationForm selection={SELECTION} onDestinationChange={vi.fn()} />)
+    expect(await screen.findByText('@wildintel')).toBeInTheDocument()
+    expect(screen.queryByText('Verified access')).not.toBeInTheDocument()
+
+    await chooseProject()
+    expect(await screen.findByText('Verified access')).toBeInTheDocument()
+    expect(screen.getByText(`#${ZOONIVERSE_PROJECTS[0].id}`)).toBeInTheDocument()
+    expect(await screen.findByText(`${SUBJECT_SETS.length}`)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /open in zooniverse lab/i })).toHaveAttribute('href', `https://www.zooniverse.org/lab/${ZOONIVERSE_PROJECTS[0].id}`)
+    expect(await screen.findByText(/Available · Will create new set/)).toBeInTheDocument()
+  })
+
+  it('says how many subjects the set will hold, once the Filters step has counted them', async () => {
+    render(<ZooniverseDestinationForm selection={SELECTION} onDestinationChange={vi.fn()} expectedImages={9658} />)
+    await chooseProject()
+    expect(await screen.findAllByText(/9[.,]?658 subjects/)).not.toHaveLength(0)
   })
 })

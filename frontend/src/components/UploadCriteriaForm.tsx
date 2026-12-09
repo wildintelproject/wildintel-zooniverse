@@ -6,8 +6,7 @@ import SequencesTable, { sequencesCsv } from './SequencesTable'
 import { isCamtrap } from '../types'
 import type { DeploymentCounts, PreviewCounts, Selection, UploadCriteria } from '../types'
 
-const inputClass = 'w-full px-3 py-2 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono'
-const labelClass = 'block text-sm font-semibold mb-1.5 text-zinc-700 dark:text-zinc-300'
+const btnPrimary = 'px-4 py-2 text-sm rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2'
 const hintClass = 'text-xs text-zinc-500 dark:text-zinc-400 mt-1'
 const btnOutline = 'px-4 py-2 text-sm border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50 flex items-center gap-2'
 
@@ -15,16 +14,79 @@ function SmallSpinner() {
   return <div className="w-4 h-4 border border-zinc-500 border-t-zinc-200 rounded-full animate-spin" />
 }
 
-function Checkbox({ checked, onChange, label, hint }: { checked: boolean; onChange: (value: boolean) => void; label: string; hint: ReactNode }) {
+const CARD = 'rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60'
+const PILL = 'shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold'
+const BADGE = {
+  blue: `${PILL} border-blue-500/50 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300`,
+  grey: `${PILL} border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300`,
+  amber: `${PILL} border-amber-500/50 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400`,
+}
+const CHIP = 'rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 font-mono text-xs text-zinc-700 dark:text-zinc-300'
+
+/** A rule that is on or off, as a switch. */
+function Rule({ checked, onChange, label, badge, hint }: {
+  checked: boolean; onChange: (value: boolean) => void; label: string; badge?: ReactNode; hint: ReactNode
+}) {
   return (
-    <label className="flex items-start gap-2.5 cursor-pointer">
-      <input type="checkbox" className="mt-1" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span>
-        <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{label}</span>
-        <span className={`block ${hintClass}`}>{hint}</span>
+    <label className={`${CARD} flex cursor-pointer items-center justify-between gap-6 px-5 py-4`}>
+      <span className="min-w-0">
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{label}</span>
+          {badge}
+        </span>
+        <span className="mt-1 block text-sm text-zinc-500 dark:text-zinc-400">{hint}</span>
       </span>
+      <input type="checkbox" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span aria-hidden="true" className="relative h-7 w-12 shrink-0 rounded-full bg-zinc-300 transition-colors after:absolute after:left-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-transform after:content-[''] peer-checked:bg-blue-600 peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-400 dark:bg-zinc-700" />
     </label>
   )
+}
+
+/** A number with its unit and the usual values at hand. */
+function NumberCard({ id, title, badge, unit, value, onChange, presets, presetsLabel, children, hint }: {
+  id: string; title: string; presetsLabel: string; badge: ReactNode; unit: string; value: string; onChange: (value: string) => void
+  presets: { label: string; value: string }[]; children?: ReactNode; hint: ReactNode
+}) {
+  return (
+    <div className={`${CARD} flex flex-col gap-4 p-5`}>
+      <div className="flex items-center justify-between gap-3">
+        <label htmlFor={id} className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">{title}</label>
+        {badge}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-4 py-2.5">
+          <input id={id} className="w-20 bg-transparent font-mono text-lg font-semibold text-zinc-900 outline-none dark:text-zinc-100" inputMode="numeric"
+                 value={value} onChange={(e) => onChange(e.target.value)} />
+          <span className="text-sm text-zinc-500 dark:text-zinc-400">{unit}</span>
+        </div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label={presetsLabel}>
+          {presets.map((preset) => (
+            <button key={preset.label} type="button" aria-pressed={value.trim().toLowerCase() === preset.value.toLowerCase()} onClick={() => onChange(preset.value)}
+                    className="rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 px-3 py-1.5 font-mono text-sm text-zinc-700 dark:text-zinc-300 transition-colors hover:border-blue-500 aria-pressed:border-blue-500 aria-pressed:bg-blue-50 aria-pressed:text-blue-700 dark:aria-pressed:bg-blue-950/40 dark:aria-pressed:text-blue-300">
+              {preset.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {children}
+      <p className="mt-auto text-sm text-zinc-500 dark:text-zinc-400">{hint}</p>
+    </div>
+  )
+}
+
+/** "All": no limit — every image of a sequence is kept. */
+const ALL_IMAGES = 100000
+
+const ORDINALS = ['1st', '2nd', '3rd', '4th']
+
+/** The frames kept from a sequence that has more than n images — the rule of sample_sequence. */
+function sampledFrames(n: number): string[] {
+  if (n >= ALL_IMAGES) return ['Every image']
+  if (n === 1) return ['1st']
+  if (n === 2) return ['1st', 'Last']
+  const head = n - 2
+  const first = head <= 4 ? ORDINALS.slice(0, head) : [...ORDINALS.slice(0, 2), '…', `${head}th`]
+  return [...first, 'Middle', 'Last']
 }
 
 const COUNT_KEYS: (keyof PreviewCounts)[] = ['images', 'candidates', 'sequences', 'removed_middle', 'selected']
@@ -52,9 +114,11 @@ function positiveInt(value: string): number | null {
   return /^\d+$/.test(value.trim()) && Number(value) >= 1 ? Number(value) : null
 }
 
+const imagesPerSequence = (value: string) => (value.trim().toLowerCase() === 'all' ? ALL_IMAGES : positiveInt(value))
+
 function toCriteria(draft: Draft): UploadCriteria | null {
   const maxInterval = positiveInt(draft.max_interval)
-  const perSequence = positiveInt(draft.images_per_sequence)
+  const perSequence = imagesPerSequence(draft.images_per_sequence)
   if (maxInterval === null || perSequence === null) return null
   return { ...draft, max_interval: maxInterval, images_per_sequence: perSequence }
 }
@@ -93,15 +157,18 @@ interface Props {
    * of the session, so re-previewing after a criteria change doesn't ask
    * Trapper for them again. */
   taskId?: string
+  /** How many images the last finished preview keeps — null while there is none for these criteria. */
+  onEstimate?: (kept: number | null) => void
 }
 
 /** Which of the selection's images get uploaded — the same selection
  * wildintel-tools makes: sequences by time gap, humans (and optionally
  * vehicles) removed from every sequence but a deployment's first and last,
  * then a few evenly spaced images kept from each. */
-export default function UploadCriteriaForm({ selection, initial, onCriteriaChange, taskId }: Props) {
+export default function UploadCriteriaForm({ selection, initial, onCriteriaChange, taskId, onEstimate }: Props) {
   const [draft, setDraft] = useState<Draft>({
-    ...initial, max_interval: String(initial.max_interval), images_per_sequence: String(initial.images_per_sequence),
+    ...initial, max_interval: String(initial.max_interval),
+    images_per_sequence: initial.images_per_sequence >= ALL_IMAGES ? 'All' : String(initial.images_per_sequence),
   })
   const [preview, setPreview] = useState<Preview | null>(null)
   // The deployment whose sequences are shown, when analyzing them.
@@ -155,78 +222,114 @@ export default function UploadCriteriaForm({ selection, initial, onCriteriaChang
 
   const running = preview?.status === 'running'
   const totals = preview ? sumCounts(preview.rows) : null
+  const estimate = preview?.status === 'done' && totals ? totals.selected : null
+  useEffect(() => { onEstimate?.(estimate) }, [estimate, onEstimate])
   const total = selection.deployments.length
+
+  const count = (n: number) => n.toLocaleString()
+  const perSequence = imagesPerSequence(draft.images_per_sequence)
+  const frames = sampledFrames(perSequence ?? 0)
+  const kept = totals && totals.images > 0 ? (totals.selected / totals.images) * 100 : 0
+  const cap = totals ? Math.max(0, totals.candidates - totals.removed_middle - totals.selected) : 0
+  const removals = totals ? [
+    { n: totals.images - totals.candidates, label: draft.only_classified ? 'unclassified' : 'not eligible' },
+    { n: cap, label: 'sequence cap' },
+    { n: totals.removed_middle, label: 'empty/human/vehicle' },
+  ].filter((r) => r.n > 0) : []
+  const eye = <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+  const pulse = <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4" /></svg>
 
   return (
     <div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
-        <div>
-          <label className={labelClass} htmlFor="criteria-max-interval">Max. gap within a sequence (seconds)</label>
-          <input
-            id="criteria-max-interval" className={inputClass} inputMode="numeric"
-            value={draft.max_interval} onChange={(e) => set('max_interval', e.target.value)}
-          />
-          <p className={hintClass}>A longer gap between two consecutive images starts a new sequence.</p>
-        </div>
-        <div>
-          <label className={labelClass} htmlFor="criteria-per-sequence">Images per sequence</label>
-          <input
-            id="criteria-per-sequence" className={inputClass} inputMode="numeric"
-            value={draft.images_per_sequence} onChange={(e) => set('images_per_sequence', e.target.value)}
-          />
-          <p className={hintClass}>The first ones, one halfway to the last, and the last. Shorter sequences are kept whole.</p>
-        </div>
+      <div className="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <NumberCard
+          id="criteria-max-interval" title="Max. gap within a sequence" unit="seconds" presetsLabel="Usual gaps"
+          badge={<span className={`${BADGE.blue} font-mono`}>Time threshold</span>}
+          value={draft.max_interval} onChange={(v) => set('max_interval', v)}
+          presets={[30, 60, 90, 120].map((n) => ({ label: `${n}s`, value: String(n) }))}
+          hint="A longer gap between two consecutive images starts a new sequence."
+        />
+        <NumberCard
+          id="criteria-per-sequence" title="Images per sequence" unit="images" presetsLabel="Usual counts"
+          badge={<span className={`${BADGE.blue} font-mono`}>{perSequence !== null && perSequence >= ALL_IMAGES ? 'All images' : `Max ${draft.images_per_sequence.trim() || '?'} / seq`}</span>}
+          value={draft.images_per_sequence} onChange={(v) => set('images_per_sequence', v)}
+          presets={[{ label: '1', value: '1' }, { label: '3', value: '3' }, { label: '5', value: '5' }, { label: 'All', value: 'All' }]}
+          hint="The first ones, one halfway to the last, and the last. Shorter sequences are kept whole."
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-100/60 dark:bg-zinc-950/40 px-4 py-2.5" aria-label="Sampled frames">
+            <span className="text-sm text-zinc-500 dark:text-zinc-400">Sampled frames:</span>
+            <div className="flex flex-wrap gap-2">{perSequence !== null && frames.map((f, i) => <span key={`${f}${i}`} className={`${BADGE.blue} font-mono !px-2 !py-0.5`}>{f}</span>)}</div>
+          </div>
+        </NumberCard>
       </div>
-      {!criteria && <p className="text-sm text-red-600 dark:text-red-400 mb-4">Both numbers must be whole numbers of at least 1.</p>}
+      {!criteria && <p className="text-sm text-red-600 dark:text-red-400 mb-4">Both numbers must be whole numbers of at least 1 (or All).</p>}
 
-      <div className="space-y-3 mb-6">
-        <Checkbox
+      <h5 className="mb-3 text-xs font-bold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Sequence &amp; observation filtering rules</h5>
+      <div className="mb-6 space-y-3">
+        <Rule
           checked={draft.only_classified} onChange={(v) => set('only_classified', v)}
           label="Only classified images"
           hint={'Skip images with no observation, or only "unclassified" ones, in the source. Off, they take part in the sequences and can be uploaded; on, they are left out and the sequences get shorter.'}
         />
-        <Checkbox
+        <Rule
           checked={draft.remove_middle_humans} onChange={(v) => set('remove_middle_humans', v)}
-          label="Remove humans from middle sequences"
+          label="Remove humans from middle sequences" badge={<span className={BADGE.grey}>Privacy · Default</span>}
           hint="A deployment's first and last sequences (setting up and collecting the camera) keep them."
         />
-        <Checkbox
+        <Rule
           checked={draft.remove_middle_vehicles} onChange={(v) => set('remove_middle_vehicles', v)}
-          label="Remove vehicles from middle sequences"
+          label="Remove vehicles from middle sequences" badge={<span className={BADGE.amber}>Differs from wildintel-tools</span>}
           hint="Same rule, for vehicles. wildintel-tools doesn't do this — it uploads them."
         />
-        <Checkbox
+        <Rule
           checked={draft.collapse_empty_sequences} onChange={(v) => set('collapse_empty_sequences', v)}
-          label="Collapse empty sequences"
+          label="Collapse empty sequences" badge={<span className={BADGE.grey}>Default</span>}
           hint='A sequence left with more than one image, all of them classified "empty", is reduced to its second image.'
         />
       </div>
 
-      <div className="p-4 rounded-lg border border-zinc-200 dark:border-zinc-700">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <span className="text-sm text-zinc-600 dark:text-zinc-300">
+      <section aria-label="Live estimate" className={`${CARD} border-l-4 !border-l-blue-600 px-6 py-5`}>
+        <div className="flex flex-wrap items-center justify-between gap-5">
+          <div className="min-w-0 flex-1 basis-80">
+            <div className="mb-2 flex flex-wrap items-center gap-3">
+              <span className={`${BADGE.blue} uppercase`}>Live estimate</span>
+              <span className="text-sm text-zinc-500 dark:text-zinc-400">Sequence &amp; image count simulation</span>
+            </div>
             {preview && totals
-              ? <>
-                <strong>{totals.selected.toLocaleString()}</strong> of {totals.images.toLocaleString()} images would be uploaded
-                {preview.status !== 'done' && (
-                  <span className="text-zinc-500 dark:text-zinc-400"> · {preview.rows.length} of {total} deployments counted</span>
-                )}
-              </>
-              : 'Count how many images these criteria keep.'}
-          </span>
+              ? (
+                <>
+                  <p className="text-xl font-semibold text-zinc-900 dark:text-zinc-100">
+                    {count(totals.images)} source images → <span className="text-blue-500">{count(totals.selected)}</span> images kept ({count(totals.sequences)} sequences)
+                    {totals.images > 0 && <> · {(100 - kept).toFixed(1)}% reduced</>}
+                    {preview.status !== 'done' && (
+                      <span className="text-sm font-normal text-zinc-500 dark:text-zinc-400"> · {preview.rows.length} of {total} deployments counted</span>
+                    )}
+                  </p>
+                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700" aria-hidden="true">
+                    <div className="h-full rounded-full bg-blue-600 transition-[width]" style={{ width: `${kept}%` }} />
+                  </div>
+                  {removals.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {removals.map((r) => <span key={r.label} className={CHIP}>-{count(r.n)} {r.label}</span>)}
+                    </div>
+                  )}
+                </>
+              )
+              : <p className="text-base text-zinc-600 dark:text-zinc-300">Count how many images these criteria keep.</p>}
+          </div>
           {running
             ? <button type="button" className={btnOutline} onClick={stopPreview}><SmallSpinner />Stop</button>
             : (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button type="button" className={btnOutline} disabled={!criteria} onClick={() => handlePreview(false)}>
-                  {preview && !preview.detail ? 'Count again' : 'Preview'}
+                  {eye}{preview && !preview.detail ? 'Count again' : 'Preview sequences…'}
                 </button>
                 {expert && (
                   <button
-                    type="button" className={btnOutline} disabled={!criteria} onClick={() => handlePreview(true)}
+                    type="button" className={btnPrimary} disabled={!criteria} onClick={() => handlePreview(true)}
                     title="The preview, plus each deployment's sequences and what becomes of each image"
                   >
-                    {preview?.detail ? 'Analyze again' : 'Analyze sequences'}
+                    {pulse}{preview?.detail ? 'Analyze again' : 'Analyze sequences'}
                   </button>
                 )}
               </div>
@@ -294,7 +397,7 @@ export default function UploadCriteriaForm({ selection, initial, onCriteriaChang
             are kept from each sequence (<strong>Upload</strong>).
           </p>
         )}
-      </div>
+      </section>
     </div>
   )
 }

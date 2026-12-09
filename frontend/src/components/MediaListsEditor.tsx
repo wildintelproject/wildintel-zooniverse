@@ -34,7 +34,7 @@ export default function MediaListsEditor({ session, onSaved, disabled = false }:
 
   return (
     <IdListsEditor
-      kind="media" initial={session.media_lists ?? NO_LISTS} onCommit={persist} disabled={disabled}
+      kind="media" layout="cards" initial={session.media_lists ?? NO_LISTS} onCommit={persist} disabled={disabled}
       intro={<>
         Applied after the filters, to the dry run and the upload alike, and kept in this session. Load a list of ids, a CSV
         with a media id column (e.g. <em>Download sequences</em>&rsquo;), or a <em>Validation &amp; audit</em> report — its

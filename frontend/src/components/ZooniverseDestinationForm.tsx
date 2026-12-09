@@ -1,20 +1,22 @@
 import { useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
 import { usePreferences } from '../lib/preferences'
 import { api } from '../api'
 import type { ZooniverseCredentials } from '../api'
 import Combobox from './Combobox'
-import ErrorText from './ErrorText'
+import ErrorText, { OPEN_SETTINGS_EVENT } from './ErrorText'
 import { isCamtrap } from '../types'
 import type { Selection, ZooniverseDestination, ZooniverseProject, ZooniverseSubjectSet } from '../types'
 
 const inputClass = 'w-full px-3 py-2 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono'
-const labelClass = 'block text-sm font-semibold mb-1.5 text-zinc-700 dark:text-zinc-300'
 const hintClass = 'text-xs text-zinc-500 dark:text-zinc-400 mt-1'
 
-function Heading({ children }: { children: ReactNode }) {
-  return <h4 className="text-base font-semibold mb-4 text-zinc-700 dark:text-zinc-300">{children}</h4>
-}
+const CARD = 'rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 p-6'
+const PILL = 'shrink-0 rounded-full border px-3 py-1 text-xs font-semibold'
+const GREEN = `${PILL} border-emerald-500/50 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400`
+const AMBER = `${PILL} border-amber-500/50 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400`
+const BLUE_LINK = 'shrink-0 rounded-full border border-blue-500/50 bg-blue-50 dark:bg-blue-950/40 px-3 py-1 text-xs font-semibold text-blue-700 dark:text-blue-300 no-underline hover:bg-blue-100 dark:hover:bg-blue-900/40'
+
+const labCheck = <svg aria-hidden="true" viewBox="0 0 24 24" className="mr-1 inline h-3 w-3 fill-none stroke-current" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
 
 // The saved account: the requests leave the credentials blank, and the
 // backend falls back to the settings'.
@@ -40,12 +42,14 @@ interface Props {
   /** The destination once a project is chosen and the name isn't blank,
    * null otherwise. */
   onDestinationChange: (destination: ZooniverseDestination | null) => void
+  /** How many images the Filters step says will be uploaded, once counted. */
+  expectedImages?: number | null
 }
 
 /** Picks where the images go, with the Zooniverse account saved in the
  * settings: one of the user's projects, and a subject set in it — by name, as wildintel-tools does: an
  * existing one with that name gets the new subjects, otherwise it's created. */
-export default function ZooniverseDestinationForm({ selection, initial, onDestinationChange }: Props) {
+export default function ZooniverseDestinationForm({ selection, initial, onDestinationChange, expectedImages = null }: Props) {
   const { defaultZooniverseProject } = usePreferences()
   const [conn, setConn] = useState<{ status: LoadStatus; message: string }>({ status: 'loading', message: '' })
   const [projects, setProjects] = useState<ZooniverseProject[]>([])
@@ -58,6 +62,11 @@ export default function ZooniverseDestinationForm({ selection, initial, onDestin
   const [mode, setMode] = useState<'new' | 'existing'>('new')
   const [search, setSearch] = useState('')
   const [existingId, setExistingId] = useState<number | null>(null)
+  // The account the projects are listed with, said at the top.
+  const [account, setAccount] = useState<string | null>(null)
+  useEffect(() => {
+    api.zooniverseGetConfig().then((c) => setAccount(c.user_name)).catch(() => {})
+  }, [])
 
   async function loadSubjectSets(id: string) {
     setSubjectSets({ items: [], loading: Boolean(id), error: null })
@@ -79,6 +88,7 @@ export default function ZooniverseDestinationForm({ selection, initial, onDestin
         if (cancelled) return
         setProjects(results)
         setConn({ status: 'ok', message: '' })
+        // the saved destination's project, else the default one
         const again = results.find((p) => p.id === (initial?.project.id ?? defaultZooniverseProject))
         if (again) {
           setProjectId(String(again.id))
@@ -113,11 +123,25 @@ export default function ZooniverseDestinationForm({ selection, initial, onDestin
       : null)
   }, [project, trimmed, onDestinationChange])
 
+  const images = expectedImages === null ? null : expectedImages.toLocaleString()
+
   return (
-    <div>
+    <div className="space-y-5">
+      <div className="inline-flex flex-wrap items-center gap-3 rounded-full border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 px-5 py-2.5 text-sm text-zinc-500 dark:text-zinc-400">
+        <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${conn.status === 'error' ? 'bg-red-500' : 'bg-emerald-500'}`} />
+        <span>Zooniverse account: {account ? <strong className="font-mono text-zinc-900 dark:text-zinc-100">@{account}</strong> : <em>not set</em>}</span>
+        <button type="button" className="font-semibold text-blue-600 dark:text-blue-400 hover:underline" onClick={() => window.dispatchEvent(new Event(OPEN_SETTINGS_EVENT))}>
+          Settings ↗
+        </button>
+      </div>
+
       {/* ── Project ── */}
-      <div className="mb-6">
-        <label className={labelClass} htmlFor="zooniverse-project">Zooniverse project</label>
+      <section className={CARD} aria-label="Project">
+        <div className="mb-1 flex items-center justify-between gap-3">
+          <label className="text-xl font-semibold text-zinc-900 dark:text-zinc-100" htmlFor="zooniverse-project">Zooniverse project</label>
+          {project && <span className={GREEN}>{labCheck}Verified access</span>}
+        </div>
+        <p className="mb-4 text-sm text-zinc-500 dark:text-zinc-400">Only the projects you own or collaborate on.</p>
         <Combobox
           id="zooniverse-project" disabled={conn.status === 'ok' && projects.length === 0} loading={conn.status === 'loading'}
           options={projects.map((p) => ({ value: String(p.id), label: `${p.display_name} (${p.slug})` }))}
@@ -130,48 +154,73 @@ export default function ZooniverseDestinationForm({ selection, initial, onDestin
           clearLabel="Clear project"
         />
         {conn.status === 'error' && <ErrorText message={conn.message} className="mt-1" />}
-        <p className={hintClass}>Only the projects you own or collaborate on.</p>
-      </div>
+        {project && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-100/60 dark:bg-zinc-950/40 px-5 py-3 font-mono text-sm text-zinc-500 dark:text-zinc-400">
+            <span>
+              Project ID: <strong className="text-zinc-900 dark:text-zinc-100">#{project.id}</strong>
+              {' · '}
+              {subjectSets.loading ? 'counting its subject sets…' : subjectSets.error ? '' : <><strong className="text-zinc-900 dark:text-zinc-100">{subjectSets.items.length}</strong> existing subject set{subjectSets.items.length === 1 ? '' : 's'}</>}
+            </span>
+            <a className={BLUE_LINK} href={`https://www.zooniverse.org/lab/${project.id}`} target="_blank" rel="noopener noreferrer">Open in Zooniverse Lab ↗</a>
+          </div>
+        )}
+      </section>
 
-      {/* ── 3. Subject set ── */}
+      {/* ── Subject set ── */}
       {project && (
-        <>
-          <Heading>Subject set</Heading>
-          <div className="flex gap-6 mb-3" role="radiogroup" aria-label="Subject set">
-            {([['new', 'New subject set'], ['existing', 'Existing subject set']] as const).map(([value, label]) => (
-              <label key={value} className="flex items-center gap-2 text-sm cursor-pointer text-zinc-700 dark:text-zinc-300">
-                <input type="radio" name="subject-set-mode" checked={mode === value} onChange={() => setMode(value)} />
-                {label}
+        <section className={CARD} aria-label="Subject set choice">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h5 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100">Subject set</h5>
+            {images && <span className="rounded-full bg-zinc-200 dark:bg-zinc-800 px-3 py-1 font-mono text-xs text-zinc-600 dark:text-zinc-300">{images} subjects</span>}
+          </div>
+          <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Subject set">
+            {([
+              ['new', 'New subject set', 'Create a fresh subject set for this upload.'],
+              ['existing', 'Existing subject set', 'Append subjects to an existing set in this project.'],
+            ] as const).map(([value, label, hint]) => (
+              <label key={value} className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 px-4 py-3 transition-colors ${mode === value ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40' : 'border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600'}`}>
+                <input type="radio" name="subject-set-mode" aria-label={label} className="mt-1.5 h-4 w-4 accent-blue-600" checked={mode === value} onChange={() => setMode(value)} />
+                <span>
+                  <span className="block text-base font-semibold text-zinc-900 dark:text-zinc-100">{label}</span>
+                  <span className="block text-sm text-zinc-500 dark:text-zinc-400">{hint}</span>
+                </span>
               </label>
             ))}
           </div>
 
           {mode === 'new' && (
-            <>
-              <div className="mb-2">
-                <label className={labelClass} htmlFor="zooniverse-subject-set">Subject set name</label>
+            <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-100/60 dark:bg-zinc-950/40 p-5">
+              <label className="mb-2 block text-base font-semibold text-zinc-900 dark:text-zinc-100" htmlFor="zooniverse-subject-set">Subject set name</label>
+              <div className="flex flex-wrap items-center gap-3">
                 <input
-                  id="zooniverse-subject-set" className={inputClass}
+                  id="zooniverse-subject-set" className="min-w-0 flex-1 basis-72 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 font-mono text-sm font-semibold text-zinc-900 dark:text-zinc-100 outline-none focus:ring-1 focus:ring-blue-500"
                   value={name} onChange={(e) => setName(e.target.value)}
                 />
+                {trimmed && !subjectSets.loading && !subjectSets.error && (
+                  existing
+                    ? <span className={AMBER}>Exists · Will add to it</span>
+                    : <span className={GREEN}>{labCheck}Available · Will create new set</span>
+                )}
               </div>
-              {!trimmed && <p className="text-sm text-red-600 dark:text-red-400">Give the subject set a name.</p>}
-              {trimmed && subjectSets.loading && <p className={hintClass}>Checking the project's subject sets…</p>}
-              {subjectSets.error && <ErrorText message={subjectSets.error} />}
+              {!trimmed && <p className="mt-3 text-sm text-red-600 dark:text-red-400">Give the subject set a name.</p>}
+              {trimmed && subjectSets.loading && <p className={`${hintClass} mt-3`}>Checking the project's subject sets…</p>}
+              {subjectSets.error && <ErrorText message={subjectSets.error} className="mt-3" />}
               {trimmed && !subjectSets.loading && !subjectSets.error && (
-                existing
-                  ? (
-                    <p className="text-sm text-amber-700 dark:text-amber-300">
-                      This subject set already exists ({existing.subjects_count.toLocaleString()} subjects) — the images will be added to it.
-                    </p>
-                  )
-                  : <p className="text-sm text-zinc-600 dark:text-zinc-300">A new subject set will be created with this name.</p>
+                <div className="mt-4 flex items-start gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/60 dark:bg-zinc-900/60 px-5 py-4 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 h-5 w-5 shrink-0 fill-none stroke-sky-500" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
+                  <p>
+                    {existing
+                      ? <>This subject set already exists ({existing.subjects_count.toLocaleString()} subjects) — the images will be added to it.</>
+                      : <>A new subject set will be created with this name{images ? <> and populated with <strong className="text-zinc-900 dark:text-zinc-100">{images} subjects</strong></> : ''}.</>}
+                    {' '}Remember to link it to an active workflow in the project&rsquo;s <strong className="text-zinc-900 dark:text-zinc-100">Zooniverse Lab</strong> so volunteers can classify it — this app does not modify workflows.
+                  </p>
+                </div>
               )}
-            </>
+            </div>
           )}
 
           {mode === 'existing' && (
-            <div className="mb-2">
+            <div>
               {subjectSets.loading && <p className={hintClass}>Loading the project's subject sets…</p>}
               {subjectSets.error && <ErrorText message={subjectSets.error} />}
               {!subjectSets.loading && !subjectSets.error && subjectSets.items.length === 0 && (
@@ -215,10 +264,7 @@ export default function ZooniverseDestinationForm({ selection, initial, onDestin
               )}
             </div>
           )}
-          <p className={hintClass}>
-            Link it to a workflow in the project&rsquo;s Lab so volunteers can classify it — this app doesn&rsquo;t.
-          </p>
-        </>
+        </section>
       )}
     </div>
   )

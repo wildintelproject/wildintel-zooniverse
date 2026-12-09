@@ -184,37 +184,48 @@ export default function IdListsEditor({ kind, initial, onCommit, intro, status, 
   }
 
   if (layout === 'cards') {
-    const card = 'p-4 rounded-lg border border-zinc-200 dark:border-zinc-700'
+    const card = 'rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-100/40 dark:bg-zinc-950/40 p-5'
+    const pill = 'shrink-0 rounded-full bg-zinc-200 dark:bg-zinc-800 px-2.5 py-0.5 font-mono text-xs font-semibold text-zinc-600 dark:text-zinc-300'
     return (
-      <div className={className}>
-        {intro && <p className={`${hintClass} mb-3`}>{intro}</p>}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className={card}>
-            <IdList
-              id={`${kind}-whitelist`} kind={kind} label={`Only these ${words.plural}`} disabled={disabled}
-              hint={`Whitelist · only the ids listed are ${kind === 'media' ? 'uploaded' : 'processed'}.`}
-              text={includeText}
-              onText={setIncludeText}
-              onCommit={(t) => { setWhitelistOn(parseIds(t, kind).ids.length > 0); commit(parseIds(t, kind).ids.length > 0, t, excludeText) }}
-            />
-          </div>
-          <div className={card}>
-            <IdList
-              id={`${kind}-blacklist`} kind={kind} label={`Never these ${words.plural}`} disabled={disabled}
-              hint="Blacklist · the ids listed are left out."
-              text={excludeText} onText={setExcludeText}
-              onCommit={(t) => commit(parseIds(includeText, kind).ids.length > 0, includeText, t)}
-            />
-          </div>
+      <section aria-label={words.title} className={`${className} rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 p-5`}>
+        <div className="mb-1 flex flex-wrap items-center gap-3">
+          <h5 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">{words.title}</h5>
+          <span className="rounded-full border border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 px-2.5 py-0.5 text-xs font-semibold text-zinc-600 dark:text-zinc-300">Optional · Override lists</span>
         </div>
-        <div className="mt-4 p-4 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-sm text-zinc-600 dark:text-zinc-300">
-          <p className="font-semibold text-zinc-700 dark:text-zinc-200 mb-1">How the filters apply</p>
-          With a whitelist, only those {words.plural} are considered. The blacklist leaves out {words.plural} even if
-          they&rsquo;re in the whitelist. Without a whitelist, every eligible {words.noun} is considered, except the excluded ones.
+        {intro && <p className="mb-4 text-sm text-zinc-500 dark:text-zinc-400">{intro}</p>}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className={card}>
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <label className="flex cursor-pointer items-center gap-2.5 text-base font-semibold text-zinc-900 dark:text-zinc-100">
+                <input
+                  type="checkbox" checked={whitelistOn} disabled={disabled}
+                  onChange={(e) => { setWhitelistOn(e.target.checked); commit(e.target.checked, includeText, excludeText) }}
+                />
+                {words.action} only some {words.plural}
+              </label>
+              <span className={pill}>{parseIds(includeText, kind).ids.length.toLocaleString()} IDs</span>
+            </div>
+            <p className="mb-3 text-sm text-zinc-500 dark:text-zinc-400">Restrict to specific {words.idName.toLowerCase()}. When enabled, only the ids listed here are eligible.</p>
+            <IdList
+              id={`${kind}-whitelist`} kind={kind} label={`Only these ${words.plural}`} disabled={disabled || !whitelistOn} hint="" variant="field"
+              text={includeText} onText={setIncludeText} onCommit={(t) => commit(whitelistOn, t, excludeText)}
+            />
+          </div>
+          <div className={card}>
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <h6 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Never {words.action.toLowerCase()}</h6>
+              <span className={pill}>{excludeIds.length.toLocaleString()} IDs</span>
+            </div>
+            <p className="mb-3 text-sm text-zinc-500 dark:text-zinc-400">Left out even if they&rsquo;re in the list of only these.</p>
+            <IdList
+              id={`${kind}-blacklist`} kind={kind} label={`Never these ${words.plural}`} disabled={disabled} hint="" variant="field"
+              text={excludeText} onText={setExcludeText} onCommit={(t) => commit(whitelistOn, includeText, t)}
+            />
+          </div>
         </div>
         {inBothNote}
         {status}
-      </div>
+      </section>
     )
   }
 

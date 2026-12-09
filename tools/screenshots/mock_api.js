@@ -38,7 +38,7 @@
         number: n, start: new Date(t0).toISOString().slice(0, 19), end: new Date(t0 + images * 11e3).toISOString().slice(0, 19),
         duration_s: images * 11, images,
         uploaded: middleHuman ? [] : ids.slice(0, 5), not_sampled: middleHuman ? [] : ids.slice(5),
-        removed_human: middleHuman ? ids : [], removed_vehicle: [],
+        removed_human: middleHuman ? ids : [], removed_vehicle: [], collapsed_empty: [],
       })
     }
     return out

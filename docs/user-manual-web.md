@@ -74,6 +74,11 @@ The first step asks **What do you want to do?**. The two tasks are numbered in t
 
 ![The first step: upload images, retrieve classifications, or the utilities](img/screenshots/task.png){ loading=lazy }
 
+The **Quick guide** button, at the right of the title, opens a panel with the work from end to end: the accounts,
+then the two tasks. Close it with its cross, the background or <kbd>Esc</kbd>.
+
+![The Quick guide](img/screenshots/quick-guide.png){ loading=lazy }
+
 The top bar has the app's name — click it to go back to the first page (it asks first if something
 is under way; what was saved can be resumed from there) — **? Help** — this documentation, in a new
 browser tab — the **⚙️ settings** button, and the light/dark mode switch.
@@ -99,7 +104,7 @@ It opens with the app's name and version, **Check for updates**, and four links:
 The **Mode** card chooses what the app shows. **Normal** (the default) keeps to what most people need.
 **Expert** also shows the advanced options, marked *(expert)* in this manual. It applies once saved.
 
-In normal mode the upload has four steps, **Source → Images → Zooniverse → Upload**: there is no Filters step, and the
+In normal mode the upload has four steps, **Source → Images → Zooniverse → Review and upload**: there is no Filters step, and the
 criteria of [Sequences](#sequences) are used as they are — set them there once. Every deployment of the collection
 or package is uploaded.
 
@@ -107,8 +112,8 @@ or package is uploaded.
 |---|---|
 | The Filters step, and with it Analyze sequences | Step 3 — Filters |
 | Choosing the deployments, and the research project when there is a default one | Step 2 — Images |
-| Media lists | Step 5 — Upload |
-| Skip images already in the subject set | Step 5 — Upload |
+| Media lists | Step 3 — Filters |
+| Skip images already in the subject set | Step 5 — Review and upload |
 | Parallel downloads and uploads, attempts and retry delays | Settings → Trapper and Zooniverse |
 | Activity log | Settings → General |
 | Backup and Config | Settings |
@@ -161,7 +166,7 @@ Your passwords and folders are kept either way.
 ## 4. Uploading images to Zooniverse
 
 After choosing the task, the upload is a wizard of five steps, shown at the top: **Source → Images →
-Filters → Zooniverse → Upload**. **Back** goes to the previous step without losing what you chose.
+Filters → Zooniverse → Review and upload**. **Back** goes to the previous step without losing what you chose.
 
 ### Step 1 — Source
 
@@ -222,7 +227,8 @@ The rest of the wizard is the same, with these differences:
 
 In normal mode this step is skipped and the criteria of [Settings → Sequences](#sequences) apply.
 
-Which of those images are uploaded:
+Under the steps bar, chips tell what was chosen before (the images and, from the next step, the criteria);
+**Details** opens them. Which of those images are uploaded:
 
 | Criterion | Default |
 |---|---|
@@ -271,6 +277,19 @@ It asks Trapper the same as the preview; only the answer is bigger.
 
 ![The Filters step: the criteria, and the sequences analysed deployment by deployment](img/screenshots/step-filters.png){ loading=lazy }
 
+**Media lists** *(expert)*, at the end of this step — to upload only some images, or leave some out, by their Trapper
+media id — wildintel-tools' `--media` and `--exclude-media`:
+
+- **Upload only some images** → **Only these images**: the images the filters keep but aren't
+  listed are left out.
+- **Never these images**: left out even if they're in the other list.
+
+Type or paste the ids (one per line, or separated by commas or spaces), or **Load file…**: a list
+of ids, a CSV with a media id column (such as *Download sequences*'), or a *Validation & audit*
+report — its **missing** images, to upload just those. The lists apply after the filters, to the
+dry run and the upload alike, and are kept in the session; the result says how many images they
+left out.
+
 ### Step 4 — Zooniverse
 
 There is no connection step: the Zooniverse account saved in the [settings](#3-settings) is used,
@@ -290,11 +309,12 @@ and your projects load by themselves (the dropdown can be typed in to narrow it)
 
 ![The Zooniverse step: the project, and a new subject set's name](img/screenshots/step-zooniverse.png){ loading=lazy }
 
-### Step 5 — Upload
+### Step 5 — Review and upload
 
-![The Upload step: the run's summary, the media lists and the buttons](img/screenshots/step-upload.png){ loading=lazy }
+![The Upload step: what is going to be done, and the buttons](img/screenshots/step-upload.png){ loading=lazy }
 
-A summary of everything chosen, and two buttons:
+**What is going to be done** sums up everything chosen — the images, the criteria and where they go. Review it
+before uploading; if something is wrong, go Back and change it. Nothing is sent until you confirm. Two buttons:
 
 **Dry run** does everything the upload does but upload: the images are fetched from Trapper and
 chosen exactly as they will be, and the subject set is looked up — but downloading and uploading
@@ -302,19 +322,6 @@ each image are only simulated (a second each, so you can see them go by). Nothin
 disk or to Zooniverse. Use it to check what an upload would do.
 
 **Upload to Zooniverse** asks for confirmation, then uploads for real.
-
-**Media lists** *(expert)*, above both — to upload only some images, or leave some out, by their Trapper
-media id — wildintel-tools' `--media` and `--exclude-media`:
-
-- **Upload only some images** → **Only these images**: the images the filters keep but aren't
-  listed are left out.
-- **Never these images**: left out even if they're in the other list.
-
-Type or paste the ids (one per line, or separated by commas or spaces), or **Load file…**: a list
-of ids, a CSV with a media id column (such as *Download sequences*'), or a *Validation & audit*
-report — its **missing** images, to upload just those. The lists apply after the filters, to the
-dry run and the upload alike, and are kept in the session; the result says how many images they
-left out.
 
 **Skip images already in the subject set** *(expert; off by default)* — the images this session uploaded
 are always skipped; with this option, so are those already in the subject set whoever uploaded
