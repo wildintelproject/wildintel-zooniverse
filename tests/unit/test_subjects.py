@@ -5,6 +5,7 @@ from unittest.mock import patch
 import pytest
 from fastapi.testclient import TestClient
 from wildintel_zooniverse.modules.zooniverse.infrastructure import panoptes as panoptes_adapter
+from wildintel_zooniverse.modules.zooniverse.domain.subjects import media_id_of
 
 CREDS = {"username": "bob", "password": "pw"}
 TRAPPER = "https://trapper.example.org"
@@ -67,3 +68,20 @@ def test_a_subject_set_is_browsed_a_page_at_a_time(fake_subject):
 
 def test_no_ids_is_a_422():
     assert _client().post("/api/zooniverse/subjects/lookup", json={**CREDS, "subject_ids": []}).status_code == 422
+
+
+@pytest.mark.parametrize(("metadata", "expected"), [
+    ({"Filename": "12_x_D_x_IMG.JPG", "external_id": "x:99"}, 12),
+    ({"filename": "15_x_D_x_IMG.JPG"}, 15),
+    ({"Filename": "IMG.JPG", "image_name": "13_x_D_x_IMG.JPG"}, 13),
+    ({"Filename": "IMG.JPG", "external_id": "https://t/:media:14"}, 14),
+    ({"external_id": "https://t/:media:42", "origin": "https://t/:media:7"}, 42),
+    ({"origin": "https://t/:media:7 "}, 7),
+    ({"origin": "https://t:8000"}, None),  # a port is not a media id
+    ({"origin": "https://t/", "external_id": "nope"}, None),
+    ({"Filename": "IMG.JPG"}, None),
+    ({}, None),
+])
+def test_a_subject_s_trapper_media(metadata, expected):
+    assert media_id_of(metadata) == expected
+

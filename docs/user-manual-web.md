@@ -468,7 +468,7 @@ those — or this page's own log.
 |---|---|
 | Would update / Updated | Its metadata differs from what an upload would set. |
 | Already right | Nothing to change. |
-| No media id | No Trapper media id in its metadata — left as it is. |
+| No media id | No Trapper media id in its metadata (`Filename` or `image_name` prefix, `external_id` or `origin`, as in *Validation & audit*) — left as it is. |
 | Not in Trapper | Its image isn't in the Trapper selection — left as it is. |
 | Failed | Couldn't be saved — update again to retry. |
 | Left out | Left out by the subject lists. |
