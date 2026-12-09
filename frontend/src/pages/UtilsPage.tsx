@@ -3,7 +3,8 @@
 // Project: https://github.com/wildintelproject/wildintel-zooniverse
 import { useState, type ReactNode } from 'react'
 import { PageTitle } from '../components/PageBar'
-import { ArrowIcon, UtilityCard } from '../components/TaskCard'
+import BackButton from '../components/BackButton'
+import { UtilityCard } from '../components/TaskCard'
 import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
 import DownloadSubjectSetsPage from './DownloadSubjectSetsPage'
 import UpdateMetadataPage from './UpdateMetadataPage'
@@ -37,8 +38,6 @@ const UTILITIES: { value: Util; title: string; description: string; icon: ReactN
   },
 ]
 
-const btnOutline = 'px-4 py-2 text-sm border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors'
-
 interface Props {
   onBack: () => void
 }
@@ -65,7 +64,7 @@ export default function UtilsPage({ onBack }: Props) {
         {UTILITIES.map((u) => <UtilityCard key={u.value} icon={u.icon} title={u.title} description={u.description} onClick={() => setUtil(u.value)} />)}
       </div>
       <div className="mt-10">
-        <button type="button" className={`${btnOutline} inline-flex items-center gap-2`} onClick={onBack}><span className="rotate-180"><ArrowIcon /></span>Back</button>
+        <BackButton onClick={onBack} />
       </div>
     </div>
   )

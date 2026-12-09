@@ -104,6 +104,21 @@ describe('WizardPage', () => {
     expect(screen.getByRole('button', { name: /open utilities/i }).querySelector('[data-testid="task-step"]')).toBeNull()
   })
 
+  it('the source step has the title of a page, cards with line icons and a Back with its arrow', async () => {
+    render(<WizardPage />)
+    await userEvent.click(screen.getByRole('button', { name: /upload images to zooniverse/i }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Where are the images?' })).toBeInTheDocument()
+    expect(screen.getByText('Choose where the images to upload come from.')).toBeInTheDocument()
+    for (const name of [/trapper instance/i, /camtrap dp package/i]) {
+      const card = screen.getByRole('button', { name })
+      expect(card.querySelector('svg')).not.toBeNull()
+      expect(card).not.toHaveTextContent(/[🌐📦]/u)
+    }
+    expect(screen.getByRole('button', { name: /^back$/i }).querySelector('svg')).not.toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: /camtrap dp package/i }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Choose the images' })).toBeInTheDocument()
+  })
+
   it('retrieving classifications opens its own page, and comes back', async () => {
       render(<WizardPage />)
     await userEvent.click(screen.getByRole('button', { name: /retrieve classifications/i }))

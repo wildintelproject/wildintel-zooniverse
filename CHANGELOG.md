@@ -56,6 +56,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   out, as before. Unclassified images can contain people or vehicles, and they are uploaded.
 
 #### Changed
+- **Upload images**: each step opens with the title of a page (the same format as the others) instead of a plain heading, the sources are cards with line icons instead of emojis, and *Back* has its arrow in the wizard, in Utilities and in Initial setup (#92).
 - **One icon per task and utility**, the same in its menu card and in the path of its page, from a single map and with the glyphs of wildintel-uploader where the two apps share one (upload, utilities, initial setup); the menu has its own too (#83).
 - **Retrieve classifications, last step as the upload's**: *Review and export* opens with a summary of what is going to be done, the export runs from it (the summary gives way to the progress), and at the end the result comes with its buttons — retrieve other classifications, or back to the menu (#82).
 - **Retrieve classifications, Review and export step**: in normal mode it only covers the import into Trapper — it follows the export by itself, with no extra files — and says so in a summary. Expert mode makes the import the main option and puts the volunteers' answers and the original Zooniverse data together as optional **Extra files** (#81).
