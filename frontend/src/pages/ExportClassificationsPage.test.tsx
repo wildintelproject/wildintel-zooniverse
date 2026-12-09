@@ -321,6 +321,35 @@ describe('ExportClassificationsPage', () => {
     )
   })
 
+  it('in normal mode only imports into Trapper: no options, no extra files', async () => {
+    const run = controlledExport()
+    mockedApi.importToTrapper.mockResolvedValue()
+    // the steps before are the same in both modes: the mode changes once the review is reached
+    const page = (mode: 'normal' | 'expert') => <PreferencesContext.Provider value={preferencesWith({ mode })}><ExportClassificationsPage onBack={vi.fn()} /></PreferencesContext.Provider>
+    const { rerender } = render(page('expert'))
+    await reachSummary()
+    rerender(page('normal'))
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    expect(screen.getByText('It goes into Trapper when the export finishes')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /export classifications/i }))
+    expect(mockedApi.exportClassifications).toHaveBeenCalledWith(
+      expect.anything(), 29186, expect.anything(),
+      { regenerate: false, saveZooAnnotations: false, saveRawExport: false },
+      expect.any(Function), expect.any(AbortSignal),
+    )
+    run.send({ type: 'done', ...RESULT })
+    await run.finish()
+    await waitFor(() => expect(mockedApi.importToTrapper).toHaveBeenCalled())
+  })
+
+  it('in expert mode the extra files are optional, apart from the import', async () => {
+    controlledExport()
+    render(<ExportClassificationsPage onBack={vi.fn()} />)
+    await reachSummary()
+    expect(screen.getByRole('group', { name: /extra files/i })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: /import into trapper when finished/i })).not.toBeChecked()
+  })
+
   it('imports into Trapper right away when asked to', async () => {
     const run = controlledExport()
     mockedApi.importToTrapper.mockResolvedValue()

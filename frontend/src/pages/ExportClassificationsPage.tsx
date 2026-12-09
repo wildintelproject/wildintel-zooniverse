@@ -320,11 +320,15 @@ export default function ExportClassificationsPage({ onBack }: Props) {
   const expert = useExpert()
   const [regenerate, setRegenerate] = useState(false)
   const [selection, setSelection] = useState<TrapperSelection | null>(null)
-  const [saveZoo, setSaveZoo] = useState(true)
+  const [saveZooAsked, setSaveZoo] = useState(true)
   // Also keep Zooniverse's own classifications CSV (it can be big).
-  const [saveRaw, setSaveRaw] = useState(false)
+  const [saveRawAsked, setSaveRaw] = useState(false)
   // Import the CSVs into Trapper as soon as the export ends — wildintel-tools' --upload.
-  const [autoImport, setAutoImport] = useState(false)
+  const [autoImportAsked, setAutoImport] = useState(false)
+  // Normal mode only imports into Trapper: the result goes in when the export ends, with no extra files.
+  const autoImport = expert ? autoImportAsked : true
+  const saveZoo = expert && saveZooAsked
+  const saveRaw = expert && saveRawAsked
   // The selection the last export was made with — what its CSVs are imported into.
   const [exportedSelection, setExportedSelection] = useState<TrapperSelection | null>(null)
   const [run, setRun] = useState<Run | null>(null)
@@ -548,25 +552,43 @@ export default function ExportClassificationsPage({ onBack }: Props) {
       >
         {workflow && selection && (
           <>
-          <div className="space-y-3 mb-4">
-            <ChoiceCard name="Also save each volunteer’s answer" type="checkbox" selected={saveZoo} disabled={running} onSelect={() => setSaveZoo((v) => !v)}>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-                Keeps every answer before the vote, so you can check how each observation was decided.
+          {expert ? (
+            <div className="space-y-4 mb-4">
+              <ChoiceCard name="Import into Trapper when finished" type="checkbox" selected={autoImport} disabled={running} onSelect={() => setAutoImport((v) => !v)}>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                  Imports the result automatically, as expert classifications (not approved). If you leave this off, you can import it later from the result screen.
+                </p>
+              </ChoiceCard>
+              <fieldset disabled={running} className="rounded-lg border border-zinc-200 dark:border-zinc-700 p-4">
+                <legend className="px-1 text-sm font-semibold text-zinc-700 dark:text-zinc-300">Extra files <span className="font-normal text-zinc-500 dark:text-zinc-400">(optional)</span></legend>
+                <div className="space-y-3">
+                  <label className="flex items-start gap-3 cursor-pointer">
+                    <input type="checkbox" className="mt-1" checked={saveZooAsked} onChange={() => setSaveZoo((v) => !v)} />
+                    <span>
+                      <span className="block text-sm font-medium text-zinc-900 dark:text-zinc-100">Also save each volunteer’s answer</span>
+                      <span className="block text-xs text-zinc-500 dark:text-zinc-400">Keeps every answer before the vote, so you can check how each observation was decided.</span>
+                    </span>
+                  </label>
+                  <label className="flex items-start gap-3 cursor-pointer">
+                    <input type="checkbox" className="mt-1" checked={saveRawAsked} onChange={() => setSaveRaw((v) => !v)} />
+                    <span>
+                      <span className="block text-sm font-medium text-zinc-900 dark:text-zinc-100">Also keep the original Zooniverse data</span>
+                      <span className="block text-xs text-zinc-500 dark:text-zinc-400">A copy exactly as Zooniverse provided it, saved in the export folder. It can be large — hundreds of MB.</span>
+                    </span>
+                  </label>
+                </div>
+              </fieldset>
+            </div>
+          ) : (
+            <div className="rounded-lg border border-blue-500 bg-blue-50 dark:bg-blue-950/30 p-4 mb-4">
+              <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">It goes into Trapper when the export finishes</p>
+              <p className="text-xs text-zinc-600 dark:text-zinc-300 mt-1">
+                The final answer of each observation is imported into the collection {selection.collection.name}, as expert classifications (not approved).
               </p>
-            </ChoiceCard>
-            <ChoiceCard name="Also keep the original Zooniverse data" type="checkbox" selected={saveRaw} disabled={running} onSelect={() => setSaveRaw((v) => !v)}>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-                A copy exactly as Zooniverse provided it, saved in the export folder. It can be large — hundreds of MB.
-              </p>
-            </ChoiceCard>
-            <ChoiceCard name="Import into Trapper when finished" type="checkbox" selected={autoImport} disabled={running} onSelect={() => setAutoImport((v) => !v)}>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-                Imports the result automatically, as expert classifications (not approved). If you leave this off, you can import it later from the result screen.
-              </p>
-            </ChoiceCard>
-          </div>
+            </div>
+          )}
           <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-4">
-            You’ll get: the final result for Trapper{saveZoo && ' · each volunteer’s answer'}{saveRaw && ' · the original Zooniverse data'}
+            You’ll get: the final result for Trapper{autoImport && ' · imported into Trapper'}{saveZoo && ' · each volunteer’s answer'}{saveRaw && ' · the original Zooniverse data'}
           </p>
             <div className="flex items-center justify-between gap-3">
               <BackButton onClick={() => setOpen(2)} disabled={running} />
