@@ -366,7 +366,10 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
           {!useSavedConnection && <Divider />}
           {!useSavedConnection && <StepHeading n={4}>Collection</StepHeading>}
           <div className="mb-6">
-            <FieldLabel htmlFor="trapper-collection" done={Boolean(collection)}>Collection</FieldLabel>
+            <SectionHead
+              n={askedAtTheTop ? 2 : 3} title="Collection" done={Boolean(collection)}
+              description={<>The collection of <strong className="font-mono text-zinc-700 dark:text-zinc-200">{classificationProject!.name}</strong> whose images are used; its deployments are chosen next.</>}
+            />
             {collections.loading && <p className={hintClass}>Loading collections…</p>}
             {!collections.loading && !collections.error && collections.items.length === 0 && <p className={hintClass}>No collections found</p>}
             {collections.items.length > 0 && (

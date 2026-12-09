@@ -84,6 +84,14 @@ describe('TrapperSelectionForm', () => {
     expect(circle()?.querySelector('svg[aria-label="Done"]')).not.toBeNull()
   })
 
+  it('heads the collection as a numbered part too', async () => {
+    render(<TrapperSelectionForm onSelectionChange={vi.fn()} />)
+    await walkToDeployments()
+    const head = screen.getByRole('heading', { name: 'Collection' })
+    expect(head.nextElementSibling).toHaveTextContent(/Main CP.*whose images are used/)
+    expect(head.parentElement?.previousElementSibling?.querySelector('svg[aria-label="Done"]')).not.toBeNull()
+  })
+
   it('lets the user choose only some deployments, and none is not a valid selection', async () => {
     const onSelectionChange = vi.fn()
     render(<TrapperSelectionForm onSelectionChange={onSelectionChange} />)
