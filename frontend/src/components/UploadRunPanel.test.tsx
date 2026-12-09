@@ -76,9 +76,13 @@ describe('UploadRunPanel', () => {
     run.send(image(5, { deployment_id: second }))
     run.send({ type: 'done', dry_run: true, uploaded: 4, skipped: 0, failed: 1 })
     await run.finish()
-    expect(bar('Total')).toHaveAttribute('aria-valuenow', '100')
+    // Ended: the run gives way to what came of it, and to what to do next.
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
     expect(screen.getByText(/Dry run finished: 4 images would be uploaded, 1 failed/)).toBeInTheDocument()
+    expect(screen.getByText('What would be set up in Zooniverse')).toBeInTheDocument()
+    expect(screen.getByText('Does it look right?')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /dry run again/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /upload to zooniverse/i })).toBeInTheDocument()
   })
 
   it('shows the files being downloaded and uploaded under their deployment', async () => {
@@ -213,10 +217,13 @@ describe('UploadRunPanel', () => {
     run.send({ type: 'done', dry_run: false, uploaded: 1, skipped: 1, failed: 0 })
     await run.finish()
     expect(screen.getByText(/Upload finished: 1 images uploaded, 1 already uploaded/)).toBeInTheDocument()
-    // A message of how it went, what was saved, and what next — nothing to run again.
+    // As in wildintel-uploader: the run gives way to how it went, what was set up and what next.
     expect(screen.getByRole('status')).toHaveTextContent('Upload finished')
-    expect(within(screen.getByRole('region', { name: 'What was saved' })).getByText('European Camera Trap Project')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /upload again/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /upload to zooniverse|dry run/i })).not.toBeInTheDocument()
+    expect(screen.getByText('What was set up in Zooniverse')).toBeInTheDocument()
+    expect(screen.getByText('Created')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /open in zooniverse lab/i })).toHaveAttribute('href', `https://www.zooniverse.org/lab/${DESTINATION.project.id}`)
     await userEvent.click(screen.getByRole('button', { name: 'Upload more images' }))
     expect(onNext).toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: 'Back to the menu' }))

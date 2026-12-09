@@ -339,9 +339,12 @@ disk or to Zooniverse. Use it to check what an upload would do.
 
 The panel starts with a message — *Nothing is sent until you confirm* — and says how the run goes: *Running*, then,
 in green, *Upload finished*, in amber *finished with failures* or *cut short*, or in red *The upload failed* with
-the reason. When an upload ends, **What was saved** tells the project, the subject set and how many images were
-uploaded, already there or failed, and **Next** offers **Upload more images** (a new upload from the first step) or
-**← Menu** (the task menu). If some images failed or the upload was stopped, **Upload again** continues it.
+the reason. As in wildintel-uploader, when a run ends it gives way to its result: tiles with the images uploaded,
+already there and failed, each deployment and how it went, the images that failed with the reason, and **What was set
+up in Zooniverse** (the project, the subject set — created or already there — and the images added). Then the
+question of what next: **Open in Zooniverse Lab**, **Upload more images** (a new upload from the first step) and
+**Back to the menu**. After a dry run it asks *Does it look right?*, with **Upload to Zooniverse** and **Dry run
+again**; if images failed or the upload was stopped, **Upload again** continues it.
 
 ![A finished upload: the message, what was saved and what next](img/screenshots/upload-done.png){ loading=lazy }
 

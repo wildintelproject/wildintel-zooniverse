@@ -17,8 +17,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## Upcoming release
 
 #### Added
-- **The upload panel and its result as wildintel-uploader's**: a message band with its status, the skip option as a
-  switch, and, when it ends, how it went, what was saved and what next (upload more images, or back to the menu).
+- **The upload panel and its result as wildintel-uploader's**: a message band with its status and the skip option as a
+  switch; when a run ends it gives way to its result — tiles, each deployment, what was set up in Zooniverse — and to
+  what next (upload more images, back to the menu; after a dry run, upload or run it again).
 - **Zooniverse step redesigned** as in wildintel-uploader: the account in use, the project with its id,
   subject sets and a link to its Lab, and the subject set as two cards with whether its name is free.
 - **Filters step redesigned** as in wildintel-uploader: cards with the usual values, the frames kept, switches

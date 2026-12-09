@@ -86,7 +86,7 @@
     const name = mock.session?.destination?.subject_set_name ?? SUBJECT_SETS[0].display_name
     const existing = SUBJECT_SETS.find((ss) => ss.display_name === name)
     const events = [{ type: 'start', dry_run: dryRun, subject_set: { name, id: existing?.id ?? (dryRun ? null : 135002), exists: !!existing } }]
-    (finish ? DEPLOYMENTS : DEPLOYMENTS.slice(0, 3)).forEach((d, i) => {
+    ;(finish ? DEPLOYMENTS : DEPLOYMENTS.slice(0, 3)).forEach((d, i) => {
       const c = counts(d)
       events.push({ type: 'fetching', deployment_id: d.deployment_id })
       events.push({ type: 'deployment', ...c, filtered_out: 0 })
