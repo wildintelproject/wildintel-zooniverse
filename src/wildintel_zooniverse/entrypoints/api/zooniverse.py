@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """/api/zooniverse — Zooniverse destination (connection -> project -> subject
 set), and downloading subject sets (the Utils page). No server-side
 session: every endpoint resolves credentials fresh (modules.zooniverse)."""

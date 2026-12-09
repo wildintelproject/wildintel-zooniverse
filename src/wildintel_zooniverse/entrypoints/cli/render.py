@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """The command-line app's progress: the core's event streams (the very
 events the web app shows as panels) rendered as rich progress bars — a
 total, one per deployment or subject set, and the files in flight."""

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """The command-line app's upload commands — wildintel-tools' estimate-upload,
 analyze-sequences and import, on the web app's core: the same selection
 and sampling, the same sessions (an import can be resumed, from here or

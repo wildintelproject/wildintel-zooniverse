@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """A whitelist and a blacklist of ids — Trapper media ids for an upload,
 Zooniverse subject ids for the utilities — as wildintel-tools' --media /
 --exclude-media and --white-list / --black-list: with a whitelist, only its

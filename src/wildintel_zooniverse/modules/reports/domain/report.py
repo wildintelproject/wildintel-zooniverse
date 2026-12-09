@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """What a report is: a record of what a run of the Utils tasks (update metadata, validation, download of subject
 sets, export of classifications) found and did.
 

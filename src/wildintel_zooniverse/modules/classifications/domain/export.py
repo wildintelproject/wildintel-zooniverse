@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """The rules of the export of a workflow's classifications as Trapper observations — the CSV half of wildintel-tools'
 export (TrapperZooniverseConnector.upload_annotations):
 

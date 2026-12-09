@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Project: https://github.com/wildintelproject/wildintel-zooniverse
 import { useExpert } from '../lib/preferences'
 import ErrorText from './ErrorText'
 import PickTable, { LabelFrame, PickedTick, type PickColumn } from './PickTable'

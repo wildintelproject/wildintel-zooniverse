@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Project: https://github.com/wildintelproject/wildintel-zooniverse
 import { Fragment, useState } from 'react'
 import { formatDateTime, formatDuration } from '../lib/format'
 import type { MediaId, DeploymentCounts, SequenceDetail } from '../types'

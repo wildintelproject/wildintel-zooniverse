@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """The contract of the settings (SettingsService) and its port: the files they are kept in.
 
 The settings themselves are domain.models.Settings; the adapter validates what it reads (infrastructure.schema)."""

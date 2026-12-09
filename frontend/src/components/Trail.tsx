@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Project: https://github.com/wildintelproject/wildintel-zooniverse
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 /** A step of the path from the home screen to the page: pressable unless it is the last one. */

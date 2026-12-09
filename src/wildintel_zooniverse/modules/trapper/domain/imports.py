@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """The rules of importing an export's observation CSVs into Trapper — wildintel-tools' export --upload, with its own
 options: only expert classifications (rows with classificationMethod=human, which Trapper turns into new observations of
 each _id, replacing the media's previous ones), no AI classifications, no bounding boxes, not approved unless asked."""

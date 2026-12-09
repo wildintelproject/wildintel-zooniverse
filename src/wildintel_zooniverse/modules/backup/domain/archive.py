@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """The rules of a backup: what it holds, which names its files may have and what a config keeps in it.
 
 A backup is a ``.zip`` of JSON files: ``manifest.json``, ``configs/<id>.json`` and, when asked for,

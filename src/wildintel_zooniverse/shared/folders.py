@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """Where the app keeps its files. Read these as attributes of the module (``folders.get_reports_dir()``), never import the
 names, so they can be pointed elsewhere."""
 from __future__ import annotations

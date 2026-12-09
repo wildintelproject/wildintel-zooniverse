@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Project: https://github.com/wildintelproject/wildintel-zooniverse
 /** Back, level with the button that goes on: to the step before, or — from the first step — out of the task. */
 export default function BackButton({ onClick, disabled = false }: { onClick: () => void; disabled?: boolean }) {
   return (

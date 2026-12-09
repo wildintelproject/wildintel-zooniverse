@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """Reading ids from what a user loads or pastes — the same rules as the web
 app's frontend/src/lib/mediaIds.ts, for the command-line app:
   - a plain list — one per line, or separated by commas, spaces, "|"…;

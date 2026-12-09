@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """Update metadata of a Zooniverse subject set's subjects from Trapper —
 wildintel-tools' update-metadata (TrapperZooniverseConnector.
 update_subject_metadata), e.g. for subjects uploaded by older tools.

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """The shape of settings.toml (domain.models.Settings), validated with Pydantic: each section, its fields, their descriptions and which are
 secrets (``json_schema_extra={"secret": True}``)."""
 from __future__ import annotations

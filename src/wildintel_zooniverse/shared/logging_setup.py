@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """The app's logging: to the console and to a rotating log file next to
 settings.toml (folders.get_logs_dir()), at the level the settings page sets
 (GENERAL.log_level) — changed on the fly when it's saved (apply_level).

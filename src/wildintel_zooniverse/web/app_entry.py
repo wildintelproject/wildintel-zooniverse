@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """Entry point when running as a bundled executable (PyInstaller): with no
 arguments, the web app; with any, the command-line app — one executable for
 both (`wildintel-zooniverse import --help`)."""

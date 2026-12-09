@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """The layers of the modules keep to themselves — checked on the imports of their files.
 
 - The domain of a module is plain Python: no framework, no file or network, nothing of an adapter.

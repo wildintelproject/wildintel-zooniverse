@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """/api/trapper — Trapper navigation (research project -> classification
 project -> collection -> deployments). No server-side session: every
 endpoint resolves credentials fresh (modules.trapper)."""

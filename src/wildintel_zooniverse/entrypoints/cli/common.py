@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """What every command of the command-line app shares: the console, friendly
 errors, credentials (settings.toml's — see `config`), id options, and the
 Trapper selection resolved from ids — the web wizard's own record, so both

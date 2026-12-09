@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """The API describes itself: /openapi.json, which /docs reads, is generated.
 
 A router with Dishka's route class can't use ``from __future__ import annotations``: the route wraps each endpoint, and FastAPI

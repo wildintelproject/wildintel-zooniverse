@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 # PyInstaller spec — the one every platform builds with (see the release
 # workflow and `wzcli package build`). Run from the repository's root, after
 # building the frontend (frontend/dist):

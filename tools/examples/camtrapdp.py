@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
 """Writes examples/camtrapdp: small synthetic Camtrap DP packages, as folders and as zips, to try the upload from a
 package. Not real field data: the images are placeholders.
 
