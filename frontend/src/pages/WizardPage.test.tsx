@@ -225,10 +225,15 @@ describe('WizardPage', () => {
     expect(await screen.findByRole('heading', { name: 'Review and upload' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'What is going to be done' })).toBeInTheDocument()
     expect(screen.getByText('Nothing is sent until you confirm')).toBeInTheDocument()
-    expect(screen.getByText(/Gap over 120 s/)).toBeInTheDocument()
-    // (the Zooniverse step stays mounted behind, with the project's label)
-    expect(screen.getAllByText('European Camera Trap Project').at(-1)).toBeInTheDocument()
-    expect(screen.getByText(DESTINATION.subject_set_name)).toBeInTheDocument()
+    // the groups of the plan come closed, each in a line
+    const plan = within(screen.getByRole('region', { name: 'What is going to be done' }))
+    expect(plan.getByText(/A gap over 120 s starts a new sequence/)).toBeInTheDocument()
+    expect(plan.getByText(`European Camera Trap Project → ${DESTINATION.subject_set_name}`)).toBeInTheDocument()
+    expect(plan.queryByRole('table')).not.toBeInTheDocument()
+    await userEvent.click(plan.getByRole('button', { name: /Zooniverse/ }))
+    expect(plan.getByRole('table', { name: 'Zooniverse' })).toHaveTextContent(DESTINATION.subject_set_name)
+    await userEvent.click(plan.getByRole('button', { name: /Sequences/ }))
+    expect(plan.getByText(/Gap over 120 s/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^dry run$/i })).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: /^back$/i }))
@@ -290,7 +295,7 @@ describe('WizardPage', () => {
   it('resumes a session with its destination set on the upload step, and can go back to it', async () => {
     render(<WizardPage resumeSession={DESTINATION_SESSION} />)
     expect(screen.getByRole('heading', { name: 'Review and upload' })).toBeInTheDocument()
-    expect(screen.getByText(DESTINATION.subject_set_name)).toBeInTheDocument()
+    expect(screen.getByText(new RegExp(`→ ${DESTINATION.subject_set_name}`))).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: /^back$/i }))
     expect(screen.getByText('Where to upload them')).toBeInTheDocument()
