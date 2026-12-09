@@ -49,6 +49,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   be turned off, a segmented progress bar in the wizard and wider pages.
 - **Pages**: every page starts with the same title block (title, what the page is for and a line under
   them), and the header says what the page is beside where you are, on large screens.
+- **What do you want to do?** follows WildINTEL Uploader's menu: a card per task, numbered in the order of
+  the work, and *Utils* in a bar under them.
 - **Settings › General** follows the layout of WildINTEL Uploader: an *About* block with the app's
   name and version, the update check and the links (report a problem, documentation, GitHub, release
   notes), and the log level and the log file together in an *Activity log* card. The log level is

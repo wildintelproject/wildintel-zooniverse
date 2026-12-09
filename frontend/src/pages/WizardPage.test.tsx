@@ -75,6 +75,14 @@ describe('WizardPage', () => {
     expect(screen.getByRole('button', { name: /retrieve classifications/i })).toBeEnabled()
   })
 
+  it('numbers the tasks in the order of the work, with the utilities apart', () => {
+    render(<WizardPage />)
+    const cards = screen.getAllByTestId('task-step').map((step) => step.closest('button'))
+    expect(cards.map((card) => card?.querySelector('strong')?.textContent)).toEqual(['Upload images to Zooniverse', 'Retrieve classifications'])
+    expect(screen.getAllByTestId('task-step').map((step) => step.textContent)).toEqual(['1', '2'])
+    expect(screen.getByRole('button', { name: /open utilities/i }).querySelector('[data-testid="task-step"]')).toBeNull()
+  })
+
   it('retrieving classifications opens its own page, and comes back', async () => {
       render(<WizardPage />)
     await userEvent.click(screen.getByRole('button', { name: /retrieve classifications/i }))

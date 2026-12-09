@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import MediaListsEditor from '../components/MediaListsEditor'
 import OptionCards from '../components/OptionCards'
+import TaskCard, { ArrowIcon, LineIcon, taskCard } from '../components/TaskCard'
 import { PAGE_CLASS, PageTitle } from '../components/PageBar'
 import StepBar from '../components/StepBar'
 import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
@@ -33,10 +34,20 @@ function SmallSpinner() {
   return <div className="w-4 h-4 border border-white/60 border-t-white rounded-full animate-spin" />
 }
 
-const TASK_OPTIONS: Option<Task>[] = [
-  { value: 'upload', emoji: '⬆️', title: 'Upload images to Zooniverse', description: 'Send a set of camera-trap images (a revision) to a Zooniverse project, as a new subject set.', available: true },
-  { value: 'download', emoji: '⬇️', title: 'Retrieve classifications', description: 'Turn the classifications volunteers made in a Zooniverse workflow into a CSV of observations for Trapper.', available: true },
+/** What the menu does, in the order of the work: the images go up first, and their classifications come back later. */
+const TASKS: { value: Task; title: string; subtitle: string; description: string; icon: ReactNode }[] = [
+  {
+    value: 'upload', title: 'Upload images to Zooniverse', subtitle: 'Send camera-trap images to a project',
+    description: 'Pick the images of a Trapper collection, choose which of each sequence are kept and send them to a Zooniverse project, as a new subject set.',
+    icon: <><path d="M20 16.2A4.5 4.5 0 0 0 17.5 8h-1.8A7 7 0 1 0 4 14.9" /><path d="M12 12v9M8 16l4-4 4 4" /></>,
+  },
+  {
+    value: 'download', title: 'Retrieve classifications', subtitle: 'Bring the volunteers’ work back',
+    description: 'Turn the classifications volunteers made in a Zooniverse workflow into a CSV of observations for Trapper.',
+    icon: <><path d="M20 16.2A4.5 4.5 0 0 0 17.5 8h-1.8A7 7 0 1 0 4 14.9" /><path d="M12 12v9M8 17l4 4 4-4" /></>,
+  },
 ]
+const UTILS_ICON = <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
 
 const SOURCE_OPTIONS: Option<SourceType>[] = [
   { value: 'local', emoji: '📁', title: 'Local files', description: 'Upload images already available on this machine.', available: false },
@@ -119,7 +130,6 @@ interface Props {
 
 export default function WizardPage({ resumeSession, onProgressChange }: Props) {
   const [step, setStep] = useState(resumeSession ? RESUME_STEP[resumeSession.phase] : 0)
-  const [task, setTask] = useState<Task | null>(resumeSession?.task ?? null)
   const [source, setSource] = useState<SourceType | null>(resumeSession?.source_type ?? null)
   // The Trapper form's own current selection (null until complete)...
   const [selection, setSelection] = useState<TrapperSelection | null>(null)
@@ -232,7 +242,6 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
 
   function handleStartOver() {
     setStep(0)
-    setTask(null)
     setSource(null)
     setSelection(null)
     setSession(null)
@@ -246,7 +255,7 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
   return (
     <div className={PAGE_CLASS}>
       {utilsOpen && <UtilsPage onBack={() => setUtilsOpen(false)} />}
-      {exportOpen && <ExportClassificationsPage onBack={() => { setExportOpen(false); setTask(null) }} />}
+      {exportOpen && <ExportClassificationsPage onBack={() => setExportOpen(false)} />}
       <div className={utilsOpen || exportOpen ? 'hidden' : ''}>
         {/* Step indicator — not on the first screen: nothing has started yet */}
         {step > 0 && (
@@ -259,23 +268,26 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
         {/* ── Step 0: task ── */}
         {step === 0 && (
           <div>
-            <PageTitle title="What do you want to do?" description="Upload images to a Zooniverse project, or retrieve the classifications volunteers made there." />
-            <OptionCards
-              options={TASK_OPTIONS} selected={task}
-              onChoose={(value) => {
-                setTask(value)
-                // Retrieving classifications is a page of its own, not the wizard's steps.
-                if (value === 'download') setExportOpen(true)
-                else setStep(1)
-              }}
-            />
-            <button
-              type="button" onClick={() => setUtilsOpen(true)}
-              className="mt-4 w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 border-dashed border-zinc-300 dark:border-zinc-700 text-sm text-zinc-600 dark:text-zinc-300 hover:border-blue-500 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors"
-            >
-              <span className="text-lg">🧰</span>
-              <strong>Utils</strong>
-              <span className="text-zinc-500 dark:text-zinc-400">— update metadata, download subject sets, validation &amp; audit</span>
+            <PageTitle title="What do you want to do?" description="Choose one of the following." />
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {TASKS.map((t, i) => (
+                <TaskCard
+                  key={t.value} number={i + 1} icon={t.icon} title={t.title} subtitle={t.subtitle} description={t.description}
+                  onClick={() => {
+                    // Retrieving classifications is a page of its own, not the wizard's steps.
+                    if (t.value === 'download') setExportOpen(true)
+                    else setStep(1)
+                  }}
+                />
+              ))}
+            </div>
+            <button type="button" onClick={() => setUtilsOpen(true)} className={`${taskCard} mt-4 w-full flex items-center gap-4 px-5 py-4 text-left`}>
+              <span className="w-10 h-10 flex items-center justify-center rounded-xl bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300 shrink-0"><LineIcon>{UTILS_ICON}</LineIcon></span>
+              <span className="flex-1 min-w-0">
+                <strong className="block text-sm text-zinc-900 dark:text-zinc-100">Utils</strong>
+                <span className="block text-xs text-zinc-500 dark:text-zinc-400">Maintenance and checks: update metadata, download subject sets, validation &amp; audit, subjects.</span>
+              </span>
+              <span className="inline-flex items-center gap-2 px-4 h-9 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-sm font-medium text-zinc-800 dark:text-zinc-200 shrink-0">Open utilities <ArrowIcon /></span>
             </button>
           </div>
         )}
