@@ -17,6 +17,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## Upcoming release
 
 #### Added
+- **Zooniverse step redesigned** as in wildintel-uploader: the account in use, the project with its id,
+  subject sets and a link to its Lab, and the subject set as two cards with whether its name is free.
+- **Filters step redesigned** as in wildintel-uploader: cards with the usual values, the frames kept, switches
+  for the rules, a live estimate and the media lists as two cards. What was chosen in the earlier steps shows
+  as chips under the steps bar.
+- **Initial setup** wizard: the way of working, the Trapper and Zooniverse accounts (each checked) and the
+  default projects, reviewed before anything is saved. It opens by itself when no account is saved, and is
+  in Utilities. The research project is chosen with the selector at the top of the page, not in each form.
 - **Normal and expert modes** (Settings › General): normal, the default, hides the advanced options;
   expert shows them all. In normal mode the upload has no Filters step (the criteria of Settings › Sequences
   apply) and no choice of deployments. A research project selector sits at the top of the page, and Settings
@@ -120,7 +128,7 @@ Please refer to the latest release for the most up-to-date information.
 - **Analyze sequences** on the filters step: each deployment's sequences and what becomes of each
   image (uploaded, not sampled, removed as a human or a vehicle), with a CSV download —
   wildintel-tools' `analyze-sequences`, with the upload's own criteria.
-- **Media lists** for the upload: only these images, and never these — typed in or loaded from a
+- **Media lists** for the upload (in the Filters step): only these images, and never these — typed in or loaded from a
   file (a list of ids, a CSV, or a validation report's missing images), kept in the session.
 - Option to **skip the images already in the subject set**, whoever uploaded them — slow: the
   subject set's subjects are listed first.

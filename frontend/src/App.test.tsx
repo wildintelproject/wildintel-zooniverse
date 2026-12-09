@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import App from './App'
 import { api } from './api'
 import { APP_SETTINGS } from './test/fixtures'
@@ -30,5 +31,15 @@ describe('App', () => {
     render(<App />)
     expect(await screen.findByText(/what do you want to do/i)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /get started/i })).not.toBeInTheDocument()
+  })
+
+  it('opens on the initial setup when no account is saved, and the welcome page once it is skipped', async () => {
+    mockedApi.getSettings.mockResolvedValue({
+      ...APP_SETTINGS, TRAPPER: { ...APP_SETTINGS.TRAPPER, base_url: null, user_name: null, has_password: false },
+    })
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: 'Initial setup' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Skip for now' }))
+    expect(await screen.findByRole('button', { name: /get started/i })).toBeInTheDocument()
   })
 })

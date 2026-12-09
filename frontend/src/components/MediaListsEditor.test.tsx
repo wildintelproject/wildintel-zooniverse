@@ -20,7 +20,6 @@ describe('MediaListsEditor', () => {
   it('saves a blacklist typed in, once left', async () => {
     const onSaved = vi.fn()
     render(<MediaListsEditor session={DESTINATION_SESSION} onSaved={onSaved} />)
-    await userEvent.click(screen.getByRole('button', { name: /media lists/i }))
 
     await userEvent.type(screen.getByLabelText('Never these images'), '12, 7 x 12')
     expect(screen.getByText('not an id, ignored', { exact: false })).toBeInTheDocument()
@@ -29,12 +28,11 @@ describe('MediaListsEditor', () => {
     expect(mockedApi.saveMediaLists).toHaveBeenCalledWith('task-1', null, [7, 12])
     expect(await screen.findByText('Saved in the session.')).toBeInTheDocument()
     expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ media_lists: { include: null, exclude: [7, 12] } }))
-    expect(screen.getByText('never 2 image(s)')).toBeInTheDocument()
+    expect(screen.getByText('2 IDs')).toBeInTheDocument()
   })
 
   it('loads a whitelist from a file — here, the validation report', async () => {
     render(<MediaListsEditor session={DESTINATION_SESSION} onSaved={vi.fn()} />)
-    await userEvent.click(screen.getByRole('button', { name: /media lists/i }))
     await userEvent.click(screen.getByRole('checkbox', { name: /upload only some images/i }))
     expect(mockedApi.saveMediaLists).toHaveBeenLastCalledWith('task-1', [], [])
 
@@ -43,12 +41,13 @@ describe('MediaListsEditor', () => {
 
     expect(await screen.findByLabelText('Only these images')).toHaveValue('4\n30')
     expect(mockedApi.saveMediaLists).toHaveBeenLastCalledWith('task-1', [4, 30], [])
-    expect(screen.getByText('only 2 image(s)')).toBeInTheDocument()
+    expect(screen.getByText('2 IDs')).toBeInTheDocument()
   })
 
   it("starts from the session's own lists, and can clear them", async () => {
     render(<MediaListsEditor session={{ ...DESTINATION_SESSION, media_lists: { include: [1, 2], exclude: [9] } }} onSaved={vi.fn()} />)
-    expect(screen.getByText('only 2 image(s) · never 1 image(s)')).toBeInTheDocument()
+    expect(screen.getByText('2 IDs')).toBeInTheDocument()
+    expect(screen.getByText('1 IDs')).toBeInTheDocument()
     expect(screen.getByLabelText('Only these images')).toHaveValue('1\n2')
 
     await userEvent.click(screen.getAllByRole('button', { name: 'Clear' })[1])

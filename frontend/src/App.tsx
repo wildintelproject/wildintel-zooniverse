@@ -4,6 +4,7 @@ import { TrailProvider } from './components/Trail'
 import Footer from './components/Footer'
 import ResumeSessionsPage from './pages/ResumeSessionsPage'
 import SettingsPage from './pages/SettingsPage'
+import SetupWizardPage from './pages/SetupWizardPage'
 import { PreferencesContext, SHOW_EVERYTHING, preferencesOf } from './lib/preferences'
 import type { Preferences } from './lib/preferences'
 import WelcomePage from './pages/WelcomePage'
@@ -35,6 +36,9 @@ export default function App() {
   const [wizardBusy, setWizardBusy] = useState(false)
   // Whether the welcome page is turned off (GENERAL.show_welcome); null until the settings have been read.
   const [welcomeOff, setWelcomeOff] = useState<boolean | null>(null)
+  // No account saved at all: the app has not been set up yet, and opens on the initial setup (until it is done or skipped).
+  const [needsSetup, setNeedsSetup] = useState(false)
+  const [setupSkipped, setSetupSkipped] = useState(false)
   // What the settings say that shapes the screens (mode, default projects), read with them.
   const [preferences, setPreferences] = useState<Preferences>(SHOW_EVERYTHING)
   // Read again after one is changed from the header.
@@ -50,8 +54,13 @@ export default function App() {
   useEffect(() => {
     if (settingsOpen) return
     api.getSettings()
-      .then((s) => { setWelcomeOff(s.GENERAL.show_welcome === false); setPreferences(preferencesOf(s)) })
-      .catch(() => { setWelcomeOff(false); setPreferences(SHOW_EVERYTHING) })
+      .then((s) => {
+        setWelcomeOff(s.GENERAL.show_welcome === false)
+        setPreferences(preferencesOf(s))
+        const trapper = Boolean(s.TRAPPER.base_url && s.TRAPPER.user_name && s.TRAPPER.has_password)
+        setNeedsSetup(!trapper && !(s.ZOONIVERSE.user_name && s.ZOONIVERSE.has_password))
+      })
+      .catch(() => { setWelcomeOff(false); setPreferences(SHOW_EVERYTHING); setNeedsSetup(false) })
   }, [settingsOpen, run])
 
   useEffect(() => {
@@ -126,7 +135,9 @@ export default function App() {
       <main className="flex-1">
         {settingsOpen && <SettingsPage onClose={() => setSettingsOpen(false)} />}
         <div className={settingsOpen ? 'hidden' : ''}>
-          {started
+          {needsSetup && !setupSkipped && !started
+            ? <SetupWizardPage onDone={() => setNeedsSetup(false)} onSkip={() => setSetupSkipped(true)} />
+            : started
             ? <WizardPage key={run} resumeSession={resumeSession ?? undefined} onProgressChange={setWizardBusy} />
             : showResumeScreen
               ? (

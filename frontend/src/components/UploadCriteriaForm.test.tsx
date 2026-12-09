@@ -74,7 +74,10 @@ describe('UploadCriteriaForm', () => {
     preview.send(PREVIEW_ROWS[1])
     preview.finish()
     expect(await screen.findByText('Total')).toBeInTheDocument()
-    expect(screen.getByText(/of 350 images would be uploaded/)).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Live estimate' })).toHaveTextContent('350 source images → 220 images kept (70 sequences) · 37.1% reduced')
+    expect(screen.getByText('-50 not eligible')).toBeInTheDocument()
+    expect(screen.getByText('-76 sequence cap')).toBeInTheDocument()
+    expect(screen.getByText('-4 empty/human/vehicle')).toBeInTheDocument()
     expect(screen.queryByText(/deployments counted/)).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /count again/i })).toBeInTheDocument()
   })
@@ -96,7 +99,7 @@ describe('UploadCriteriaForm', () => {
     expect(await screen.findByText(/can be uploaded: their file is public/)).toHaveTextContent('(classified or not)')
 
     await userEvent.click(screen.getByRole('checkbox', { name: /only classified/i }))
-    await userEvent.click(screen.getByRole('button', { name: /^preview$/i }))
+    await userEvent.click(screen.getByRole('button', { name: /^preview sequences/i }))
     preview.send(PREVIEW_ROWS[0])
     expect(await screen.findByText(/can be uploaded: their file is public/)).toHaveTextContent(/other than .unclassified/)
   })
@@ -123,7 +126,7 @@ describe('UploadCriteriaForm', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: /only classified/i }))
     expect(preview.signal?.aborted).toBe(true)
     expect(screen.queryByText('R0033-DONA_0001_A')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^preview$/i })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /^preview sequences/i })).toBeEnabled()
   })
 
   it('shows an error midway, keeping the deployments counted before it', async () => {
@@ -173,11 +176,31 @@ describe('UploadCriteriaForm', () => {
         <UploadCriteriaForm selection={SELECTION} initial={DEFAULT_CRITERIA} onCriteriaChange={vi.fn()} />
       </PreferencesContext.Provider>,
     )
-    expect(screen.getByRole('button', { name: /^preview$/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^preview sequences/i })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /analyze sequences/i })).not.toBeInTheDocument()
     unmount()
 
     renderForm()
     expect(screen.getByRole('button', { name: /analyze sequences/i })).toBeInTheDocument()
+  })
+
+  it('offers the usual values, and says which frames of a sequence are kept', async () => {
+    const onChange = vi.fn()
+    render(<UploadCriteriaForm selection={SELECTION} initial={DEFAULT_CRITERIA} onCriteriaChange={onChange} />)
+    const frames = () => within(screen.getByLabelText('Sampled frames')).getAllByText(/^(\d(st|nd|rd|th)|Middle|Last|…|Every image)$/).map((f) => f.textContent)
+    expect(frames()).toEqual(['1st', '2nd', '3rd', 'Middle', 'Last'])
+
+    await userEvent.click(within(screen.getByRole('group', { name: 'Usual gaps' })).getByRole('button', { name: '120s' }))
+    expect(screen.getByLabelText(/max\. gap within a sequence/i)).toHaveValue('120')
+    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_CRITERIA, max_interval: 120 })
+
+    await userEvent.click(within(screen.getByRole('group', { name: 'Usual counts' })).getByRole('button', { name: '3' }))
+    expect(frames()).toEqual(['1st', 'Middle', 'Last'])
+    expect(screen.getByText('Max 3 / seq')).toBeInTheDocument()
+
+    await userEvent.click(within(screen.getByRole('group', { name: 'Usual counts' })).getByRole('button', { name: 'All' }))
+    expect(screen.getByLabelText(/images per sequence/i)).toHaveValue('All')
+    expect(frames()).toEqual(['Every image'])
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ images_per_sequence: 100000 }))
   })
 })

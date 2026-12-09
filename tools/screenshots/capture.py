@@ -92,6 +92,14 @@ def task(page: Page) -> None:
     save(page, "task")
 
 
+@shot("quick-guide")
+def quick_guide(page: Page) -> None:
+    to_task(page)
+    page.get_by_role("button", name="Quick guide").click()
+    expect(page.get_by_role("dialog", name="Quick guide")).to_be_visible()
+    save(page, "quick-guide")
+
+
 def to_images(page: Page) -> None:
     to_task(page)
     page.get_by_text("Upload images to Zooniverse").click()
@@ -147,7 +155,7 @@ def step_zooniverse(page: Page) -> None:
 def to_upload(page: Page) -> None:
     to_zooniverse(page)
     page.get_by_role("button", name="Next").click()
-    expect(page.get_by_role("heading", name="Upload to Zooniverse")).to_be_visible()
+    expect(page.get_by_role("heading", name="Review and upload")).to_be_visible()
 
 
 @shot("step-upload")
@@ -240,6 +248,16 @@ def utils(page: Page) -> None:
     to_task(page)
     page.get_by_role("button", name="Utils").click()
     save(page, "utils")
+
+
+@shot("setup")
+def setup(page: Page) -> None:
+    to_task(page)
+    page.get_by_role("button", name="Utils").click()
+    page.get_by_text("Initial setup").first.click()
+    expect(page.get_by_role("heading", name="Initial setup")).to_be_visible()
+    page.get_by_role("button", name="Next").click()
+    save(page, "setup")
 
 
 def pick_subject_set(page: Page, name: str | re.Pattern) -> None:

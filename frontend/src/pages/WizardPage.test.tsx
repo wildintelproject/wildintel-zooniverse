@@ -78,6 +78,23 @@ describe('WizardPage', () => {
     expect(screen.getByRole('button', { name: /retrieve classifications/i })).toBeEnabled()
   })
 
+  it('has a Quick guide at the right of the title, with the work from end to end — shut with its cross or Escape', async () => {
+    render(<WizardPage />)
+    const button = screen.getByRole('button', { name: 'Quick guide' })
+    expect(screen.queryByRole('dialog', { name: 'Quick guide' })).not.toBeInTheDocument()
+
+    await userEvent.click(button)
+    const panel = within(screen.getByRole('dialog', { name: 'Quick guide' }))
+    expect(panel.getAllByRole('heading', { level: 3 }).map((h) => h.textContent))
+      .toEqual(['Set up your accounts', 'Upload images to Zooniverse', 'Retrieve classifications'])
+
+    await userEvent.click(panel.getByRole('button', { name: 'Close the quick guide' }))
+    expect(screen.queryByRole('dialog', { name: 'Quick guide' })).not.toBeInTheDocument()
+    await userEvent.click(button)
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Quick guide' })).not.toBeInTheDocument()
+  })
+
   it('numbers the tasks in the order of the work, with the utilities apart', () => {
     render(<WizardPage />)
     const cards = screen.getAllByTestId('task-step').map((step) => step.closest('button'))
@@ -144,6 +161,7 @@ describe('WizardPage', () => {
 
     expect(mockedApi.saveSelection).toHaveBeenCalledWith(expect.objectContaining({ all_deployments: true }), undefined)
     expect(await screen.findByText('Choose which images to upload')).toBeInTheDocument()
+    expect(screen.getByText(/^All 2 · 350 images/)).toBeInTheDocument()
     expect(screen.getByLabelText(/max\. gap within a sequence/i)).toHaveValue('90')
   })
 
@@ -167,7 +185,7 @@ describe('WizardPage', () => {
     await userEvent.clear(await screen.findByLabelText(/images per sequence/i))
     await userEvent.type(screen.getByLabelText(/images per sequence/i), '3')
     await userEvent.click(screen.getByRole('checkbox', { name: /remove vehicles/i }))
-    await userEvent.click(screen.getByRole('button', { name: /^next/i }))
+    await userEvent.click(screen.getByRole('button', { name: /^next: zooniverse setup/i }))
 
     expect(mockedApi.saveCriteria).toHaveBeenCalledWith('task-1', {
       max_interval: 90, images_per_sequence: 3, only_classified: false, remove_middle_humans: true, remove_middle_vehicles: true,
@@ -190,7 +208,9 @@ describe('WizardPage', () => {
     await userEvent.click(screen.getByRole('button', { name: /^next/i }))
 
     expect(mockedApi.saveDestination).toHaveBeenCalledWith('task-1', DESTINATION)
-    expect(await screen.findByRole('heading', { name: 'Upload to Zooniverse' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Review and upload' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'What is going to be done' })).toBeInTheDocument()
+    expect(screen.getByText('Nothing is sent until you confirm')).toBeInTheDocument()
     expect(screen.getByText(/Gap over 120 s/)).toBeInTheDocument()
     expect(screen.getByText('European Camera Trap Project')).toBeInTheDocument()
     expect(screen.getByText(DESTINATION.subject_set_name)).toBeInTheDocument()
@@ -227,6 +247,18 @@ describe('WizardPage', () => {
     expect(screen.getByText(/· 150 images/)).toBeInTheDocument()
   })
 
+  it('tells what was chosen under the steps bar, with the details a press away', async () => {
+    render(<WizardPage resumeSession={SESSION} />)
+    const bar = within(await screen.findByRole('region', { name: 'What you chose' }))
+    expect(bar.getByText('https://trapper.example.org')).toBeInTheDocument()
+    expect(bar.getByText('Doñana')).toBeInTheDocument()
+    expect(bar.getByText('R0033')).toBeInTheDocument()
+    expect(bar.getByText(/^All 2/)).toBeInTheDocument()
+    expect(bar.queryByRole('table')).not.toBeInTheDocument()
+    await userEvent.click(bar.getByRole('button', { name: /details/i }))
+    expect(bar.getByRole('table')).toBeInTheDocument()
+  })
+
   it('resumes a session with only its images chosen on the filters step', () => {
     render(<WizardPage resumeSession={SESSION} />)
     expect(screen.getByText('Choose which images to upload')).toBeInTheDocument()
@@ -240,7 +272,7 @@ describe('WizardPage', () => {
 
   it('resumes a session with its destination set on the upload step, and can go back to it', async () => {
     render(<WizardPage resumeSession={DESTINATION_SESSION} />)
-    expect(screen.getByRole('heading', { name: 'Upload to Zooniverse' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Review and upload' })).toBeInTheDocument()
     expect(screen.getByText(DESTINATION.subject_set_name)).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: /^back$/i }))
@@ -263,7 +295,7 @@ describe('WizardPage', () => {
       normal(<WizardPage />)
       await reachImagesStep()
       expect(within(screen.getByRole('list', { name: 'Steps' })).getAllByRole('listitem').map((l) => l.textContent))
-        .toEqual(['01Source›', '02Images›', '03Zooniverse›', '04Upload'])
+        .toEqual(['01Source›', '02Images›', '03Zooniverse›', '04Review and upload'])
 
       await userEvent.type(await screen.findByLabelText('Research project'), 'Doñana')
       await userEvent.click(await screen.findByRole('option', { name: 'DONA — Doñana' }))

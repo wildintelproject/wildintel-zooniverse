@@ -4,6 +4,7 @@ import MediaListsEditor from '../components/MediaListsEditor'
 import OptionCards from '../components/OptionCards'
 import TaskCard, { ArrowIcon, LineIcon, taskCard } from '../components/TaskCard'
 import { PAGE_CLASS, PageTitle } from '../components/PageBar'
+import QuickGuide, { QuickGuideButton } from '../components/QuickGuide'
 import StepBar from '../components/StepBar'
 import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
 import type { Option } from '../components/OptionCards'
@@ -12,6 +13,7 @@ import ExportClassificationsPage from './ExportClassificationsPage'
 import UtilsPage from './UtilsPage'
 import UploadCriteriaForm from '../components/UploadCriteriaForm'
 import UploadRunPanel from '../components/UploadRunPanel'
+import { ChoicesBar, RunPlan } from '../components/RunSummary'
 import ZooniverseDestinationForm from '../components/ZooniverseDestinationForm'
 import { useExpert } from '../lib/preferences'
 import { api } from '../api'
@@ -19,7 +21,7 @@ import { DEFAULT_CRITERIA, isCamtrap } from '../types'
 import type { CamtrapSelection, Selection, SessionSummary, SourceType, Task, TrapperSelection, UploadCriteria, ZooniverseDestination } from '../types'
 
 // The task choice (step 0) isn't one of them: the indicator starts at Source.
-const STEP_LABELS = ['Source', 'Images', 'Filters', 'Zooniverse', 'Upload']
+const STEP_LABELS = ['Source', 'Images', 'Filters', 'Zooniverse', 'Review and upload']
 /** What each step is for, said beside the path in the header. */
 const STEP_DESCRIPTIONS = [
   'Where the images come from', 'Which images to send', 'Which images of each sequence are kept', 'The project and subject set they go to',
@@ -56,93 +58,6 @@ const SOURCE_OPTIONS: Option<SourceType>[] = [
   { value: 'camtrapdp', emoji: '📦', title: 'Camtrap DP package', description: 'Upload the images of a Camtrap DP package, from a folder of this computer or from the address of its zip.', available: true },
 ]
 
-function PackageSelectionSummary({ selection }: { selection: CamtrapSelection }) {
-  return (
-    <div className="p-4 rounded-lg border border-zinc-200 dark:border-zinc-700">
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-        <dt className="text-zinc-500 dark:text-zinc-400">Camtrap DP</dt>
-        <dd className="text-zinc-800 dark:text-zinc-200">{selection.title}</dd>
-        <dt className="text-zinc-500 dark:text-zinc-400">{selection.source === 'folder' ? 'Folder' : 'Address'}</dt>
-        <dd className="text-zinc-800 dark:text-zinc-200 font-mono break-all">{selection.location}</dd>
-        <dt className="text-zinc-500 dark:text-zinc-400">Not public images</dt>
-        <dd className="text-zinc-800 dark:text-zinc-200">{selection.include_private ? 'Uploaded too' : 'Left out'}</dd>
-        <dt className="text-zinc-500 dark:text-zinc-400">Deployments</dt>
-        <dd className="text-zinc-800 dark:text-zinc-200">
-          {selection.deployments.length} selected
-          <div className="font-mono text-xs text-zinc-500 dark:text-zinc-400 mt-1">{selection.deployments.join(', ')}</div>
-        </dd>
-      </dl>
-    </div>
-  )
-}
-
-function SelectionSummary({ selection }: { selection: Selection }) {
-  if (isCamtrap(selection)) return <PackageSelectionSummary selection={selection} />
-  return (
-    <div className="p-4 rounded-lg border border-zinc-200 dark:border-zinc-700">
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-        <dt className="text-zinc-500 dark:text-zinc-400">Trapper</dt>
-        <dd className="text-zinc-800 dark:text-zinc-200 font-mono break-all">{selection.url}</dd>
-        <dt className="text-zinc-500 dark:text-zinc-400">Research project</dt>
-        <dd className="text-zinc-800 dark:text-zinc-200">{selection.research_project.name}</dd>
-        <dt className="text-zinc-500 dark:text-zinc-400">Classification project</dt>
-        <dd className="text-zinc-800 dark:text-zinc-200">{selection.classification_project.name}</dd>
-        <dt className="text-zinc-500 dark:text-zinc-400">Collection</dt>
-        <dd className="text-zinc-800 dark:text-zinc-200">{selection.collection.name}</dd>
-        <dt className="text-zinc-500 dark:text-zinc-400">Deployments</dt>
-        <dd className="text-zinc-800 dark:text-zinc-200">
-          {selection.all_deployments ? `All ${selection.deployments.length}` : `${selection.deployments.length} selected`}
-          {selection.deployments.every((d) => d.image_count != null) && (
-            <span className="text-zinc-500 dark:text-zinc-400">
-              {' '}· {selection.deployments.reduce((sum, d) => sum + (d.image_count ?? 0), 0).toLocaleString()} images
-            </span>
-          )}
-          <div className="font-mono text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-            {selection.deployments.map((d) => d.deployment_id).join(', ')}
-          </div>
-        </dd>
-      </dl>
-    </div>
-  )
-}
-
-function DestinationSummary({ destination }: { destination: ZooniverseDestination }) {
-  return (
-    <div className="mt-4 p-4 rounded-lg border border-zinc-200 dark:border-zinc-700">
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-        <dt className="text-zinc-500 dark:text-zinc-400">Zooniverse project</dt>
-        <dd className="text-zinc-800 dark:text-zinc-200">
-          {destination.project.name} <span className="text-zinc-500 dark:text-zinc-400 font-mono text-xs">{destination.project.slug}</span>
-        </dd>
-        <dt className="text-zinc-500 dark:text-zinc-400">Subject set</dt>
-        <dd className="text-zinc-800 dark:text-zinc-200 font-mono break-all">{destination.subject_set_name}</dd>
-      </dl>
-    </div>
-  )
-}
-
-function CriteriaSummary({ criteria }: { criteria: UploadCriteria }) {
-  const removed = [criteria.remove_middle_humans && 'humans', criteria.remove_middle_vehicles && 'vehicles'].filter(Boolean)
-  return (
-    <div className="mt-4 p-4 rounded-lg border border-zinc-200 dark:border-zinc-700">
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-        <dt className="text-zinc-500 dark:text-zinc-400">Sequences</dt>
-        <dd className="text-zinc-800 dark:text-zinc-200">
-          Gap over {criteria.max_interval} s starts a new one · {criteria.images_per_sequence} images each
-        </dd>
-        <dt className="text-zinc-500 dark:text-zinc-400">Images</dt>
-        <dd className="text-zinc-800 dark:text-zinc-200">{criteria.only_classified ? 'Classified only' : 'Classified or not'}</dd>
-        <dt className="text-zinc-500 dark:text-zinc-400">Middle sequences</dt>
-        <dd className="text-zinc-800 dark:text-zinc-200">{removed.length ? `Without ${removed.join(' or ')}` : 'Nothing removed'}</dd>
-        <dt className="text-zinc-500 dark:text-zinc-400">Empty sequences</dt>
-        <dd className="text-zinc-800 dark:text-zinc-200">
-          {criteria.collapse_empty_sequences ? 'Collapsed to their second image' : 'Kept whole'}
-        </dd>
-      </dl>
-    </div>
-  )
-}
-
 interface Props {
   /** A session left unfinished by an earlier run (see ResumeSessionsPage) —
    * the wizard lands on the step after the one it had reached. */
@@ -155,6 +70,9 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
   const expert = useExpert()
   // The Filters step is for experts: in normal mode the settings' criteria apply.
   const visibleSteps = [1, 2, 3, 4, 5].filter((n) => expert || n !== 3)
+  const [guideOpen, setGuideOpen] = useState(false)
+  // The images the Filters step's preview says are kept, once it has counted them.
+  const [keptImages, setKeptImages] = useState<number | null>(null)
   const [step, setStep] = useState(resumeSession ? RESUME_STEP[resumeSession.phase] : 0)
   const [source, setSource] = useState<SourceType | null>(resumeSession?.source_type ?? null)
   // The Trapper form's own current selection (null until complete)...
@@ -195,7 +113,7 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
     ...(exportOpen
       ? { title: 'Retrieve classifications', icon: TRAIL_ICONS.download, description: 'Zooniverse classifications, as Trapper observations' }
       : step > 0
-        ? { title: STEP_LABELS[step - 1], parents: ['Upload images'], icon: TRAIL_ICONS.upload, description: STEP_DESCRIPTIONS[step - 1] }
+        ? { title: 'Upload images', icon: TRAIL_ICONS.upload, description: STEP_DESCRIPTIONS[step - 1] }
         : { title: 'Choose a task', description: 'What to do with your camera-trap images' }),
   })
   useEffect(() => { onProgressChange?.(inProgress) }, [inProgress, onProgressChange])
@@ -316,13 +234,17 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
           <>
             <PageTitle title="Upload images to Zooniverse" description="Send camera-trap images to a Zooniverse project, as a new subject set." />
             <StepBar labels={visibleSteps.map((n) => STEP_LABELS[n - 1])} current={visibleSteps.indexOf(step)} />
+            {/* What was chosen in the steps before: the images, and from the Zooniverse step the criteria. */}
+            {(step === 3 || step === 4) && session && <ChoicesBar selection={session.selection} criteria={step === 4 ? session.criteria : null} />}
           </>
         )}
 
         {/* ── Step 0: task ── */}
         {step === 0 && (
           <div>
-            <PageTitle title="What do you want to do?" description="Choose one of the following." />
+            <PageTitle title="What do you want to do?" description="Choose one of the following." label="Menu actions"
+                       actions={<QuickGuideButton expanded={guideOpen} onClick={() => setGuideOpen(true)} />} />
+            {guideOpen && <QuickGuide onClose={() => setGuideOpen(false)} />}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {TASKS.map((t, i) => (
                 <TaskCard
@@ -400,13 +322,14 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
             <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">
               Each deployment's images are grouped into sequences by time, and only a few of each sequence are uploaded.
             </p>
-            <div className="mb-6"><SelectionSummary selection={session.selection} /></div>
             {defaultsLoaded && (
               <UploadCriteriaForm
                 selection={session.selection} initial={criteria ?? defaultCriteria} onCriteriaChange={handleCriteriaChange}
-                taskId={session.task_id}
+                taskId={session.task_id} onEstimate={setKeptImages}
               />
             )}
+            {/* Its lists are of Trapper media ids. */}
+            {!isCamtrap(session.selection) && <MediaListsEditor session={session} onSaved={setSession} />}
             {error && <p className="mt-4 text-sm text-red-600 dark:text-red-400">{error}</p>}
           </div>
         )}
@@ -421,7 +344,7 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
             <ZooniverseDestinationForm
               // A new collection means a new default subject set name.
               key={isCamtrap(session.selection) ? session.selection.location : `${session.selection.research_project.pk}-${session.selection.collection.pk}`}
-              selection={session.selection} initial={session.destination} onDestinationChange={handleDestinationChange}
+              selection={session.selection} initial={session.destination} onDestinationChange={handleDestinationChange} expectedImages={keptImages}
             />
             {error && <p className="mt-4 text-sm text-red-600 dark:text-red-400">{error}</p>}
           </div>
@@ -430,15 +353,11 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
         {/* ── Step 5: upload ── */}
         {step === 5 && session && (
           <div>
-            <h4 className="text-lg font-semibold mb-1">Upload to Zooniverse</h4>
+            <h4 className="text-lg font-semibold mb-1">Review and upload</h4>
             <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">
-              All of this is saved in this session — you can close the app and resume it later.
+              Review what is going to be done before you upload: the images, the criteria and where they will go. If something is wrong, go Back and change it.
             </p>
-            <SelectionSummary selection={session.selection} />
-            {session.criteria && <CriteriaSummary criteria={session.criteria} />}
-            {session.destination && <DestinationSummary destination={session.destination} />}
-            {/* Its lists are of Trapper media ids. */}
-            {expert && !isCamtrap(session.selection) && <MediaListsEditor session={session} onSaved={setSession} />}
+            <RunPlan selection={session.selection} criteria={session.criteria ?? null} destination={session.destination ?? null} />
           <div className="mt-6"><UploadRunPanel session={session} /></div>
           </div>
         )}
@@ -457,14 +376,21 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
             {step === 3 && (
               <button type="button" className={btnPrimary} disabled={!criteria || saving} onClick={handleSaveCriteria}>
                 {saving && <SmallSpinner />}
-                {saving ? 'Saving…' : 'Next'}
+                {saving ? 'Saving…' : `Next: Zooniverse setup${keptImages === null ? '' : ` (${keptImages.toLocaleString()} images)`} →`}
               </button>
             )}
             {step === 4 && (
-              <button type="button" className={btnPrimary} disabled={!destination || saving} onClick={handleSaveDestination}>
-                {saving && <SmallSpinner />}
-                {saving ? 'Saving…' : 'Next'}
-              </button>
+              <div className="flex flex-wrap items-center justify-end gap-4">
+                {destination && (
+                  <span className="text-sm text-zinc-500 dark:text-zinc-400">
+                    Ready: <strong className="text-zinc-900 dark:text-zinc-100">{destination.project.name}</strong> → <span className="font-mono">{destination.subject_set_name}</span>
+                  </span>
+                )}
+                <button type="button" className={btnPrimary} disabled={!destination || saving} onClick={handleSaveDestination}>
+                  {saving && <SmallSpinner />}
+                  {saving ? 'Saving…' : 'Next →'}
+                </button>
+              </div>
             )}
             {step === 5 && (
               <button type="button" className={btnOutline} onClick={handleStartOver}>Start over</button>
