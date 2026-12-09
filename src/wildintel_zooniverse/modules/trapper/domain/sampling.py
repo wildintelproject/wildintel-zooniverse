@@ -127,13 +127,6 @@ def split_sequences(candidates: list[Candidate], max_interval: int) -> list[list
     return sequences
 
 
-def filter_middle_sequences(sequences: list[list[Candidate]], removed_types: set[str]) -> list[list[Candidate]]:
-    if not removed_types or len(sequences) <= 2:
-        return sequences
-    middle = ([c for c in seq if not c.observation_types & removed_types] for seq in sequences[1:-1])
-    return [sequences[0], *(seq for seq in middle if seq), sequences[-1]]
-
-
 def sample_sequence(sequence: list[Candidate], n: int) -> list[Candidate]:
     if len(sequence) <= n:
         return sequence
@@ -180,7 +173,7 @@ def select_deployment(
     result.sequences = len(sequences)
 
     removed_types = {t for t, on in (("human", criteria.remove_middle_humans), ("vehicle", criteria.remove_middle_vehicles)) if on}
-    # The same as filter_middle_sequences + sample_sequence, sequence by
+    # The same as removing the types from the middle sequences + sample_sequence, sequence by
     # sequence, so each image's fate can be told.
     filtering = bool(removed_types) and len(sequences) > 2
     details: list[SequenceDetail] = []
