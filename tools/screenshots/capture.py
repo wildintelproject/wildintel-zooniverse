@@ -200,6 +200,11 @@ def choose(page: Page, label: str, option: str | re.Pattern) -> None:
     page.get_by_role("option", name=option).first.click()
 
 
+def pick_project(page: Page) -> None:
+    """The Zooniverse project, from the table of the account's projects (labels)."""
+    pick(page, "European Camera Trap Project")
+
+
 def pick(page: Page, name: str | re.Pattern) -> None:
     """A label of a table of labels: press it to pick it."""
     page.get_by_role("button", name=re.compile(rf"^Pick {name.pattern if isinstance(name, re.Pattern) else re.escape(name)}")).first.click()
@@ -213,7 +218,7 @@ def to_classifications(page: Page) -> None:
 
 def classifications_zooniverse(page: Page) -> None:
     to_classifications(page)
-    choose(page, "Project", re.compile("European Camera Trap Project"))
+    pick_project(page)
     choose(page, "Workflow", re.compile("Species identification \\(#29186\\)"))
     expect(page.get_by_text("Use the available export")).to_be_visible()
 
@@ -246,13 +251,35 @@ def classifications_trapper_shot(page: Page) -> None:
          bottom=page.get_by_role("button", name="Continue to export", exact=True))
 
 
-@shot("export")
-def export(page: Page) -> None:
+def classifications_options(page: Page) -> None:
     classifications_trapper(page)
     page.get_by_role("button", name="Continue to export", exact=True).click()
+    expect(page.get_by_role("button", name="Continue to review", exact=True)).to_be_visible()
+
+
+@shot("classifications-options")
+def classifications_options_shot(page: Page) -> None:
+    classifications_options(page)
+    save(page, "classifications-options", top=heading(page, "Options"),
+         bottom=page.get_by_role("button", name="Continue to review", exact=True))
+
+
+@shot("classifications-review")
+def classifications_review(page: Page) -> None:
+    classifications_options(page)
+    page.get_by_role("button", name="Continue to review", exact=True).click()
+    expect(page.get_by_role("button", name="Export classifications", exact=True)).to_be_visible()
+    save(page, "classifications-review", top=heading(page, "Review and export"),
+         bottom=page.get_by_role("button", name="Export classifications", exact=True))
+
+
+@shot("export")
+def export(page: Page) -> None:
+    classifications_options(page)
+    page.get_by_role("button", name="Continue to review", exact=True).click()
     page.get_by_role("button", name="Export classifications", exact=True).click()
     expect(page.get_by_role("button", name="Import into Trapper")).to_be_visible()
-    save(page, "export", top=heading(page, "Export results"))
+    save(page, "export", top=heading(page, "Review and export"))
 
 
 def to_util(page: Page, title: str) -> None:
@@ -270,9 +297,11 @@ def utils(page: Page) -> None:
 
 @shot("reports")
 def reports(page: Page) -> None:
+    # Reports are a section of Settings, in expert mode (the one the sample data is in).
+    start(page)
     page.get_by_role("button", name="Settings").click()
     page.get_by_role("navigation", name="Settings sections").get_by_text("Reports").click()
-    page.get_by_role("table").wait_for()
+    expect(page.get_by_role("button", name=re.compile("^View"))).not_to_have_count(0)
     save(page, "reports")
 
 
@@ -287,14 +316,14 @@ def setup(page: Page) -> None:
 
 
 def pick_subject_set(page: Page, name: str | re.Pattern) -> None:
-    choose(page, "Project", re.compile("European Camera Trap Project"))
+    pick_project(page)
     choose(page, "Subject set", name)
 
 
 @shot("download-subject-sets")
 def download_subject_sets(page: Page) -> None:
     to_util(page, "Download subject sets")
-    choose(page, "Project", re.compile("European Camera Trap Project"))
+    pick_project(page)
     page.get_by_text("Pilot — autumn 2025").click()
     page.get_by_text("Doñana_2_R0031_31_2025-12").click()
     page.get_by_role("button", name="Continue to download", exact=True).click()
