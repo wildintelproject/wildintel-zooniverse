@@ -53,15 +53,17 @@ describe('ZooniverseDestinationForm', () => {
     expect(await screen.findByText(/A new subject set will be created/)).toBeInTheDocument()
   })
 
-  it('shows the name but does not let it be chosen in normal mode', async () => {
+  it('has no name to choose in normal mode: the app builds it, and the note says it', async () => {
+    const onChange = vi.fn()
     render(
       <PreferencesContext.Provider value={preferencesWith({ mode: 'normal' })}>
-        <ZooniverseDestinationForm selection={SELECTION} onDestinationChange={vi.fn()} />
+        <ZooniverseDestinationForm selection={SELECTION} onDestinationChange={onChange} />
       </PreferencesContext.Provider>,
     )
     await chooseProject()
-    expect(screen.getByLabelText('Subject set name')).toHaveAttribute('readonly')
-    expect(screen.getByLabelText('Subject set name')).toHaveValue(defaultSubjectSetName(SELECTION))
+    expect(screen.queryByLabelText('Subject set name')).not.toBeInTheDocument()
+    expect(await screen.findByText(defaultSubjectSetName(SELECTION))).toBeInTheDocument()
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ subject_set_name: defaultSubjectSetName(SELECTION) }))
   })
 
   it('says when the subject set already exists and will get the images', async () => {

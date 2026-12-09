@@ -209,20 +209,24 @@ export default function ZooniverseDestinationForm({ selection, initial, onDestin
 
           {mode === 'new' && (
             <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-100/60 dark:bg-zinc-950/40 p-5">
-              <label className="mb-2 block text-base font-semibold text-zinc-900 dark:text-zinc-100" htmlFor="zooniverse-subject-set">Subject set name</label>
-              <div className="flex flex-wrap items-center gap-3">
-                <input
-                  id="zooniverse-subject-set" className="min-w-0 flex-1 basis-72 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 font-mono text-sm font-semibold text-zinc-900 dark:text-zinc-100 outline-none focus:ring-1 focus:ring-blue-500"
-                  value={name} onChange={(e) => setName(e.target.value)} readOnly={!expert}
-                />
-                {trimmed && !subjectSets.loading && !subjectSets.error && (
-                  existing
-                    ? <span className={AMBER}>Exists · Will add to it</span>
-                    : <span className={GREEN}>{labCheck}Available · Will create new set</span>
-                )}
-              </div>
-              {!trimmed && <p className="mt-3 text-sm text-red-600 dark:text-red-400">Give the subject set a name.</p>}
-              {!expert && <p className={`${hintClass} mt-3`}>The name is built from the research project, the collection and the month. Switch to expert mode in the settings to choose it.</p>}
+              {/* Naming the set is for experts: in normal mode the app builds the name. */}
+              {expert && (
+                <>
+                  <label className="mb-2 block text-base font-semibold text-zinc-900 dark:text-zinc-100" htmlFor="zooniverse-subject-set">Subject set name</label>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <input
+                      id="zooniverse-subject-set" className="min-w-0 flex-1 basis-72 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 font-mono text-sm font-semibold text-zinc-900 dark:text-zinc-100 outline-none focus:ring-1 focus:ring-blue-500"
+                      value={name} onChange={(e) => setName(e.target.value)}
+                    />
+                    {trimmed && !subjectSets.loading && !subjectSets.error && (
+                      existing
+                        ? <span className={AMBER}>Exists · Will add to it</span>
+                        : <span className={GREEN}>{labCheck}Available · Will create new set</span>
+                    )}
+                  </div>
+                  {!trimmed && <p className="mt-3 text-sm text-red-600 dark:text-red-400">Give the subject set a name.</p>}
+                </>
+              )}
               {trimmed && subjectSets.loading && <p className={`${hintClass} mt-3`}>Checking the project's subject sets…</p>}
               {subjectSets.error && <ErrorText message={subjectSets.error} className="mt-3" />}
               {trimmed && !subjectSets.loading && !subjectSets.error && (
@@ -231,7 +235,7 @@ export default function ZooniverseDestinationForm({ selection, initial, onDestin
                   <p>
                     {existing
                       ? <>This subject set already exists ({existing.subjects_count.toLocaleString()} subjects) — the images will be added to it.</>
-                      : <>A new subject set will be created with this name{images ? <> and populated with <strong className="text-zinc-900 dark:text-zinc-100">{images} subjects</strong></> : ''}.</>}
+                      : <>A new subject set will be created{expert ? ' with this name' : <>, named <strong className="font-mono text-zinc-900 dark:text-zinc-100">{trimmed}</strong></>}{images ? <> and populated with <strong className="text-zinc-900 dark:text-zinc-100">{images} subjects</strong></> : ''}.</>}
                     {' '}Remember to link it to an active workflow in the project&rsquo;s <strong className="text-zinc-900 dark:text-zinc-100">Zooniverse Lab</strong> so volunteers can classify it — this app does not modify workflows.
                   </p>
                 </div>
