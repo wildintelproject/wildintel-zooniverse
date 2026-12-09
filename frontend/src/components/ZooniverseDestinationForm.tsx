@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Project: https://github.com/wildintelproject/wildintel-zooniverse
 import { useEffect, useState } from 'react'
-import { usePreferences } from '../lib/preferences'
+import { useExpert, usePreferences } from '../lib/preferences'
 import { api } from '../api'
 import type { ZooniverseCredentials } from '../api'
 import PickTable, { LabelFrame, PickedTick } from './PickTable'
@@ -54,6 +54,8 @@ interface Props {
  * existing one with that name gets the new subjects, otherwise it's created. */
 export default function ZooniverseDestinationForm({ selection, initial, onDestinationChange, expectedImages = null }: Props) {
   const { defaultZooniverseProject } = usePreferences()
+  // In normal mode the name is the one the app builds: it is shown, not edited.
+  const expert = useExpert()
   const [conn, setConn] = useState<{ status: LoadStatus; message: string }>({ status: 'loading', message: '' })
   const [projects, setProjects] = useState<ZooniverseProject[]>([])
   const [projectId, setProjectId] = useState('')
@@ -216,7 +218,7 @@ export default function ZooniverseDestinationForm({ selection, initial, onDestin
               <div className="flex flex-wrap items-center gap-3">
                 <input
                   id="zooniverse-subject-set" className="min-w-0 flex-1 basis-72 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 font-mono text-sm font-semibold text-zinc-900 dark:text-zinc-100 outline-none focus:ring-1 focus:ring-blue-500"
-                  value={name} onChange={(e) => setName(e.target.value)}
+                  value={name} onChange={(e) => setName(e.target.value)} readOnly={!expert}
                 />
                 {trimmed && !subjectSets.loading && !subjectSets.error && (
                   existing
@@ -225,6 +227,7 @@ export default function ZooniverseDestinationForm({ selection, initial, onDestin
                 )}
               </div>
               {!trimmed && <p className="mt-3 text-sm text-red-600 dark:text-red-400">Give the subject set a name.</p>}
+              {!expert && <p className={`${hintClass} mt-3`}>The name is built from the research project, the collection and the month. Switch to expert mode in the settings to choose it.</p>}
               {trimmed && subjectSets.loading && <p className={`${hintClass} mt-3`}>Checking the project's subject sets…</p>}
               {subjectSets.error && <ErrorText message={subjectSets.error} className="mt-3" />}
               {trimmed && !subjectSets.loading && !subjectSets.error && (
