@@ -11,6 +11,7 @@ import Combobox from '../components/Combobox'
 import FieldLabel from '../components/FieldLabel'
 import TrapperImportPanel from '../components/TrapperImportPanel'
 import { formatAgo, formatBytes, formatDateTime, formatDuration } from '../lib/format'
+import { useExpert } from '../lib/preferences'
 import TrapperSelectionForm from '../components/TrapperSelectionForm'
 import Step from '../components/WizardStep'
 import { deploymentsSummary } from '../lib/deploymentsSummary'
@@ -315,6 +316,8 @@ export default function ExportClassificationsPage({ onBack }: Props) {
   const [latest, setLatest] = useState<{ loading: boolean; export: WorkflowExport | null }>(
     { loading: false, export: null },
   )
+  // Normal mode doesn't ask which export to use: the available one, or a new one when there is none.
+  const expert = useExpert()
   const [regenerate, setRegenerate] = useState(false)
   const [selection, setSelection] = useState<TrapperSelection | null>(null)
   const [saveZoo, setSaveZoo] = useState(true)
@@ -466,7 +469,10 @@ export default function ExportClassificationsPage({ onBack }: Props) {
           <p className={hintClass}>
             Only workflows the app knows how to vote can be exported — each has its own species and answers.
           </p>
-          {workflow && (
+          {workflow && !expert && latest.loading && (
+            <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400 flex items-center gap-2"><SmallSpinner /> Checking its classifications export…</p>
+          )}
+          {workflow && expert && (
             <fieldset className="mt-4" disabled={running}>
               <legend className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-2">Classification export</legend>
               {latest.loading

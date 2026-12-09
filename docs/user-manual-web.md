@@ -422,7 +422,9 @@ shows a spinner while they load.
 ### Step 1 — Zooniverse
 
 Choose the **project** and the **workflow**. Only workflows the app knows how to vote can be
-chosen — each has its own species and questions (17553, 29186, 29187 and 31813). The app shows when the
+chosen — each has its own species and questions (17553, 29186, 29187 and 31813). In **normal mode** that is all: the app
+uses the latest export there is — or makes one first, if there is none — and the summary of the step says which. In
+**expert mode** it also shows when the
 workflow's latest **classifications export** was made (in UTC, marked *Available*) — the date of
 its file, which can be used even if Zooniverse still says it's being made.
 
