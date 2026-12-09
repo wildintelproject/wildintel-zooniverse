@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { usePreferences } from '../lib/preferences'
 import { api } from '../api'
 import type { ZooniverseCredentials } from '../api'
-import Combobox from './Combobox'
+import PickTable, { LabelFrame, PickedTick } from './PickTable'
 import ErrorText, { OPEN_SETTINGS_EVENT } from './ErrorText'
 import { isCamtrap } from '../types'
 import type { Selection, ZooniverseDestination, ZooniverseProject, ZooniverseSubjectSet } from '../types'
@@ -138,21 +138,40 @@ export default function ZooniverseDestinationForm({ selection, initial, onDestin
       {/* ── Project ── */}
       <section className={CARD} aria-label="Project">
         <div className="mb-1 flex items-center justify-between gap-3">
-          <label className="text-xl font-semibold text-zinc-900 dark:text-zinc-100" htmlFor="zooniverse-project">Zooniverse project</label>
+          <h5 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100">Zooniverse project</h5>
           {project && <span className={GREEN}>{labCheck}Verified access</span>}
         </div>
         <p className="mb-4 text-sm text-zinc-500 dark:text-zinc-400">Only the projects you own or collaborate on.</p>
-        <Combobox
-          id="zooniverse-project" disabled={conn.status === 'ok' && projects.length === 0} loading={conn.status === 'loading'}
-          options={projects.map((p) => ({ value: String(p.id), label: `${p.display_name} (${p.slug})` }))}
-          value={projectId} onChange={handleProjectChange}
-          placeholder={
-            conn.status === 'loading' ? 'Loading your projects…'
-              : conn.status === 'error' ? 'Could not load the projects'
-                : projects.length === 0 ? 'No projects you can upload to' : 'Select a project…'
-          }
-          clearLabel="Clear project"
-        />
+        {conn.status === 'loading' && (
+          <p className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
+            <span role="status" aria-label="Loading" className="h-4 w-4 animate-spin rounded-full border border-zinc-400 border-t-transparent" /> Loading your projects…
+          </p>
+        )}
+        {conn.status === 'ok' && projects.length === 0 && <p className="text-sm text-zinc-500 dark:text-zinc-400">No projects you can upload to</p>}
+        {projects.length > 0 && (
+          <PickTable
+            items={projects} keyOf={(p) => String(p.id)} selectedKey={projectId} onSelect={(p) => handleProjectChange(p ? String(p.id) : '')}
+            defaultView="labels" defaultSort="Name"
+            columns={[
+              { label: 'Name', className: 'px-4 py-3 font-semibold text-zinc-900 dark:text-zinc-100', cell: (p) => p.display_name, sort: (p) => p.display_name },
+              { label: 'Slug', className: 'px-4 py-3 font-mono text-xs text-zinc-600 dark:text-zinc-300', cell: (p) => p.slug, sort: (p) => p.slug },
+            ]}
+            searchText={(p) => `${p.display_name} ${p.slug}`} searchPlaceholder="Search your projects…" empty="No project matches."
+            names={{ table: 'Zooniverse projects', search: 'Search Zooniverse projects', items: 'projects', pick: (p) => p.display_name, pickPlaceholder: 'Select a project…' }}
+            optionLabel={(p) => `${p.display_name} (${p.slug})`}
+            renderLabel={(p, picked, press) => (
+              <LabelFrame picked={picked} name={p.display_name} onPress={press}>
+                <span className="flex items-start justify-between gap-3">
+                  <span>
+                    <span className="block font-semibold text-zinc-900 dark:text-zinc-100">{p.display_name}</span>
+                    <span className="block font-mono text-xs text-zinc-500 dark:text-zinc-400">{p.slug}</span>
+                  </span>
+                  {picked && <PickedTick />}
+                </span>
+              </LabelFrame>
+            )}
+          />
+        )}
         {conn.status === 'error' && <ErrorText message={conn.message} className="mt-1" />}
         {project && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-100/60 dark:bg-zinc-950/40 px-5 py-3 font-mono text-sm text-zinc-500 dark:text-zinc-400">

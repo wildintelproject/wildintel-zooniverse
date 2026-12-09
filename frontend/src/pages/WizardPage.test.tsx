@@ -64,10 +64,8 @@ async function reachImagesStep() {
 async function chooseImages() {
   await userEvent.type(await screen.findByLabelText('Research project'), 'Doñana')
   await userEvent.click(await screen.findByRole('option', { name: 'DONA — Doñana' }))
-  await userEvent.type(await screen.findByLabelText('Classification project'), 'Main')
-  await userEvent.click(await screen.findByRole('option', { name: 'Main CP' }))
-  await userEvent.click(await screen.findByLabelText('Collection'))
-  await userEvent.click(await screen.findByRole('option', { name: /R0033/ }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Pick Main CP' }))
+  await userEvent.click(await screen.findByRole('button', { name: /Pick R0033/ }))
   await screen.findByText(/\d+ of \d+ deployments selected/)
 }
 
@@ -200,9 +198,7 @@ describe('WizardPage', () => {
   it('saves the Zooniverse destination and shows everything on the upload step', async () => {
     render(<WizardPage resumeSession={FILTERED_SESSION} />)
     expect(screen.getByRole('button', { name: /^next/i })).toBeDisabled()
-    await waitFor(() => expect(screen.getByLabelText('Zooniverse project')).toBeEnabled())
-    await userEvent.click(screen.getByLabelText('Zooniverse project'))
-    await userEvent.click(await screen.findByRole('option', { name: /European Camera Trap Project/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Pick European Camera Trap Project' }))
     await userEvent.clear(screen.getByLabelText('Subject set name'))
     await userEvent.type(screen.getByLabelText('Subject set name'), DESTINATION.subject_set_name)
     await userEvent.click(screen.getByRole('button', { name: /^next/i }))
@@ -212,12 +208,13 @@ describe('WizardPage', () => {
     expect(screen.getByRole('region', { name: 'What is going to be done' })).toBeInTheDocument()
     expect(screen.getByText('Nothing is sent until you confirm')).toBeInTheDocument()
     expect(screen.getByText(/Gap over 120 s/)).toBeInTheDocument()
-    expect(screen.getByText('European Camera Trap Project')).toBeInTheDocument()
+    // (the Zooniverse step stays mounted behind, with the project's label)
+    expect(screen.getAllByText('European Camera Trap Project').at(-1)).toBeInTheDocument()
     expect(screen.getByText(DESTINATION.subject_set_name)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^dry run$/i })).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: /^back$/i }))
-    expect(screen.getByLabelText('Zooniverse project')).toHaveDisplayValue(/European Camera Trap Project/)
+    expect(screen.getByRole('button', { name: 'Let go of European Camera Trap Project' })).toBeInTheDocument()
     expect(screen.getByLabelText('Subject set name')).toHaveValue(DESTINATION.subject_set_name)
   })
 
@@ -236,15 +233,15 @@ describe('WizardPage', () => {
     await screen.findByText('Choose which images to upload')
 
     await userEvent.click(screen.getByRole('button', { name: /^back$/i }))
-    expect(screen.getByLabelText('Collection')).toHaveDisplayValue(/R0033/)
-    await userEvent.click(screen.getByRole('button', { name: 'Change selection' }))
+    expect(screen.getByRole('button', { name: /Let go of R0033/ })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('checkbox', { name: 'R0033-DONA_0007_B' }))
     await userEvent.click(screen.getByRole('button', { name: /^next/i }))
 
     await waitFor(() => expect(mockedApi.saveSelection).toHaveBeenCalledTimes(2))
     expect(mockedApi.saveSelection).toHaveBeenLastCalledWith(expect.objectContaining({ all_deployments: false }), 'new-task')
     expect(await screen.findByText(/^1 selected/)).toBeInTheDocument()
-    expect(screen.getByText(/· 150 images/)).toBeInTheDocument()
+    // (the Images step stays mounted behind, with the same count in its bar)
+    expect(screen.getAllByText(/· 150 images/).at(-1)).toBeInTheDocument()
   })
 
   it('tells what was chosen under the steps bar, with the details a press away', async () => {
@@ -278,7 +275,7 @@ describe('WizardPage', () => {
     await userEvent.click(screen.getByRole('button', { name: /^back$/i }))
     expect(screen.getByText('Where to upload them')).toBeInTheDocument()
     // The saved project is chosen again once the projects load.
-    await waitFor(() => expect(screen.getByLabelText('Zooniverse project')).toHaveDisplayValue(/European Camera Trap Project/))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Let go of European Camera Trap Project' })).toBeInTheDocument())
     expect(screen.getByLabelText('Subject set name')).toHaveValue(DESTINATION.subject_set_name)
   })
 
@@ -299,10 +296,8 @@ describe('WizardPage', () => {
 
       await userEvent.type(await screen.findByLabelText('Research project'), 'Doñana')
       await userEvent.click(await screen.findByRole('option', { name: 'DONA — Doñana' }))
-      await userEvent.type(await screen.findByLabelText('Classification project'), 'Main')
-      await userEvent.click(await screen.findByRole('option', { name: 'Main CP' }))
-      await userEvent.click(await screen.findByLabelText('Collection'))
-      await userEvent.click(await screen.findByRole('option', { name: /R0033/ }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Pick Main CP' }))
+      await userEvent.click(await screen.findByRole('button', { name: /Pick R0033/ }))
       // every deployment is used: there is nothing to choose
       await waitFor(() => expect(screen.getByRole('button', { name: /^next/i })).toBeEnabled())
       expect(screen.queryByText(/deployments selected/)).not.toBeInTheDocument()

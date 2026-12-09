@@ -8,6 +8,7 @@ import DeploymentPicker from './DeploymentPicker'
 import type { PickableDeployment } from './DeploymentPicker'
 import ErrorText from './ErrorText'
 import FieldLabel from './FieldLabel'
+import PickTable, { LabelFrame, PickedTick } from './PickTable'
 import type { ClassificationProject, Collection, Deployment, ResearchProject, TrapperSelection } from '../types'
 
 const inputClass = 'w-full px-3 py-2 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono'
@@ -31,10 +32,6 @@ function StepHeading({ n, children }: { n?: number; children: ReactNode }) {
 
 function Divider() {
   return <div className="border-t border-zinc-200 dark:border-zinc-700 mb-6" />
-}
-
-function selectClass(disabled: boolean) {
-  return [inputClass, disabled ? 'cursor-not-allowed opacity-50' : ''].join(' ')
 }
 
 function day(iso?: string | null) {
@@ -324,18 +321,32 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
           {!useSavedConnection && <StepHeading n={3}>Classification project</StepHeading>}
           <div className="mb-6">
             <FieldLabel htmlFor="trapper-classification-project" done={Boolean(classificationProject)}>Classification project</FieldLabel>
-            <Combobox
-              id="trapper-classification-project"
-              disabled={classificationProjects.items.length === 0} loading={classificationProjects.loading}
-              options={classificationProjects.items.map((p) => ({ value: String(p.pk), label: `${p.name}${p.is_active ? '' : ' (inactive)'}` }))}
-              value={classificationProjects.selected} onChange={handleClassificationProjectChange}
-              placeholder={
-                classificationProjects.loading ? 'Loading classification projects…'
-                  : classificationProjects.items.length === 0 ? 'No classification projects found'
-                    : 'Select a classification project…'
-              }
-              clearLabel="Clear classification project"
-            />
+            {classificationProjects.loading && <p className={hintClass}>Loading classification projects…</p>}
+            {!classificationProjects.loading && !classificationProjects.error && classificationProjects.items.length === 0 && <p className={hintClass}>No classification projects found</p>}
+            {classificationProjects.items.length > 0 && (
+              <PickTable
+                items={classificationProjects.items} keyOf={(p) => String(p.pk)} selectedKey={classificationProjects.selected}
+                onSelect={(p) => handleClassificationProjectChange(p ? String(p.pk) : '')} defaultView="labels" defaultSort="Name"
+                columns={[
+                  { label: 'Name', className: 'px-4 py-3 font-mono font-semibold text-zinc-900 dark:text-zinc-100', cell: (p) => p.name, sort: (p) => p.name },
+                  { label: 'Status', cell: (p) => (p.is_active ? 'Active' : 'Inactive'), sort: (p) => (p.is_active ? 0 : 1) },
+                ]}
+                searchText={(p) => p.name} searchPlaceholder="Search classification projects…" empty="No classification project matches."
+                names={{ table: 'Classification projects', search: 'Search classification projects', items: 'classification projects', pick: (p) => p.name, pickPlaceholder: 'Select a classification project…' }}
+                optionLabel={(p) => `${p.name}${p.is_active ? '' : ' (inactive)'}`}
+                renderLabel={(p, picked, press) => (
+                  <LabelFrame picked={picked} name={p.name} onPress={press}>
+                    <span className="flex items-start justify-between gap-3">
+                      <span>
+                        <span className="block font-mono font-semibold text-zinc-900 dark:text-zinc-100">{p.name}</span>
+                        <span className="block text-xs text-zinc-500 dark:text-zinc-400">{p.is_active ? 'Active' : 'Inactive'}</span>
+                      </span>
+                      {picked && <PickedTick />}
+                    </span>
+                  </LabelFrame>
+                )}
+              />
+            )}
             {classificationProjects.error && <ErrorText message={classificationProjects.error} className="mt-1" />}
             {classificationHint && <p className={hintClass}>{classificationHint}</p>}
           </div>
@@ -349,38 +360,33 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
           {!useSavedConnection && <StepHeading n={4}>Collection</StepHeading>}
           <div className="mb-6">
             <FieldLabel htmlFor="trapper-collection" done={Boolean(collection)}>Collection</FieldLabel>
-            {useSavedConnection
-              ? (
-                <Combobox
-                  id="trapper-collection"
-                  disabled={collections.items.length === 0} loading={collections.loading}
-                  options={collections.items.map((c) => ({ value: String(c.pk), label: `${c.name} — ${c.approved_count}/${c.total_count} approved` }))}
-                  value={collections.selected} onChange={handleCollectionChange}
-                  placeholder={
-                    collections.loading ? 'Loading collections…'
-                      : collections.items.length === 0 ? 'No collections found'
-                        : 'Select a collection…'
-                  }
-                  clearLabel="Clear collection"
-                />
-              )
-              : (
-              <select
-                id="trapper-collection"
-                disabled={collections.loading || collections.items.length === 0}
-                className={selectClass(collections.loading || collections.items.length === 0)}
-                value={collections.selected} onChange={(e) => handleCollectionChange(e.target.value)}
-              >
-                <option value="">
-                  {collections.loading ? 'Loading collections…'
-                    : collections.items.length === 0 ? 'No collections found'
-                      : 'Select a collection…'}
-                </option>
-                {collections.items.map((c) => (
-                  <option key={c.pk} value={String(c.pk)}>{c.name} — {c.approved_count}/{c.total_count} approved</option>
-                ))}
-              </select>
-              )}
+            {collections.loading && <p className={hintClass}>Loading collections…</p>}
+            {!collections.loading && !collections.error && collections.items.length === 0 && <p className={hintClass}>No collections found</p>}
+            {collections.items.length > 0 && (
+              <PickTable
+                items={collections.items} keyOf={(c) => String(c.pk)} selectedKey={collections.selected}
+                onSelect={(c) => handleCollectionChange(c ? String(c.pk) : '')} defaultView="labels" defaultSort="Name"
+                columns={[
+                  { label: 'Name', className: 'px-4 py-3 font-mono font-semibold text-zinc-900 dark:text-zinc-100', cell: (c) => c.name, sort: (c) => c.name },
+                  { label: 'Approved', className: 'px-4 py-3 font-mono', cell: (c) => `${c.approved_count.toLocaleString()} / ${c.total_count.toLocaleString()}`, sort: (c) => c.approved_count },
+                  { label: 'Classified', className: 'px-4 py-3 font-mono', cell: (c) => c.classified_count.toLocaleString(), sort: (c) => c.classified_count },
+                ]}
+                searchText={(c) => c.name} searchPlaceholder="Search collections…" empty="No collection matches."
+                names={{ table: 'Collections', search: 'Search collections', items: 'collections', pick: (c) => c.name, pickPlaceholder: 'Select a collection…' }}
+                optionLabel={(c) => `${c.name} — ${c.approved_count}/${c.total_count} approved`}
+                renderLabel={(c, picked, press) => (
+                  <LabelFrame picked={picked} name={c.name} onPress={press}>
+                    <span className="flex items-start justify-between gap-3">
+                      <span>
+                        <span className="block font-mono font-semibold text-zinc-900 dark:text-zinc-100">{c.name}</span>
+                        <span className="block text-xs text-zinc-500 dark:text-zinc-400">{c.approved_count.toLocaleString()} / {c.total_count.toLocaleString()} approved</span>
+                      </span>
+                      {picked && <PickedTick />}
+                    </span>
+                  </LabelFrame>
+                )}
+              />
+            )}
             {collections.error && <ErrorText message={collections.error} className="mt-1" />}
           </div>
         </>

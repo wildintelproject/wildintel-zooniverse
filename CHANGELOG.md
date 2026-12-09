@@ -21,6 +21,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   switch; once the run begins it is all that is shown, and when it ends it gives way to what was saved and what
   next — the main button, and the ways back to the review or the menu. A summary tells the source images, those
   selected and filtered out, and what was left out on the way.
+- **Classification projects, collections and Zooniverse projects as labels**, in the same table, by default as labels
+  (and as a table, or a search field, with a button).
+- **Deployments chosen in a table**, as wildintel-uploader's `PickTable`: search, sortable columns, pages, a
+  selection bar (all, none, the matches) with the images they come to, and a view as labels or as a search field.
 - **Zooniverse step redesigned** as in wildintel-uploader: the account in use, the project with its id,
   subject sets and a link to its Lab, and the subject set as two cards with whether its name is free.
 - **Filters step redesigned** as in wildintel-uploader: cards with the usual values, the frames kept, switches

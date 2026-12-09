@@ -36,7 +36,6 @@ describe('CamtrapSelectionForm', () => {
 
     await userEvent.click(screen.getByLabelText('Upload the images marked as not public too'))
     expect(screen.getByText('2 of 2 deployments selected')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Change selection' }))
     await userEvent.click(screen.getByRole('checkbox', { name: 'd2' }))
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ deployments: ['d1'], include_private: true }))
   })
