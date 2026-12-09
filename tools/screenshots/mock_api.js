@@ -261,6 +261,12 @@
       }),
     },
     json: {
+      'GET /api/reports': () => [
+        { id: '20261209-101500_upload', kind: 'upload', title: 'Upload of images — Doñana_2_R0033_33_2026-12', created_at: '2026-12-09T10:15:00+00:00', finished_at: '2026-12-09T10:41:12+00:00', status: 'done', totals: { uploaded: 1184, skipped: 36, failed: 3 }, entries_total: 1223 },
+        { id: '20261209-084500_export_classifications', kind: 'export_classifications', title: 'Export of classifications — Doñana', created_at: '2026-12-09T08:45:00+00:00', finished_at: '2026-12-09T08:46:30+00:00', status: 'done', totals: { exported: 842, rows: 1210 }, entries_total: 3 },
+        { id: '20261208-160000_upload', kind: 'upload', title: 'Dry run of images — Doñana_2_R0033_33_2026-12', created_at: '2026-12-08T16:00:00+00:00', finished_at: '2026-12-08T16:03:00+00:00', status: 'stopped', totals: { uploaded: 310, skipped: 0, failed: 0 }, entries_total: 310 },
+        { id: '20261207-110000_update_metadata', kind: 'update_metadata', title: 'Update of metadata — Doñana R0033', created_at: '2026-12-07T11:00:00+00:00', finished_at: '2026-12-07T11:02:00+00:00', status: 'error', totals: { updated: 12, failed: 1 }, entries_total: 13 },
+      ],
       'GET /api/health': () => ({ status: 'ok' }),
       'GET /api/version': () => ({ current: '0.1.0' }),
       'GET /api/settings': () => SETTINGS,

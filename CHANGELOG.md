@@ -55,6 +55,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   out, as before. Unclassified images can contain people or vehicles, and they are uploaded.
 
 #### Changed
+- The list of reports moved from Settings to the **Reports** dashboard in Utilities, with its "delete the reports older than…" control; Settings no longer has a Reports section.
 - In **normal mode** the subject set name is shown but can't be edited: it is the one the app builds. Expert mode still lets it be chosen.
 - **SPDX license header** (`GPL-3.0-or-later`) at the top of every source file, with a test that every new one has it.
 - **Update metadata** matches a subject with its Trapper image as the rest of the app does: also when

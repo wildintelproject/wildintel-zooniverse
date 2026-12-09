@@ -268,6 +268,13 @@ def utils(page: Page) -> None:
     save(page, "utils")
 
 
+@shot("reports")
+def reports(page: Page) -> None:
+    to_util(page, "Reports")
+    page.get_by_role("table").wait_for()
+    save(page, "reports")
+
+
 @shot("setup")
 def setup(page: Page) -> None:
     to_task(page)
