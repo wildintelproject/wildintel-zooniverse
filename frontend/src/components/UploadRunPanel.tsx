@@ -20,6 +20,11 @@ interface DeploymentProgress {
   status: 'waiting' | 'fetching' | 'uploading' | 'done'
   /** How many of its images it uploads — known once fetched. */
   selected: number
+  /** What the preview of its fetch said: its images in the collection, the ones that are eligible, its sequences and the images removed from middle ones. */
+  source: number
+  candidates: number
+  sequences: number
+  removedMiddle: number
   uploaded: number
   /** Already uploaded by an earlier run of the session. */
   skipped: number
@@ -55,7 +60,7 @@ function newRun(session: SessionSummary, dryRun: boolean): Run {
     filteredOut: 0,
     status: 'running',
     deployments: deploymentIds(session.selection).map((id) => ({
-      deployment_id: id, status: 'waiting', selected: 0, uploaded: 0, skipped: 0, failed: 0, inFlight: [],
+      deployment_id: id, status: 'waiting', selected: 0, source: 0, candidates: 0, sequences: 0, removedMiddle: 0, uploaded: 0, skipped: 0, failed: 0, inFlight: [],
     })),
     failures: [],
   }
@@ -87,7 +92,7 @@ function reduce(run: Run, event: UploadEvent): Run {
     case 'deployment':
       return updateDeployment(
         { ...run, filteredOut: run.filteredOut + (event.filtered_out ?? 0) }, event.deployment_id,
-        (d) => finished({ ...d, status: 'uploading', selected: event.selected }),
+        (d) => finished({ ...d, status: 'uploading', selected: event.selected, source: event.images, candidates: event.candidates, sequences: event.sequences, removedMiddle: event.removed_middle }),
       )
     case 'step':
       return updateDeployment(run, event.deployment_id, (d) => {
@@ -211,6 +216,16 @@ function Pill({ children, tone }: { children: ReactNode; tone: 'green' | 'grey' 
   return <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${colors}`}>{children}</span>
 }
 
+function SummaryTile({ value, label, tone }: { value: string; label: string; tone?: 'green' | 'amber' }) {
+  const color = tone === 'green' ? 'text-emerald-600 dark:text-emerald-400' : tone === 'amber' ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-900 dark:text-zinc-100'
+  return (
+    <div className={`rounded-xl border px-5 py-4 ${tone === 'green' ? 'border-emerald-500/40' : 'border-zinc-200 dark:border-zinc-700'} bg-white/60 dark:bg-zinc-900/60`}>
+      <p className={`text-3xl font-bold ${color}`}>{value}</p>
+      <p className="text-sm text-zinc-500 dark:text-zinc-400">{label}</p>
+    </div>
+  )
+}
+
 /** A deployment of a run that has ended: what became of it. */
 function DeploymentResult({ d, dryRun }: { d: DeploymentProgress; dryRun: boolean }) {
   const reached = d.status === 'done'
@@ -319,6 +334,16 @@ export default function UploadRunPanel({ session, onNext, onMenu, onPhase }: Pro
   const allFetched = run !== null && totals !== null && totals.fetched === run.deployments.length
 
   const over = run !== null && run.status !== 'running'
+  // What the run's fetches said, added up: where the images came from and what was left out on the way.
+  const sum = (key: 'source' | 'candidates' | 'sequences' | 'removedMiddle') => (run?.deployments ?? []).reduce((n, d) => n + d[key], 0)
+  const source = sum('source')
+  const sequences = sum('sequences')
+  const removals = run ? [
+    { n: source - sum('candidates'), label: session.criteria?.only_classified ? 'Unclassified skipped' : 'Not eligible' },
+    { n: Math.max(0, sum('candidates') - sum('removedMiddle') - (totals?.selected ?? 0) - run.filteredOut), label: 'Sequence cap' },
+    { n: sum('removedMiddle'), label: 'Middle images removed' },
+    { n: run.filteredOut, label: 'Media lists' },
+  ].filter((r) => r.n > 0) : []
   const retry = over && !run.dryRun && (run.status !== 'done' || (totals?.failed ?? 0) > 0)
   const failedCount = totals?.failed ?? 0
 
@@ -375,18 +400,6 @@ export default function UploadRunPanel({ session, onNext, onMenu, onPhase }: Pro
       {running && run && <Band tone="info" title={run.dryRun ? 'Dry run in progress' : 'Upload in progress'} badge="Running">
         Nothing is changed by a dry run; an upload creates the subjects in Zooniverse.
       </Band>}
-      {run?.status === 'done' && totals && (
-        <Band tone={failedCount > 0 ? 'warn' : 'ok'} badge={run.dryRun ? 'Dry run' : failedCount > 0 ? 'Check the failures' : 'Done'}
-              title={run.dryRun ? 'Dry run finished' : failedCount > 0 ? 'Upload finished, with failures' : 'Upload finished'}>
-          {run.dryRun
-            ? <>Dry run finished: {totals.uploaded.toLocaleString()} images would be uploaded</>
-            : <>Upload finished: {totals.uploaded.toLocaleString()} images uploaded</>}
-          {totals.skipped > 0 && <>, {totals.skipped.toLocaleString()} already uploaded</>}
-          {failedCount > 0 && <>, {failedCount.toLocaleString()} failed</>}
-          {run.filteredOut > 0 && <>, {run.filteredOut.toLocaleString()} left out by the media lists</>}.
-          {!run.dryRun && failedCount > 0 && ' Upload again to retry the failed ones.'}
-        </Band>
-      )}
       {run?.status === 'stopped' && (
         <Band tone="warn" title={run.dryRun ? 'Dry run cut short' : 'Upload cut short'} badge="Partial">
           {run.dryRun ? 'Stopped — only the images above were simulated.' : 'Stopped — the images above stay uploaded; uploading again skips them.'}
@@ -396,6 +409,43 @@ export default function UploadRunPanel({ session, onNext, onMenu, onPhase }: Pro
 
       {over && run && totals ? (
         <div className="space-y-4 p-6">
+          {run.status === 'done' && (
+            <section role="status" aria-label="Summary" className={`rounded-2xl border border-l-4 p-5 ${failedCount > 0 ? 'border-amber-500/40 border-l-amber-500 bg-amber-50 dark:bg-amber-950/20' : 'border-emerald-500/40 border-l-emerald-500 bg-emerald-50 dark:bg-emerald-950/20'}`}>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-wide ${failedCount > 0 ? BAND_BADGE.warn : BAND_BADGE.ok}`}>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-none stroke-current" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                  {failedCount > 0 ? 'Upload finished, with failures' : run.dryRun ? 'Dry run complete' : 'Upload complete'}
+                </span>
+                <span className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+                  {run.dryRun
+                    ? <>Dry run finished: {totals.uploaded.toLocaleString()} images would be uploaded</>
+                    : <>Upload finished: {totals.uploaded.toLocaleString()} images uploaded</>}
+                  {totals.skipped > 0 && <>, {totals.skipped.toLocaleString()} already uploaded</>}
+                  {failedCount > 0 && <>, {failedCount.toLocaleString()} failed</>}
+                  {run.filteredOut > 0 && <>, {run.filteredOut.toLocaleString()} left out by the media lists</>}.
+                </span>
+              </div>
+              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
+                {run.dryRun ? 'Nothing was sent to Zooniverse.' : failedCount > 0 ? 'Upload again to retry the failed ones.' : 'All the images are in the subject set.'}
+              </p>
+              {run.dryRun && (
+                <button type="button" className={`${btnOutline} mt-3`} onClick={() => { stop(); setRun(null); setConfirming(false) }}>Clear dry run</button>
+              )}
+              <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <SummaryTile value={source.toLocaleString()} label="Source images" />
+                <SummaryTile value={totals.selected.toLocaleString()} label={`Selected to upload (${sequences.toLocaleString()} sequences)`} tone="green" />
+                <SummaryTile value={Math.max(0, source - totals.selected).toLocaleString()} label="Filtered out" />
+                <SummaryTile value={failedCount.toLocaleString()} label="Failed images" tone={failedCount > 0 ? 'amber' : undefined} />
+              </div>
+              {removals.length > 0 && (
+                <ul aria-label="What was filtered out" className="mt-4 flex flex-wrap gap-2">
+                  {removals.map((r) => (
+                    <li key={r.label} className="rounded-full border border-zinc-300 bg-zinc-100 px-3 py-1 font-mono text-xs text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800/60 dark:text-zinc-300">{r.label}: {r.n.toLocaleString()}</li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
           <section aria-label={run.dryRun ? 'What would be saved' : 'What was saved'} className="rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/60 dark:bg-zinc-800/30 p-5">
             <button type="button" aria-expanded={savedOpen} onClick={() => setSavedOpen((o) => !o)}
                     className={`flex w-full items-center gap-2 text-left text-sm font-bold uppercase tracking-wide text-zinc-800 dark:text-zinc-100 ${savedOpen ? 'mb-4 border-b border-zinc-200 pb-3 dark:border-zinc-700' : ''}`}>
@@ -458,7 +508,6 @@ export default function UploadRunPanel({ session, onNext, onMenu, onPhase }: Pro
             <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-zinc-500 dark:text-zinc-400">
               <span>Or</span>
               {run.dryRun && <button type="button" className="text-zinc-800 hover:text-blue-600 dark:text-zinc-200 dark:hover:text-blue-400" onClick={() => start(true)}>Dry run again</button>}
-              {run.dryRun && <button type="button" aria-label="Back to the review" className="text-zinc-800 hover:text-blue-600 dark:text-zinc-200 dark:hover:text-blue-400" onClick={() => { stop(); setRun(null); setConfirming(false) }}><span aria-hidden="true">← </span>Review</button>}
               {!run.dryRun && retry && onNext && <button type="button" className="text-zinc-800 hover:text-blue-600 dark:text-zinc-200 dark:hover:text-blue-400" onClick={onNext}>Upload more images</button>}
               {!run.dryRun && session.destination && (
                 <a className="text-zinc-800 hover:text-blue-600 dark:text-zinc-200 dark:hover:text-blue-400" href={`https://www.zooniverse.org/lab/${session.destination.project.id}`} target="_blank" rel="noopener noreferrer">Open in Zooniverse Lab<span aria-hidden="true"> ↗</span></a>

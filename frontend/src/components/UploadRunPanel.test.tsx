@@ -80,11 +80,19 @@ describe('UploadRunPanel', () => {
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
     expect(screen.getByText(/Dry run finished: 4 images would be uploaded, 1 failed/)).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'What would be saved' })).toBeInTheDocument()
+    // The summary: where the images came from, what was kept and what was left out on the way.
+    const summary = within(screen.getByRole('status'))
+    expect(summary.getByText('350')).toBeInTheDocument()
+    expect(summary.getByText('Selected to upload (70 sequences)')).toBeInTheDocument()
+    expect(summary.getByText('345')).toBeInTheDocument()
+    expect(summary.getByText('Not eligible: 50')).toBeInTheDocument()
+    expect(summary.getByText('Sequence cap: 291')).toBeInTheDocument()
+    expect(summary.getByText('Middle images removed: 4')).toBeInTheDocument()
     expect(screen.getByText(/Does it look right\?/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /dry run again/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /upload to zooniverse/i })).toBeInTheDocument()
     // and the way back to the review it came from
-    await userEvent.click(screen.getByRole('button', { name: 'Back to the review' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Clear dry run' }))
     expect(screen.getByText('Nothing is sent until you confirm')).toBeInTheDocument()
   })
 
