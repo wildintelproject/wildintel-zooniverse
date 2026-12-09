@@ -328,9 +328,10 @@ and your projects load by themselves.
 
 ### Step 5 — Review and upload
 
-![The Upload step: what is going to be done, and the buttons](img/screenshots/step-upload.png){ loading=lazy }
+![The Review and upload step: what is going to be done, in groups — Trapper, Sequences, Zooniverse — and the buttons](img/screenshots/step-upload.png){ loading=lazy }
 
-**What is going to be done** sums up everything chosen — the images, the criteria and where they go. Review it
+**What is going to be done** sums up everything chosen in three groups — **Trapper** (the images), **Sequences** (the criteria)
+and **Zooniverse** (where they go) — each closed into a line that says it; press one to see its rows. Review it
 before uploading; if something is wrong, go Back and change it. Nothing is sent until you confirm. Two buttons:
 
 **Dry run** does everything the upload does but upload: the images are fetched from Trapper and
@@ -443,7 +444,7 @@ The **research project**, **classification project**, **collection** and **deplo
 subjects were uploaded from: their observations get the classifications. Subjects of other images
 (e.g. another subject set of the same workflow) are skipped. Each choice gets a tick once made.
 
-![Step 2: the Trapper research project, classification project, collection and its deployments](img/screenshots/classifications-trapper.png){ loading=lazy }
+![Step 2: the Trapper classification project, collection and its deployments](img/screenshots/classifications-trapper.png){ loading=lazy }
 
 ### Step 3 — Options
 
@@ -455,11 +456,17 @@ observation was decided) and whether to **also keep Zooniverse's own classificat
 (it can be hundreds of MB; off by default). The folder, *Classified by* and the largest CSV size are
 the [settings](#3-settings)'.
 
+![Step 3: what is done with the result](img/screenshots/classifications-options.png){ loading=lazy }
+
 ### Step 4 — Review and export
 
 A **summary** of what is going to be done — the project and workflow, the classifications export, the Trapper selection and the import —
 and its **Export classifications** button; nothing is done before it. Then follow its phases: the export, the classifications downloaded, the Trapper
 deployments fetched, and the subjects voted.
+
+![Step 4, before the export: the summary of what is going to be done](img/screenshots/classifications-review.png){ loading=lazy }
+
+When it ends:
 
 ![A finished export: its phases, the results, the files written, and the import into Trapper](img/screenshots/export.png){ loading=lazy }
 
