@@ -198,7 +198,9 @@ dropdown can be typed in to narrow its options, and shows a spinner while they l
 1. **Research project**, **Classification project** and **Collection**. In normal mode the research project is the
    default one, chosen with the selector at the top of the page (or in Settings → Trapper), and is not asked.
 2. **Deployments** *(expert)* — all of the collection's deployments with images in it, each with how many
-   it has there. Keep **all**, or choose some (the filter box finds them by id or location).
+   it has there, in a table with search, sortable columns and pages, also as labels or as a search field alone.
+   Keep **all**, or choose some with the boxes; the bar over the table picks all, none or the ones that match the
+   search, and tells how many images they come to.
 
 **Next** saves the choice into a new session.
 

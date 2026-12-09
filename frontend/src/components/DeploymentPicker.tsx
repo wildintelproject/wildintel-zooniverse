@@ -1,6 +1,6 @@
-import { useState } from 'react'
 import { useExpert } from '../lib/preferences'
 import ErrorText from './ErrorText'
+import PickTable, { LabelFrame, PickedTick, type PickColumn } from './PickTable'
 
 /** One deployment to choose from, whatever the source: Trapper's, or a Camtrap DP package's. */
 export interface PickableDeployment {
@@ -16,8 +16,6 @@ export interface PickableDeployment {
   note?: string
 }
 
-const inputClass = 'w-full px-3 py-2 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono'
-
 interface Props {
   items: PickableDeployment[]
   /** The keys chosen. */
@@ -29,25 +27,19 @@ interface Props {
   emptyMessage: string
 }
 
-/** The choice of deployments, the same for every source — in expert mode; in normal all are used: how many are selected with how many images, and a list to
- * change that — filtered by id or location, all at once or one by one. */
+const COLUMNS: PickColumn<PickableDeployment>[] = [
+  { label: 'Deployment', className: 'px-4 py-3 font-mono font-semibold text-zinc-900 dark:text-zinc-100', cell: (d) => d.id, sort: (d) => d.id },
+  { label: 'Location', className: 'px-4 py-3 font-mono text-xs text-zinc-600 dark:text-zinc-300', cell: (d) => d.location ?? '—', sort: (d) => d.location ?? '' },
+  { label: 'Images', className: 'px-4 py-3 font-mono', cell: (d) => d.images.toLocaleString(), sort: (d) => d.images },
+]
+const COLUMNS_WITH_NOTE: PickColumn<PickableDeployment>[] = [
+  ...COLUMNS, { label: 'Note', className: 'px-4 py-3 text-xs text-zinc-500 dark:text-zinc-400', cell: (d) => d.note ?? '' },
+]
+
+/** The choice of deployments, the same for every source — in expert mode; in normal all are used: a table to pick them from, searched by id or location and
+ * sorted, with a bar that picks all at once and tells how many images they come to. */
 export default function DeploymentPicker({ items, chosen, onChange, loading = false, error = null, emptyMessage }: Props) {
   const expert = useExpert()
-  const [filter, setFilter] = useState('')
-  // The list, folded away behind the summary.
-  const [listOpen, setListOpen] = useState(false)
-
-  const allChosen = items.length > 0 && chosen.size === items.length
-  const chosenImages = items.filter((d) => chosen.has(d.key)).reduce((sum, d) => sum + d.images, 0)
-  const needle = filter.trim().toLowerCase()
-  const shown = needle ? items.filter((d) => [d.id, d.location ?? ''].some((v) => v.toLowerCase().includes(needle))) : items
-
-  function toggle(key: string) {
-    const next = new Set(chosen)
-    if (!next.delete(key)) next.add(key)
-    onChange(next)
-  }
-
   // Normal mode: every deployment is used, there is nothing to choose — unless there is something to say.
   if (!expert && items.length > 0) return null
 
@@ -71,50 +63,25 @@ export default function DeploymentPicker({ items, chosen, onChange, loading = fa
       {!loading && !error && items.length === 0 && <p className="text-sm text-zinc-500 dark:text-zinc-400">{emptyMessage}</p>}
       {items.length > 0 && (
         <div>
-          <div className={`flex items-center justify-between gap-3 flex-wrap p-4 rounded-lg border border-zinc-200 dark:border-zinc-700 ${listOpen ? 'rounded-b-none' : ''}`}>
-            <div>
-              <p className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
-                {chosen.size.toLocaleString()} of {items.length.toLocaleString()} deployments selected
-              </p>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">{chosenImages.toLocaleString()} images included</p>
-            </div>
-            <button
-              type="button" aria-expanded={listOpen} onClick={() => setListOpen((v) => !v)}
-              className="px-4 py-2 text-sm border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors"
-            >
-              {listOpen ? 'Hide list' : 'Change selection'}
-            </button>
-          </div>
-          {listOpen && (
-            <div className="border border-t-0 border-zinc-200 dark:border-zinc-700 rounded-b-lg p-3">
-              <div className="relative mb-3">
-                <svg aria-hidden="true" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                  <circle cx="11" cy="11" r="6.5" />
-                  <path strokeLinecap="round" d="M16 16l4 4" />
-                </svg>
-                <input
-                  aria-label="Filter deployments" className={`${inputClass} pl-9`} placeholder="Filter by id or location"
-                  value={filter} onChange={(e) => setFilter(e.target.value)}
-                />
-              </div>
-              <label className="flex items-center gap-3 px-3 py-2 text-sm font-semibold text-zinc-700 dark:text-zinc-300 cursor-pointer border-b border-zinc-200 dark:border-zinc-700">
-                <input type="checkbox" checked={allChosen} onChange={() => onChange(allChosen ? new Set() : new Set(items.map((d) => d.key)))} />
-                Select all {items.length.toLocaleString()}
-              </label>
-              <ul className="divide-y divide-zinc-200 dark:divide-zinc-700 max-h-72 overflow-y-auto">
-                {shown.map((d) => (
-                  <li key={d.key}>
-                    <label className="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
-                      <input type="checkbox" checked={chosen.has(d.key)} onChange={() => toggle(d.key)} aria-label={d.id} />
-                      <span className="font-mono text-zinc-900 dark:text-zinc-100">{d.id}</span>
-                      <span className="ml-auto text-xs text-zinc-500 dark:text-zinc-400 whitespace-nowrap">{d.images.toLocaleString()} images</span>
-                      {d.note && <span className="text-xs text-zinc-500 dark:text-zinc-400 whitespace-nowrap w-40 text-right">{d.note}</span>}
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          <PickTable
+            items={items} keyOf={(d) => d.key} defaultSort="Deployment"
+            many={{ selected: chosen as Set<string>, onChange, noun: 'deployments selected', detail: (picked) => `${picked.reduce((sum, d) => sum + d.images, 0).toLocaleString()} images` }}
+            columns={items.some((d) => d.note) ? COLUMNS_WITH_NOTE : COLUMNS}
+            searchText={(d) => `${d.id} ${d.location ?? ''}`} searchPlaceholder="Search by id or location…" empty="No deployment matches."
+            names={{ table: 'Deployments', search: 'Filter deployments', items: 'deployments', pick: (d) => d.id, pickPlaceholder: 'Select a deployment…' }}
+            optionLabel={(d) => `${d.id}${d.location ? ` · ${d.location}` : ''} · ${d.images.toLocaleString()} images`}
+            renderLabel={(d, picked, press) => (
+              <LabelFrame picked={picked} name={d.id} onPress={press}>
+                <span className="flex items-start justify-between gap-3">
+                  <span>
+                    <span className="block font-mono font-semibold text-zinc-900 dark:text-zinc-100">{d.id}</span>
+                    <span className="block text-xs text-zinc-500 dark:text-zinc-400">{d.location ?? 'No location'} · {d.images.toLocaleString()} images{d.note ? ` · ${d.note}` : ''}</span>
+                  </span>
+                  {picked && <PickedTick />}
+                </span>
+              </LabelFrame>
+            )}
+          />
           {chosen.size === 0 && <p className="text-sm text-red-600 dark:text-red-400 mt-2">Choose at least one deployment.</p>}
         </div>
       )}
