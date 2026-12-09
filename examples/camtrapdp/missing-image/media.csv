@@ -1,0 +1,4 @@
+mediaID,deploymentID,captureMethod,timestamp,filePath,filePublic,fileName,fileMediatype,exifData,favorite,mediaComments
+m-1,d1,activityDetection,2026-01-15T06:00:00+01:00,images/m-1.jpg,true,m-1.jpg,image/jpeg,,,
+m-2,d1,activityDetection,2026-01-15T06:10:00+01:00,images/m-2.jpg,true,m-2.jpg,image/jpeg,,,
+m-3,d1,activityDetection,2026-01-15T06:20:00+01:00,images/m-3.jpg,true,m-3.jpg,image/jpeg,,,

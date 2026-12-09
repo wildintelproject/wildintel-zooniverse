@@ -1,10 +1,12 @@
-"""The real transfer: Trapper's file over HTTP, then its subject in Zooniverse."""
+"""The real transfer: an image's file, over HTTP or from a package's folder, then its subject in Zooniverse."""
 from __future__ import annotations
 
 import logging
+import shutil
 import threading
 from collections.abc import Mapping
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -26,7 +28,9 @@ class ZooniverseTransfer(Transfer):
     wildintel-tools), then creates its subject with the worker thread's own
     Zooniverse client."""
 
-    def __init__(self, zooniverse: ZooniverseService, credentials: tuple[str, str], project_id: int, subject_set_id: int):
+    def __init__(self, zooniverse: ZooniverseService, credentials: tuple[str, str], project_id: int, subject_set_id: int,
+                 *, local_files: bool = False):
+        self._local_files = local_files
         self._zooniverse = zooniverse
         self._credentials = credentials
         self._project_id = project_id
@@ -36,7 +40,13 @@ class ZooniverseTransfer(Transfer):
 
     def download(self, image: Candidate, path: Path) -> None:
         if not image.file_url:
-            raise ValueError(f"Media {image.media_id} has no file URL in Trapper.")
+            raise ValueError(f"Media {image.media_id} has no file URL to upload.")
+        if urlsplit(image.file_url).scheme not in ("http", "https"):  # whatever its case, as modules.camtrapdp reads it
+            # Never for Trapper's: a server could name any file of this computer.
+            if not self._local_files:
+                raise ValueError(f"Media {image.media_id} has no file URL to download.")
+            shutil.copyfile(image.file_url, path)
+            return
         with self._http.stream("GET", image.file_url) as response:
             response.raise_for_status()
             with path.open("wb") as f:
@@ -66,5 +76,5 @@ class ZooniverseTransfers(Transfers):
     def __init__(self, zooniverse: ZooniverseService) -> None:
         self._zooniverse = zooniverse
 
-    def to_subject_set(self, credentials: tuple[str, str], project_id: int, subject_set_id: int) -> Transfer:
-        return ZooniverseTransfer(self._zooniverse, credentials, project_id, subject_set_id)
+    def to_subject_set(self, credentials: tuple[str, str], project_id: int, subject_set_id: int, *, local_files: bool) -> Transfer:
+        return ZooniverseTransfer(self._zooniverse, credentials, project_id, subject_set_id, local_files=local_files)

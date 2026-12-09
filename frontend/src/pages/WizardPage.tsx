@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import CamtrapSelectionForm from '../components/CamtrapSelectionForm'
 import MediaListsEditor from '../components/MediaListsEditor'
 import OptionCards from '../components/OptionCards'
 import TaskCard, { ArrowIcon, LineIcon, taskCard } from '../components/TaskCard'
@@ -13,8 +14,8 @@ import UploadCriteriaForm from '../components/UploadCriteriaForm'
 import UploadRunPanel from '../components/UploadRunPanel'
 import ZooniverseDestinationForm from '../components/ZooniverseDestinationForm'
 import { api } from '../api'
-import { DEFAULT_CRITERIA } from '../types'
-import type { SessionSummary, SourceType, Task, TrapperSelection, UploadCriteria, ZooniverseDestination } from '../types'
+import { DEFAULT_CRITERIA, isCamtrap } from '../types'
+import type { CamtrapSelection, Selection, SessionSummary, SourceType, Task, TrapperSelection, UploadCriteria, ZooniverseDestination } from '../types'
 
 // The task choice (step 0) isn't one of them: the indicator starts at Source.
 const STEP_LABELS = ['Source', 'Images', 'Filters', 'Zooniverse', 'Upload']
@@ -38,7 +39,7 @@ function SmallSpinner() {
 const TASKS: { value: Task; title: string; subtitle: string; description: string; icon: ReactNode }[] = [
   {
     value: 'upload', title: 'Upload images to Zooniverse', subtitle: 'Send camera-trap images to a project',
-    description: 'Pick the images of a Trapper collection, choose which of each sequence are kept and send them to a Zooniverse project, as a new subject set.',
+    description: 'Pick the images of a Trapper collection or of a Camtrap DP package, choose which of each sequence are kept and send them to a Zooniverse project, as a new subject set.',
     icon: <><path d="M20 16.2A4.5 4.5 0 0 0 17.5 8h-1.8A7 7 0 1 0 4 14.9" /><path d="M12 12v9M8 16l4-4 4 4" /></>,
   },
   {
@@ -50,11 +51,32 @@ const TASKS: { value: Task; title: string; subtitle: string; description: string
 const UTILS_ICON = <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
 
 const SOURCE_OPTIONS: Option<SourceType>[] = [
-  { value: 'local', emoji: '📁', title: 'Local files', description: 'Upload images already available on this machine.', available: false },
   { value: 'trapper', emoji: '🌐', title: 'Trapper Instance', description: 'Upload the images of a Trapper collection, chosen by research project, classification project and deployment.', available: true },
+  { value: 'camtrapdp', emoji: '📦', title: 'Camtrap DP package', description: 'Upload the images of a Camtrap DP package, from a folder of this computer or from the address of its zip.', available: true },
 ]
 
-function SelectionSummary({ selection }: { selection: TrapperSelection }) {
+function PackageSelectionSummary({ selection }: { selection: CamtrapSelection }) {
+  return (
+    <div className="p-4 rounded-lg border border-zinc-200 dark:border-zinc-700">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+        <dt className="text-zinc-500 dark:text-zinc-400">Camtrap DP</dt>
+        <dd className="text-zinc-800 dark:text-zinc-200">{selection.title}</dd>
+        <dt className="text-zinc-500 dark:text-zinc-400">{selection.source === 'folder' ? 'Folder' : 'Address'}</dt>
+        <dd className="text-zinc-800 dark:text-zinc-200 font-mono break-all">{selection.location}</dd>
+        <dt className="text-zinc-500 dark:text-zinc-400">Not public images</dt>
+        <dd className="text-zinc-800 dark:text-zinc-200">{selection.include_private ? 'Uploaded too' : 'Left out'}</dd>
+        <dt className="text-zinc-500 dark:text-zinc-400">Deployments</dt>
+        <dd className="text-zinc-800 dark:text-zinc-200">
+          {selection.deployments.length} selected
+          <div className="font-mono text-xs text-zinc-500 dark:text-zinc-400 mt-1">{selection.deployments.join(', ')}</div>
+        </dd>
+      </dl>
+    </div>
+  )
+}
+
+function SelectionSummary({ selection }: { selection: Selection }) {
+  if (isCamtrap(selection)) return <PackageSelectionSummary selection={selection} />
   return (
     <div className="p-4 rounded-lg border border-zinc-200 dark:border-zinc-700">
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
@@ -133,6 +155,9 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
   const [source, setSource] = useState<SourceType | null>(resumeSession?.source_type ?? null)
   // The Trapper form's own current selection (null until complete)...
   const [selection, setSelection] = useState<TrapperSelection | null>(null)
+  // The package form's, likewise.
+  const [packageSelection, setPackageSelection] = useState<CamtrapSelection | null>(null)
+  const [packageFormShown, setPackageFormShown] = useState(resumeSession?.source_type === 'camtrapdp')
   // ...and the one actually saved into this run's session.
   const [session, setSession] = useState<SessionSummary | null>(resumeSession ?? null)
   // The Trapper form stays mounted once first shown (just hidden on other
@@ -187,15 +212,17 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
   }, [resumeSession])
 
   const handleSelectionChange = useCallback((value: TrapperSelection | null) => setSelection(value), [])
+  const handlePackageChange = useCallback((value: CamtrapSelection | null) => setPackageSelection(value), [])
+  const chosenImages: Selection | null = source === 'camtrapdp' ? packageSelection : selection
   const handleCriteriaChange = useCallback((value: UploadCriteria | null) => setCriteria(value), [])
   const handleDestinationChange = useCallback((value: ZooniverseDestination | null) => setDestination(value), [])
 
   async function handleSaveSelection() {
-    if (!selection) return
+    if (!chosenImages) return
     setSaving(true)
     setError(null)
     try {
-      setSession(await api.saveSelection(selection, session?.task_id))
+      setSession(await api.saveSelection(chosenImages, session?.task_id))
       setStep(3)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save the selection.')
@@ -244,6 +271,8 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
     setStep(0)
     setSource(null)
     setSelection(null)
+    setPackageSelection(null)
+    setPackageFormShown(false)
     setSession(null)
     setCriteria(defaultCriteria)
     setDestination(null)
@@ -260,7 +289,7 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
         {/* Step indicator — not on the first screen: nothing has started yet */}
         {step > 0 && (
           <>
-            <PageTitle title="Upload images to Zooniverse" description="Send the images of a Trapper collection to a Zooniverse project, as a new subject set." />
+            <PageTitle title="Upload images to Zooniverse" description="Send camera-trap images to a Zooniverse project, as a new subject set." />
             <StepBar labels={STEP_LABELS} current={step - 1} />
           </>
         )}
@@ -299,14 +328,20 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
             <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">Choose where the images to upload come from.</p>
             <OptionCards
               options={SOURCE_OPTIONS} selected={source}
-              onChoose={(value) => { setSource(value); setTrapperFormShown(true); setStep(2) }}
+              onChoose={(value) => {
+                setSource(value)
+                if (value === 'camtrapdp') setPackageFormShown(true)
+                else setTrapperFormShown(true)
+                setError(null)
+                setStep(2)
+              }}
             />
           </div>
         )}
 
         {/* ── Step 2: images (Trapper) ── */}
-        {trapperFormShown && source === 'trapper' && (
-          <div className={step === 2 ? '' : 'hidden'}>
+        {trapperFormShown && (
+          <div className={step === 2 && source === 'trapper' ? '' : 'hidden'}>
             <h4 className="text-lg font-semibold mb-1">Choose the images</h4>
             <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">
               Pick the research project, classification project, collection and deployments whose images will be
@@ -316,6 +351,19 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
               onSelectionChange={handleSelectionChange} useSavedConnection
               classificationHint="Its approved classifications decide which images are sent to Zooniverse."
             />
+            {error && <p className="mt-4 text-sm text-red-600 dark:text-red-400">{error}</p>}
+          </div>
+        )}
+
+        {/* ── Step 2: images (Camtrap DP) ── */}
+        {packageFormShown && (
+          <div className={step === 2 && source === 'camtrapdp' ? '' : 'hidden'}>
+            <h4 className="text-lg font-semibold mb-1">Choose the images</h4>
+            <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">
+              Load a <a className="underline" href="https://camtrap-dp.tdwg.org/" target="_blank" rel="noreferrer">Camtrap DP</a> package
+              and pick the deployments whose images will be uploaded.
+            </p>
+            <CamtrapSelectionForm onSelectionChange={handlePackageChange} />
             {error && <p className="mt-4 text-sm text-red-600 dark:text-red-400">{error}</p>}
           </div>
         )}
@@ -347,7 +395,7 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
             </p>
             <ZooniverseDestinationForm
               // A new collection means a new default subject set name.
-              key={`${session.selection.research_project.pk}-${session.selection.collection.pk}`}
+              key={isCamtrap(session.selection) ? session.selection.location : `${session.selection.research_project.pk}-${session.selection.collection.pk}`}
               selection={session.selection} initial={session.destination} onDestinationChange={handleDestinationChange}
             />
             {error && <p className="mt-4 text-sm text-red-600 dark:text-red-400">{error}</p>}
@@ -364,7 +412,8 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
             <SelectionSummary selection={session.selection} />
             {session.criteria && <CriteriaSummary criteria={session.criteria} />}
             {session.destination && <DestinationSummary destination={session.destination} />}
-            <MediaListsEditor session={session} onSaved={setSession} />
+            {/* Its lists are of Trapper media ids. */}
+            {!isCamtrap(session.selection) && <MediaListsEditor session={session} onSaved={setSession} />}
           <div className="mt-6"><UploadRunPanel session={session} /></div>
           </div>
         )}
@@ -375,7 +424,7 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
             <button type="button" className={btnOutline} onClick={handleBack}>Back</button>
 
             {step === 2 && (
-              <button type="button" className={btnPrimary} disabled={!selection || saving} onClick={handleSaveSelection}>
+              <button type="button" className={btnPrimary} disabled={!chosenImages || saving} onClick={handleSaveSelection}>
                 {saving && <SmallSpinner />}
                 {saving ? 'Saving…' : 'Next'}
               </button>

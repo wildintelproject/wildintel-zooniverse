@@ -142,11 +142,15 @@ Filters → Zooniverse → Upload**. **Back** goes to the previous step without 
 
 ### Step 1 — Source
 
-Where the images come from: a **Trapper Instance**. (*Local files* is coming soon.)
+Where the images come from:
+
+- a **Trapper Instance**, or
+- a **[Camtrap DP](https://camtrap-dp.tdwg.org/) package** (see [below](#uploading-from-a-camtrap-dp-package)).
+
 
 ### Step 2 — Images
 
-There is no connection step: the Trapper account saved in the [settings](#3-settings) is used. Every
+With Trapper as the source, there is no connection step: the Trapper account saved in the [settings](#3-settings) is used. Every
 dropdown can be typed in to narrow its options, and shows a spinner while they load.
 
 1. **Research project**, **Classification project** and **Collection**.
@@ -156,6 +160,38 @@ dropdown can be typed in to narrow its options, and shows a spinner while they l
 **Next** saves the choice into a new session.
 
 ![The Images step: connected to Trapper, a collection and its deployments chosen](img/screenshots/step-images.png){ loading=lazy }
+
+#### Uploading from a Camtrap DP package
+
+Say where the package is and press **Load package**. The `examples/camtrapdp` folder of the repository has packages to try, as folders and as zips.
+
+
+
+- **Local folder** — the folder with `datapackage.json`, on this computer. It is only read.
+- **Remote address** — the address of a `.zip` with the whole package. It is downloaded and kept in the
+  `packages` folder, inside the app's folder in your documents, so an upload can be resumed; delete it
+  from there when you no longer need it. Loading the address again downloads it again.
+
+The package is checked with [frictionless](https://framework.frictionlessdata.io/), which needs an internet
+connection to fetch the Camtrap DP schemas; if it does not pass, the app says why. Then choose the deployments.
+
+Images the package marks as not public (`filePublic` false) are **left out**, unless you tick **Upload the
+images marked as not public too**. Volunteers see what is uploaded, so check them first. Only images are
+uploaded, and only files inside the package or at an `http(s)` address.
+
+![The Images step with a Camtrap DP package: its deployments and its images that are not public](img/screenshots/step-package.png){ loading=lazy }
+
+The rest of the wizard is the same, with these differences:
+
+- The filters work on the package's observations, those of single images and of events alike.
+- A new subject set is named `{package title}_{YYYY-MM}` by default.
+- There are no media lists.
+- Each subject is named `{mediaID}__{file name}` and keeps `#mediaID`, `#deploymentID` and the licence of the
+  media. Volunteers do not see the fields starting with `#`.
+
+!!! warning
+    Retrieving classifications, *Validation & audit* and *Update metadata* work with Trapper: they do not
+    recognise yet the subjects uploaded from a package.
 
 ### Step 3 — Filters
 

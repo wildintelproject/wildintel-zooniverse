@@ -37,6 +37,8 @@ def is_task_id(task_id: str) -> bool:
 def selected(existing: Manifest | None, *, task_id: str, task: str, source_type: str, selection: Mapping[str, object],
              now: str) -> Manifest:
     kept: Document = dict(existing or {})
+    if kept.get("source_type") != source_type:
+        kept.pop("media_lists", None)  # ids of the other source's images
     return cast(Manifest, {
         **kept, "task_id": task_id, "created_at": kept.get("created_at") or now, "updated_at": now,
         "phase": "selected", "status": "done", "error": None, "task": task, "source_type": source_type,

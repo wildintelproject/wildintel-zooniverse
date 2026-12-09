@@ -1,5 +1,6 @@
 """/api/upload — Trapper and panoptes-client are faked (no network)."""
 import json
+from functools import partial
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -18,9 +19,10 @@ from wildintel_zooniverse.entrypoints.wiring.container import zooniverse_api
 from wildintel_zooniverse.modules.upload.application import pipeline as pipeline_module
 from wildintel_zooniverse.modules.upload.application import use_cases
 from wildintel_zooniverse.modules.upload.domain.run import TransferSettings
-from wildintel_zooniverse.modules.upload.domain.subject import subject_metadata
+from wildintel_zooniverse.modules.upload.domain.subject import Naming, subject_metadata, zoo_filename
 from wildintel_zooniverse.modules.upload.infrastructure import zooniverse_transfer
 from wildintel_zooniverse.shared.retry import RetryPolicy
+from wildintel_zooniverse.modules.zooniverse.domain.subjects import media_id_of
 
 SELECTION = {
     "url": "https://trapper.example.org/",
@@ -319,9 +321,12 @@ def _settings(attempts=3, download_workers=1, upload_workers=1):
     return TransferSettings(download_workers, policy, upload_workers, policy)
 
 
+NAMING = Naming(zoo_filename, partial(subject_metadata, "https://t"), media_id_of)
+
+
 def _run_pipeline(transfer, tmp_path, images=None, settings=None, on_uploaded=None):
     images = images or [_candidate()]
-    pipeline = pipeline_module.Pipeline(transfer, settings or _settings(), tmp_path, "https://t", zooniverse_api().write_retryable, on_uploaded)
+    pipeline = pipeline_module.Pipeline(transfer, settings or _settings(), tmp_path, NAMING, zooniverse_api().write_retryable, on_uploaded)
     try:
         for image in images:
             pipeline.submit(image)
@@ -438,7 +443,7 @@ def test_a_stopped_pipeline_gives_up_waiting_to_retry(tmp_path: Path):
     slow = RetryPolicy(attempts=5, min_wait=60, max_wait=60)
     transfer = FlakyTransfer(failures=5)
     pipeline = pipeline_module.Pipeline(
-        transfer, TransferSettings(1, slow, 1, slow), tmp_path, "https://t", zooniverse_api().write_retryable,
+        transfer, TransferSettings(1, slow, 1, slow), tmp_path, NAMING, zooniverse_api().write_retryable,
     )
     pipeline.submit(_candidate())
     time.sleep(0.1)  # the first attempt failed; it now waits 60 s to retry

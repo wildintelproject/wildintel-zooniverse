@@ -102,6 +102,8 @@ def test_no_folder_but_those_of_the_architecture():
 # a circle.
 MAY_USE = {
     "backup": {"reports", "settings"},
+    # its images are sampled as Trapper's are
+    "camtrapdp": {"trapper"},
     "classifications": {"settings", "trapper", "zooniverse"},
     "metadata": {"settings", "trapper", "zooniverse"},
     # it records the runs of these, and reads their events
@@ -109,7 +111,7 @@ MAY_USE = {
     "sessions": set(),
     "settings": set(),
     "trapper": {"sessions", "settings"},
-    "upload": {"sessions", "settings", "trapper", "zooniverse"},
+    "upload": {"camtrapdp", "sessions", "settings", "trapper", "zooniverse"},
     "validation": {"trapper", "zooniverse"},
     "zooniverse": {"settings"},
 }

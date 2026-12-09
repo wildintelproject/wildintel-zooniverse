@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dishka import Provider, Scope, provide
 
+from wildintel_zooniverse.modules.camtrapdp.domain.ports import CamtrapService
 from wildintel_zooniverse.modules.settings.domain.ports import SettingsService
 from wildintel_zooniverse.modules.sessions.domain.ports import SessionsService
 from wildintel_zooniverse.modules.trapper.domain.ports import TrapperService
@@ -18,5 +19,5 @@ class UploadProvider(Provider):
 
     @provide
     def upload(self, trapper: TrapperService, zooniverse: ZooniverseService, sessions: SessionsService,
-               settings: SettingsService) -> UploadService:
-        return UploadUseCases(trapper, zooniverse, sessions, settings, ZooniverseTransfers(zooniverse), ManifestRecords())
+               settings: SettingsService, camtrap: CamtrapService) -> UploadService:
+        return UploadUseCases(trapper, zooniverse, sessions, settings, ZooniverseTransfers(zooniverse), ManifestRecords(), camtrap)

@@ -1,8 +1,9 @@
 import type {
   AppSettings, AppSettingsUpdate, BackupContents, Restoration, ConfigInfo, UpdateCheck, ClassificationProject, DownloadEvent, ExportEvent, MetadataEvent, Collection, Deployment, DeploymentCounts, PreviewEvent, ResearchProject, Report, ReportSummary, SessionSummary,
-  TrapperImportEvent, TrapperSelection, UploadCriteria, UploadEvent, ValidationEvent, ZooniverseDestination, ZooniverseProject, ZooniverseSubjectSet,
+  TrapperImportEvent, TrapperSelection, CamtrapSelection, PackageSummary, Selection, UploadCriteria, UploadEvent, ValidationEvent, ZooniverseDestination, ZooniverseProject, ZooniverseSubjectSet,
   ZooniverseSubjectInfo, ZooniverseWorkflow,
 } from './types'
+import { isCamtrap } from './types'
 
 /** Said when the API refuses the page: it wasn't opened by the app (see the backend's web.access). */
 export const ACCESS_REFUSED = 'wildintel-access-refused'
@@ -184,6 +185,21 @@ export const api = {
   ): Promise<void> =>
     streamNdjson<PreviewEvent>(
       '/api/trapper/upload-preview', { url: selection.url, selection, criteria, detail, task_id: taskId ?? null },
+      (event) => { if (event.type === 'deployment') onDeployment(event) },
+      'The preview stopped before every deployment was counted.', signal,
+    ),
+
+  // Downloads the package if it is an address, validates it and says what it holds.
+  camtrapInspect: (source: CamtrapSelection['source'], location: string) =>
+    post<PackageSummary>('/api/camtrapdp/inspect', { source, location }),
+
+  // The same counts as trapperUploadPreview, of a package.
+  camtrapPreview: (
+    selection: CamtrapSelection, criteria: UploadCriteria,
+    onDeployment: (counts: DeploymentCounts) => void, signal?: AbortSignal, detail = false,
+  ): Promise<void> =>
+    streamNdjson<PreviewEvent>(
+      '/api/camtrapdp/preview', { selection, criteria, detail },
       (event) => { if (event.type === 'deployment') onDeployment(event) },
       'The preview stopped before every deployment was counted.', signal,
     ),
@@ -380,8 +396,10 @@ export const api = {
 
   // Saves the chosen images into this run's session — creating it when
   // taskId is undefined (the response carries the new task_id).
-  saveSelection: (selection: TrapperSelection, taskId?: string) =>
-    post<SessionSummary>('/api/sessions/selection', { task_id: taskId ?? null, selection }),
+  saveSelection: (selection: Selection, taskId?: string) =>
+    post<SessionSummary>('/api/sessions/selection', {
+      task_id: taskId ?? null, source_type: isCamtrap(selection) ? 'camtrapdp' : 'trapper', selection,
+    }),
 
   saveCriteria: (taskId: string, criteria: UploadCriteria) =>
     post<SessionSummary>('/api/sessions/criteria', { task_id: taskId, criteria }),

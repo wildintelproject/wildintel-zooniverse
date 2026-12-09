@@ -17,6 +17,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## Upcoming release
 
 #### Added
+- **Upload from a Camtrap DP package**: a local folder or the address of its zip, validated with
+  frictionless. Images marked as not public are left out unless you ask for them. The
+  `examples/camtrapdp` folder has packages to try, as folders and as zips.
 - **Backup** (Settings › Backup): a `.zip` with the configs and, if asked, the reports, to keep them
   or move them to another computer, and restoring one. Passwords are never in it.
 

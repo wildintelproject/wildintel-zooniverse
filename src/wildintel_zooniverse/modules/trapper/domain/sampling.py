@@ -31,13 +31,14 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from itertools import pairwise
 
+from wildintel_zooniverse.shared.media import MediaId
 from wildintel_zooniverse.modules.trapper.domain.records import CachedImage, DeploymentSummary, SequenceData
 from wildintel_zooniverse.modules.trapper.domain.selection import UploadCriteria
 
 
 @dataclass
 class Candidate:
-    media_id: int
+    media_id: MediaId
     deployment_id: str
     timestamp: datetime
     public: bool
@@ -65,7 +66,7 @@ class SequenceDetail:
     images: list[tuple[Candidate, str]]
 
     def to_dict(self) -> SequenceData:
-        by_status: dict[str, list[int]] = {
+        by_status: dict[str, list[MediaId]] = {
             UPLOADED: [], NOT_SAMPLED: [], REMOVED_HUMAN: [], REMOVED_VEHICLE: [], COLLAPSED_EMPTY: [],
         }
         for image, status in self.images:

@@ -286,6 +286,14 @@
       'GET /api/zooniverse/download-defaults': () => ({ output_dir: '/home/me/Documents/wildintel-zooniverse/downloads' }),
       'GET /api/export/defaults': () => ({ output_dir: '/home/me/Documents/wildintel-zooniverse/exports', classified_by: 'zooniverse@wildintel-project.org', max_file_size_mb: 1.5 }),
       'GET /api/sessions': () => mock.sessions,
+      'POST /api/camtrapdp/inspect': (body) => ({
+        source: body.source, location: body.location, title: 'Doñana camera traps 2024', media_license: 'CC-BY-4.0', other_media: 0,
+        deployments: [
+          { deployment_id: 'R0033-DONA_0001', images: 1284, private: 36, missing: 0 },
+          { deployment_id: 'R0033-DONA_0002', images: 912, private: 0, missing: 0 },
+          { deployment_id: 'R0033-DONA_0003', images: 655, private: 12, missing: 0 },
+        ],
+      }),
       'POST /api/sessions/selection': (body) => (mock.session = { ...baseSession, task_id: body.task_id ?? '5f0c2a1e-8d4b-4c61-9a57-2b3e7f1d6c90', phase: 'selected', selection: body.selection }),
       'POST /api/sessions/criteria': (body) => (mock.session = { ...mock.session, phase: 'filtered', criteria: body.criteria }),
       'POST /api/sessions/destination': (body) => (mock.session = { ...mock.session, phase: 'destination', destination: body.destination }),

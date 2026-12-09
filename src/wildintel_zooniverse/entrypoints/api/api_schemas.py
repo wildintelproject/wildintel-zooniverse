@@ -3,8 +3,9 @@ from __future__ import annotations
 
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field, TypeAdapter
+from pydantic import model_validator, BaseModel, Field, TypeAdapter
 
+from wildintel_zooniverse.modules.camtrapdp.domain import package as camtrap
 from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection as Selection
 from wildintel_zooniverse.modules.trapper.domain.selection import UploadCriteria as Criteria
 from wildintel_zooniverse.modules.upload.domain.destination import ZooniverseDestination as Destination
@@ -60,13 +61,43 @@ class TrapperSelection(BaseModel):
         return TypeAdapter(Selection).validate_python(self.model_dump())
 
 
+class CamtrapSelection(BaseModel):
+    """What was chosen of a Camtrap DP package — see modules.camtrapdp.domain.package."""
+
+    source: Literal["folder", "url"]
+    location: str = Field(min_length=1)
+    title: str
+    deployments: list[str] = Field(min_length=1)
+    include_private: bool = False
+
+    def to_domain(self) -> camtrap.CamtrapSelection:
+        return camtrap.CamtrapSelection(**self.model_dump())
+
+
+class CamtrapInspectRequest(BaseModel):
+    source: Literal["folder", "url"]
+    location: str = Field(min_length=1)
+
+
+class CamtrapPreviewRequest(BaseModel):
+    selection: CamtrapSelection
+    criteria: "UploadCriteria"
+    detail: bool = False
+
+
 class SaveSelectionRequest(BaseModel):
     # The session a previous save for this same wizard run already created
     # (going Back and changing the selection) — None mints a new one.
     task_id: Optional[str] = None
     task: Literal["upload"] = "upload"
-    source_type: Literal["trapper"] = "trapper"
-    selection: TrapperSelection
+    source_type: Literal["trapper", "camtrapdp"] = "trapper"
+    selection: TrapperSelection | CamtrapSelection
+
+    @model_validator(mode="after")
+    def _selection_of_its_source(self) -> "SaveSelectionRequest":
+        if isinstance(self.selection, CamtrapSelection) != (self.source_type == "camtrapdp"):
+            raise ValueError("The selection is not one of the source.")
+        return self
 
 
 class UploadCriteria(BaseModel):

@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react'
 import { formatDateTime, formatDuration } from '../lib/format'
-import type { DeploymentCounts, SequenceDetail } from '../types'
+import type { MediaId, DeploymentCounts, SequenceDetail } from '../types'
 
 /** Sequences shown per deployment — the CSV has them all. */
 const SHOWN_SEQUENCES = 500
@@ -17,10 +17,10 @@ const FATES: { key: Fate; label: string; className: string }[] = [
 
 /** A sequence's images, by time, each coloured by what became of it — a
  * link to it in Trapper. */
-function SequenceImages({ sequence, trapperUrl }: { sequence: SequenceDetail; trapperUrl: string }) {
-  const fateOf = new Map<number, Fate>()
+function SequenceImages({ sequence, trapperUrl }: { sequence: SequenceDetail; trapperUrl?: string }) {
+  const fateOf = new Map<MediaId, Fate>()
   for (const { key } of FATES) for (const id of sequence[key]) fateOf.set(id, key)
-  const base = trapperUrl.replace(/\/+$/, '')
+  const base = trapperUrl?.replace(/\/+$/, '')
   return (
     <div className="flex flex-wrap gap-1 py-1.5">
       {sequence.order.map((id) => {
@@ -40,7 +40,8 @@ function SequenceImages({ sequence, trapperUrl }: { sequence: SequenceDetail; tr
 
 /** One deployment's sequences (the preview's "Analyze sequences"): when
  * each starts and ends, and what became of its images. */
-export default function SequencesTable({ deployment, trapperUrl }: { deployment: DeploymentCounts; trapperUrl: string }) {
+/** Without `trapperUrl` (a Camtrap DP package) the images are not links. */
+export default function SequencesTable({ deployment, trapperUrl }: { deployment: DeploymentCounts; trapperUrl?: string }) {
   const [open, setOpen] = useState<number | null>(null)
   const sequences = deployment.sequence_detail ?? []
   if (sequences.length === 0) {

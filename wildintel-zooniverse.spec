@@ -10,7 +10,7 @@ import os
 import sys
 from pathlib import Path
 
-from PyInstaller.utils.hooks import collect_submodules, copy_metadata
+from PyInstaller.utils.hooks import collect_all, collect_submodules, copy_metadata
 
 # find_binary_dependencies (build_main.py) imports every collected package
 # in an isolated subprocess, to catch dynamic library search path changes —
@@ -98,10 +98,18 @@ for package in ("wildintel-zooniverse", "wildintel-trapper-sdk", "panoptes-clien
     except Exception:  # not installed as a distribution — nothing to copy
         pass
 
+# frictionless (validates Camtrap DP packages) carries data files and lazy imports of its own.
+binaries = []
+pkg_datas, pkg_binaries, pkg_hidden = collect_all("frictionless")
+datas += pkg_datas
+binaries += pkg_binaries
+hiddenimports += pkg_hidden
+
 a = Analysis(
     ["src/wildintel_zooniverse/web/app_entry.py"],
     pathex=["src"],
     datas=datas,
+    binaries=binaries,
     hiddenimports=hiddenimports,
     # magic (python-magic, panoptes-client's optional dependency): panoptes_client.subject
     # already falls back to mimetypes when it's missing (an ImportError) — excluding it

@@ -5,6 +5,7 @@ import builtins
 from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timezone
 
+from wildintel_zooniverse.shared.media import MediaId
 from wildintel_zooniverse.modules.sessions.domain.records import Manifest
 from wildintel_zooniverse.shared.documents import Document
 from wildintel_zooniverse.modules.sessions.domain import session as rules
@@ -44,20 +45,15 @@ class SessionsUseCases(SessionsService):
             "phase": rules.DONE if done else "uploading", "upload": {**(existing.get("upload") or {}), **upload},
         })
 
-    def record_uploaded(self, task_id: str, *, media_id: int, subject_id: str) -> None:
+    def record_uploaded(self, task_id: str, *, media_id: MediaId, subject_id: str) -> None:
         self._check_id(task_id)
         self._kept.add_uploaded(task_id, {"media_id": media_id, "subject_id": subject_id, "at": self.now()})
 
-    def uploaded(self, task_id: str) -> set[int]:
+    def uploaded(self, task_id: str) -> set[MediaId]:
         if not rules.is_task_id(task_id):
             return set()
-        ids = set()
-        for record in self._kept.uploaded(task_id):
-            try:
-                ids.add(int(record["media_id"]))
-            except (KeyError, TypeError, ValueError):
-                continue
-        return ids
+        # kept as written: a number of Trapper's, or the text of a Camtrap DP package
+        return {media_id for record in self._kept.uploaded(task_id) if isinstance(media_id := record.get("media_id"), (int, str))}
 
     def read(self, task_id: str) -> Manifest | None:
         return self._kept.read(task_id) if rules.is_task_id(task_id) else None

@@ -105,6 +105,17 @@ def step_images(page: Page) -> None:
     save(page, "step-images")
 
 
+@shot("step-package")
+def step_package(page: Page) -> None:
+    to_task(page)
+    page.get_by_text("Upload images to Zooniverse").click()
+    page.get_by_role("button", name=re.compile("Camtrap DP package")).click()
+    page.get_by_label("Folder of the package").fill("/home/user/datasets/donana-2024")
+    page.get_by_role("button", name="Load package").click()
+    expect(page.get_by_text("Valid Camtrap DP")).to_be_visible()
+    save(page, "step-package")
+
+
 def to_filters(page: Page) -> None:
     to_images(page)
     page.get_by_role("button", name="Next").click()

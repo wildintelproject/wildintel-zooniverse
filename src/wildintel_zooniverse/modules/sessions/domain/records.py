@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import NotRequired, TypedDict
 
+from wildintel_zooniverse.shared.media import MediaId
 from wildintel_zooniverse.shared.documents import Document
 
 
@@ -31,6 +32,6 @@ class Manifest(TypedDict):
 
 
 class UploadedRecord(TypedDict):
-    media_id: int
+    media_id: MediaId
     subject_id: str
     at: str

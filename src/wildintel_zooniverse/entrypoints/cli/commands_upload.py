@@ -218,10 +218,17 @@ def importation(
                                id_list(exclude_media, "media", "--exclude-media"))
 
     run_ = upload_api().load_run(task_id)
-    trapper = trapper_credentials(run_.selection.url)
+    login: TrapperLogin | None = None  # a Camtrap DP package needs none
+    if isinstance(run_.selection, TrapperSelection):
+        login = trapper_credentials(run_.selection.url)
+        of = f"collection [bold]{run_.selection.collection.name}[/bold]"
+        deployment_ids = [d.deployment_id for d in run_.selection.deployments]
+    else:
+        of = f"package [bold]{run_.selection.title}[/bold]"
+        deployment_ids = run_.selection.deployments
     console.print(
-        f"{'[bold]Dry run[/bold] of the upload' if dry_run else '[bold]Upload[/bold]'} of collection "
-        f"[bold]{run_.selection.collection.name}[/bold] ({len(run_.selection.deployments)} deployments) → Zooniverse "
+        f"{'[bold]Dry run[/bold] of the upload' if dry_run else '[bold]Upload[/bold]'} of {of} "
+        f"({len(deployment_ids)} deployments) → Zooniverse "
         f"project [bold]{run_.destination.project.name}[/bold], subject set [bold]{run_.destination.subject_set_name}[/bold]"
         f" — session {task_id}"
     )
@@ -229,10 +236,10 @@ def importation(
         raise typer.Exit()
 
     events = call(lambda: upload_api().run_stream(
-        run_, trapper, zoo, dry_run=dry_run, skip_in_subject_set=skip_in_subject_set,
+        run_, login, zoo, dry_run=dry_run, skip_in_subject_set=skip_in_subject_set,
     ))
     with progress_bars() as progress:
-        view = UploadView(progress, [d.deployment_id for d in run_.selection.deployments], verbose)
+        view = UploadView(progress, deployment_ids, verbose)
         finished = call(lambda: run(events, view))
 
     if view.subject_set:

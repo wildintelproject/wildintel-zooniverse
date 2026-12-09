@@ -1,0 +1,4 @@
+observationID,deploymentID,mediaID,eventID,eventStart,eventEnd,observationLevel,observationType,cameraSetupType,scientificName,count,lifeStage,sex,behavior,individualID,individualPositionRadius,individualPositionAngle,individualSpeed,bboxX,bboxY,bboxWidth,bboxHeight,classificationMethod,classifiedBy,classificationTimestamp,classificationProbability,observationTags,observationComments
+o-m-1,d1,m-1,,2026-01-15T06:00:00+01:00,2026-01-15T06:00:00+01:00,media,animal,,Vulpes vulpes,1,,,,,,,,,,,,,,,,,
+o-m-2,d1,m-2,,2026-01-15T06:10:00+01:00,2026-01-15T06:10:00+01:00,media,animal,,Vulpes vulpes,1,,,,,,,,,,,,,,,,,
+o-m-3,d1,m-3,,2026-01-15T06:20:00+01:00,2026-01-15T06:20:00+01:00,media,animal,,Vulpes vulpes,1,,,,,,,,,,,,,,,,,

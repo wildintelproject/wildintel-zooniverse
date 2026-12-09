@@ -1,0 +1,81 @@
+{
+  "resources": [
+    {
+      "name": "deployments",
+      "path": "deployments.csv",
+      "profile": "tabular-data-resource",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": "https://raw.githubusercontent.com/tdwg/camtrap-dp/1.0.2/deployments-table-schema.json"
+    },
+    {
+      "name": "media",
+      "path": "media.csv",
+      "profile": "tabular-data-resource",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": "https://raw.githubusercontent.com/tdwg/camtrap-dp/1.0.2/media-table-schema.json"
+    },
+    {
+      "name": "observations",
+      "path": "observations.csv",
+      "profile": "tabular-data-resource",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": "https://raw.githubusercontent.com/tdwg/camtrap-dp/1.0.2/observations-table-schema.json"
+    }
+  ],
+  "profile": "https://raw.githubusercontent.com/tdwg/camtrap-dp/1.0.2/camtrap-dp-profile.json",
+  "name": "wildintel-zooniverse-example-missing-image",
+  "created": "2026-01-20T10:00:00+01:00",
+  "title": "Missing image example",
+  "description": "The table names an image that is not in the package. Synthetic: not real field data, and the images are placeholders.",
+  "version": "1.0",
+  "contributors": [
+    {
+      "title": "WildINTEL example",
+      "role": "principalInvestigator"
+    }
+  ],
+  "project": {
+    "title": "WildINTEL Zooniverse examples",
+    "samplingDesign": "opportunistic",
+    "captureMethod": [
+      "activityDetection"
+    ],
+    "individualAnimals": false,
+    "observationLevel": [
+      "media",
+      "event"
+    ]
+  },
+  "spatial": {
+    "type": "Point",
+    "coordinates": [
+      -6.4,
+      37.0
+    ]
+  },
+  "temporal": {
+    "start": "2026-01-15",
+    "end": "2026-01-16"
+  },
+  "taxonomic": [
+    {
+      "scientificName": "Vulpes vulpes"
+    }
+  ],
+  "licenses": [
+    {
+      "name": "CC0-1.0",
+      "scope": "data"
+    },
+    {
+      "name": "CC-BY-4.0",
+      "scope": "media"
+    }
+  ]
+}

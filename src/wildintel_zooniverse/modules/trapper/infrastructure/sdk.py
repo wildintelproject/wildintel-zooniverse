@@ -9,9 +9,13 @@ import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import cast
 
 import httpx
 from trapper_client import TrapperClient, err
+from trapper_client.schemas.classifications import ClassificationProject as SdkClassificationProject
+from trapper_client.schemas.research_projects import ResearchProject as SdkResearchProject
+from trapper_client.schemas.species import Species as SdkSpecies
 
 from wildintel_zooniverse.modules.trapper.domain.records import ClassificationProject, CollectionInfo, DeploymentInfo, ResearchProject
 from wildintel_zooniverse.modules.trapper.domain.errors import ImportTimedOut
@@ -51,8 +55,10 @@ def _translated() -> Iterator[None]:
 
 def _client(url: str, username: str, password: str, timeout: int | None = None) -> TrapperClient:
     logger.debug("Trapper client for %s as %s", url, username)
-    options = {"timeout": timeout} if timeout else {}  # else the SDK's own
-    return TrapperClient(base_url=url.rstrip("/"), user_name=username, user_password=password, **options)
+    base_url = url.rstrip("/")
+    if timeout:
+        return TrapperClient(base_url=base_url, user_name=username, user_password=password, timeout=timeout)
+    return TrapperClient(base_url=base_url, user_name=username, user_password=password)  # the SDK's own timeout
 
 
 def _iso(value) -> str | None:
@@ -70,12 +76,14 @@ class SdkConnection(TrapperConnection):
 
     @_translated()
     def research_projects(self) -> list[ResearchProject]:
-        projects = self._client.research_projects.where(page_size=LIST_PAGE_SIZE)
+        # the SDK types what it lists as a model or a plain dict; these are models
+        projects = cast("Iterator[SdkResearchProject]", self._client.research_projects.where(page_size=LIST_PAGE_SIZE))
         return [{"pk": p.pk, "name": p.name or f"#{p.pk}", "acronym": p.acronym} for p in projects]
 
     @_translated()
     def classification_projects(self, research_project_pk: int) -> list[ClassificationProject]:
-        projects = self._client.classification_projects.where(research_project=research_project_pk, page_size=LIST_PAGE_SIZE)
+        projects = cast("Iterator[SdkClassificationProject]", self._client.classification_projects.where(
+            research_project=research_project_pk, page_size=LIST_PAGE_SIZE))
         return [{"pk": p.pk, "name": p.name, "is_active": p.is_active} for p in projects]
 
     def _links(self, classification_project_pk: int) -> list:
@@ -154,7 +162,8 @@ class SdkConnection(TrapperConnection):
 
     @_translated()
     def species(self) -> set[str]:
-        return {sp.latin_name for sp in self._client.species.where(page_size=500) if getattr(sp, "latin_name", None)}
+        found = cast("Iterator[SdkSpecies]", self._client.species.where(page_size=500))
+        return {name for sp in found if (name := getattr(sp, "latin_name", None))}
 
     @_translated()
     def import_file(self, classification_project_pk: int, path: Path, *, approve: bool) -> tuple[str | None, str | None]:

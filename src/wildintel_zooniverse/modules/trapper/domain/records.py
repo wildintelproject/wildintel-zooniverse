@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import Literal, NotRequired, TypedDict
 
+from wildintel_zooniverse.shared.media import MediaId
+
 
 class ConnectionDefaults(TypedDict):
     base_url: str | None
@@ -47,7 +49,7 @@ class DeploymentInfo(TypedDict):
 
 class CachedImage(TypedDict):
     """A Candidate as a session caches it."""
-    media_id: int
+    media_id: MediaId
     deployment_id: str
     timestamp: str
     public: bool
@@ -63,12 +65,12 @@ class SequenceData(TypedDict):
     end: str
     duration_s: int
     images: int
-    order: list[int]
-    uploaded: list[int]
-    not_sampled: list[int]
-    removed_human: list[int]
-    removed_vehicle: list[int]
-    collapsed_empty: list[int]
+    order: list[MediaId]
+    uploaded: list[MediaId]
+    not_sampled: list[MediaId]
+    removed_human: list[MediaId]
+    removed_vehicle: list[MediaId]
+    collapsed_empty: list[MediaId]
 
 
 class DeploymentSummary(TypedDict):

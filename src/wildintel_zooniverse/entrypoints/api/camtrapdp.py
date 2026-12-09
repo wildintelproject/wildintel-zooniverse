@@ -1,0 +1,50 @@
+"""/api/camtrapdp — a Camtrap DP package as a source of images (modules.camtrapdp)."""
+import json
+import logging
+from collections.abc import Iterator
+
+from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
+from fastapi import APIRouter
+from fastapi.responses import StreamingResponse
+
+from wildintel_zooniverse.entrypoints.api import problems
+from wildintel_zooniverse.entrypoints.api.api_schemas import CamtrapInspectRequest, CamtrapPreviewRequest
+from wildintel_zooniverse.entrypoints.api.errors import http_error
+from wildintel_zooniverse.entrypoints.error_messages import status_and_words
+from wildintel_zooniverse.modules.camtrapdp.domain.ports import CamtrapService
+from wildintel_zooniverse.shared.logging_setup import debugging
+
+router = APIRouter(prefix="/api/camtrapdp", tags=["camtrapdp"], route_class=DishkaSyncRoute)
+logger = logging.getLogger(__name__)
+
+
+@router.post("/inspect")
+def inspect(req: CamtrapInspectRequest, packages: FromDishka[CamtrapService]) -> dict:
+    """Downloads the package if it is an address, validates it and says what it holds."""
+    try:
+        return dict(packages.inspect(req.source, req.location.strip()))
+    except Exception as exc:
+        logger.warning("Camtrap DP package refused: %s", exc, exc_info=debugging())
+        raise http_error(exc) from exc
+
+
+@router.post("/preview")
+def preview(req: CamtrapPreviewRequest, packages: FromDishka[CamtrapService]) -> StreamingResponse:
+    """What the upload criteria keep of each deployment — the same lines as /api/trapper/upload-preview."""
+    try:
+        summaries = packages.preview_stream(req.selection.to_domain(), req.criteria.to_domain(), detail=req.detail)
+    except Exception as exc:
+        logger.warning("Camtrap DP preview failed: %s", exc, exc_info=debugging())
+        raise http_error(exc) from exc
+
+    def lines() -> Iterator[str]:
+        try:
+            for summary in summaries:
+                yield json.dumps({"type": "deployment", **summary}) + "\n"
+        except Exception as exc:
+            logger.warning("Camtrap DP preview failed midway: %s", exc, exc_info=debugging())
+            yield problems.stream_error(exc, status_and_words(exc)[1])
+            return
+        yield json.dumps({"type": "done"}) + "\n"
+
+    return StreamingResponse(lines(), media_type="application/x-ndjson")
