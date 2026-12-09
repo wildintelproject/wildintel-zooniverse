@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Project: https://github.com/wildintelproject/wildintel-zooniverse
+import SectionHead from './SectionHead'
 import { useExpert } from '../lib/preferences'
 import ErrorText from './ErrorText'
 import PickTable, { LabelFrame, PickedTick, type PickColumn } from './PickTable'
@@ -20,6 +21,9 @@ export interface PickableDeployment {
 }
 
 interface Props {
+  /** The number it has among the parts of the form, and the collection its images are in. */
+  n?: number
+  collectionName?: string
   items: PickableDeployment[]
   /** The keys chosen. */
   chosen: ReadonlySet<string>
@@ -41,22 +45,18 @@ const COLUMNS_WITH_NOTE: PickColumn<PickableDeployment>[] = [
 
 /** The choice of deployments, the same for every source — in expert mode; in normal all are used: a table to pick them from, searched by id or location and
  * sorted, with a bar that picks all at once and tells how many images they come to. */
-export default function DeploymentPicker({ items, chosen, onChange, loading = false, error = null, emptyMessage }: Props) {
+export default function DeploymentPicker({ n = 1, collectionName, items, chosen, onChange, loading = false, error = null, emptyMessage }: Props) {
   const expert = useExpert()
   // Normal mode: every deployment is used, there is nothing to choose — unless there is something to say.
   if (!expert && items.length > 0) return null
 
   return (
     <>
-      <div className="flex items-center justify-between mb-4">
-        <h4 className="text-base font-semibold text-zinc-700 dark:text-zinc-300">Deployments</h4>
-        {chosen.size > 0 && (
-          <svg role="img" aria-label="Done" className="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-            <circle cx="12" cy="12" r="9" />
-            <path strokeLinecap="round" strokeLinejoin="round" d="M8 12.5l2.7 2.7L16 9.5" />
-          </svg>
-        )}
-      </div>
+      <SectionHead
+        n={n} title="Deployments" done={chosen.size > 0}
+        description={collectionName ? <>The deployments of <strong className="font-mono text-zinc-700 dark:text-zinc-200">{collectionName}</strong> whose images are used; all are chosen to begin with.</> : 'The deployments whose images are used; all are chosen to begin with.'}
+      />
+      <div className="pl-11">
       {loading && (
         <p className="text-sm text-zinc-500 dark:text-zinc-400 flex items-center gap-2">
           <span className="w-4 h-4 border border-zinc-400 border-t-transparent rounded-full animate-spin" /> Loading deployments…
@@ -88,6 +88,7 @@ export default function DeploymentPicker({ items, chosen, onChange, loading = fa
           {chosen.size === 0 && <p className="text-sm text-red-600 dark:text-red-400 mt-2">Choose at least one deployment.</p>}
         </div>
       )}
+      </div>
     </>
   )
 }

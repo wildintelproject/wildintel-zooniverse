@@ -3,7 +3,7 @@
 // Project: https://github.com/wildintelproject/wildintel-zooniverse
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { usePreferences } from '../lib/preferences'
+import { useExpert, usePreferences } from '../lib/preferences'
 import { api } from '../api'
 import type { TrapperCredentials } from '../api'
 import Combobox from './Combobox'
@@ -163,6 +163,7 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
   }
 
   async function handleResearchProjectChange(pk: string) {
+    setReopened(null)
     setResearchProjects((l) => ({ ...l, selected: pk }))
     resetBelow('research')
     if (!pk) return
@@ -176,6 +177,7 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
   }
 
   async function handleClassificationProjectChange(pk: string) {
+    setReopened(null)
     setClassificationProjects((l) => ({ ...l, selected: pk }))
     resetBelow('classification')
     if (!pk) return
@@ -189,6 +191,7 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
   }
 
   async function handleCollectionChange(pk: string) {
+    setReopened(null)
     setCollections((l) => ({ ...l, selected: pk }))
     resetBelow('collection')
     const collection = collections.items.find((c) => String(c.pk) === pk)
@@ -229,6 +232,21 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
       all_deployments: allChosen,
     })
   }, [researchProject, classificationProject, collection, chosenDeployments, deployments.items, allChosen, form.url, onSelectionChange])
+
+  // The number of each part: the connection comes first when there is one; the research project may be asked at the top of the page.
+  const expert = useExpert()
+  // A part that has its value and is followed by the next one closes into its summary — until it is opened again.
+  const [reopened, setReopened] = useState<'research' | 'classification' | 'collection' | null>(null)
+  const closed = {
+    research: Boolean(researchProject) && reopened !== 'research',
+    classification: Boolean(classificationProject) && reopened !== 'classification',
+    // in normal mode no deployments are chosen after it: nothing follows
+    collection: Boolean(collection) && expert && reopened !== 'collection',
+  }
+  const nResearch = useSavedConnection ? 1 : 2
+  const nClassification = nResearch + (askedAtTheTop ? 0 : 1)
+  const nCollection = nClassification + 1
+  const nDeployments = nCollection + 1
 
   return (
     <div>
@@ -300,9 +318,10 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
       {(conn.status === 'ok' || useSavedConnection) && !askedAtTheTop && (
         <>
           {!useSavedConnection && <Divider />}
-          {!useSavedConnection && <StepHeading n={2}>Research project</StepHeading>}
           <div className="mb-6">
-            <FieldLabel htmlFor="trapper-research-project" done={Boolean(researchProject)}>Research project</FieldLabel>
+            <SectionHead n={nResearch} title="Research project" done={Boolean(researchProject)} htmlFor="trapper-research-project" description="The Trapper project the images belong to; everything below is chosen inside it."
+              summary={closed.research ? <span className="font-mono">{researchProject!.acronym && researchProject!.acronym !== researchProject!.name ? `${researchProject!.acronym} — ${researchProject!.name}` : researchProject!.name}</span> : undefined} onEdit={() => setReopened('research')} />
+            <div className={closed.research ? 'hidden' : 'pl-11'}>
             <Combobox
               id="trapper-research-project" disabled={researchProjects.items.length === 0} loading={researchProjects.loading}
               options={researchProjects.items.map((p) => ({ value: String(p.pk), label: p.acronym && p.acronym !== p.name ? `${p.acronym} — ${p.name}` : p.name }))}
@@ -314,6 +333,7 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
               clearLabel="Clear research project"
             />
             {researchProjects.error && <ErrorText message={researchProjects.error} className="mt-1" />}
+            </div>
           </div>
         </>
       )}
@@ -322,12 +342,12 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
       {researchProject && (
         <>
           {!useSavedConnection && <Divider />}
-          {!useSavedConnection && <StepHeading n={3}>Classification project</StepHeading>}
           <div className="mb-6">
             <SectionHead
-              n={askedAtTheTop ? 1 : 2} title="Classification project" done={Boolean(classificationProject)}
+              n={nClassification} title="Classification project" done={Boolean(classificationProject)}
               description={<>The project of <strong className="font-mono text-zinc-700 dark:text-zinc-200">{researchProject!.acronym || researchProject!.name}</strong> in which the images were classified; the collections to choose from are its own.</>}
-            />
+            summary={closed.classification ? <span className="font-mono">{classificationProject!.name}</span> : undefined} onEdit={() => setReopened('classification')} />
+            <div className={closed.classification ? 'hidden' : 'pl-11'}>
             {classificationProjects.loading && <p className={hintClass}>Loading classification projects…</p>}
             {!classificationProjects.loading && !classificationProjects.error && classificationProjects.items.length === 0 && <p className={hintClass}>No classification projects found</p>}
             {classificationProjects.items.length > 0 && (
@@ -356,6 +376,7 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
             )}
             {classificationProjects.error && <ErrorText message={classificationProjects.error} className="mt-1" />}
             {classificationHint && <p className={hintClass}>{classificationHint}</p>}
+            </div>
           </div>
         </>
       )}
@@ -364,12 +385,12 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
       {classificationProject && (
         <>
           {!useSavedConnection && <Divider />}
-          {!useSavedConnection && <StepHeading n={4}>Collection</StepHeading>}
           <div className="mb-6">
             <SectionHead
-              n={askedAtTheTop ? 2 : 3} title="Collection" done={Boolean(collection)}
+              n={nCollection} title="Collection" done={Boolean(collection)}
               description={<>The collection of <strong className="font-mono text-zinc-700 dark:text-zinc-200">{classificationProject!.name}</strong> whose images are used; its deployments are chosen next.</>}
-            />
+            summary={closed.collection ? <span className="font-mono">{collection!.name}</span> : undefined} onEdit={() => setReopened('collection')} />
+            <div className={closed.collection ? 'hidden' : 'pl-11'}>
             {collections.loading && <p className={hintClass}>Loading collections…</p>}
             {!collections.loading && !collections.error && collections.items.length === 0 && <p className={hintClass}>No collections found</p>}
             {collections.items.length > 0 && (
@@ -398,6 +419,7 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
               />
             )}
             {collections.error && <ErrorText message={collections.error} className="mt-1" />}
+            </div>
           </div>
         </>
       )}
@@ -407,7 +429,7 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
         <>
           {!useSavedConnection && <Divider />}
           <DeploymentPicker
-            items={pickable} chosen={chosenKeys} onChange={(keys) => setChosenDeployments(new Set([...keys].map(Number)))}
+            n={nDeployments} collectionName={collection.name} items={pickable} chosen={chosenKeys} onChange={(keys) => setChosenDeployments(new Set([...keys].map(Number)))}
             loading={deployments.loading} error={deployments.error}
             emptyMessage="None of this research project's deployments has images in this collection."
           />

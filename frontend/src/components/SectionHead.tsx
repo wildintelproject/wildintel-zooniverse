@@ -5,8 +5,11 @@ import type { ReactNode } from 'react'
 
 /** The head of a part of a form, as the uploader's: its number in a circle (a tick once it has a value), what it is
  * and, under it, what it is for. */
-export default function SectionHead({ n, title, description, done = false, htmlFor }: {
+export default function SectionHead({ n, title, description, done = false, htmlFor, summary, onEdit }: {
   n: number; title: string; description: ReactNode; done?: boolean
+  /** Said instead of the description once the part is closed, with a button to open it again. */
+  summary?: ReactNode
+  onEdit?: () => void
   /** The field it names, for those who can't see the layout. */
   htmlFor?: string
 }) {
@@ -21,8 +24,16 @@ export default function SectionHead({ n, title, description, done = false, htmlF
         <h4 className="min-h-8 text-base font-semibold leading-8 text-zinc-900 dark:text-zinc-100">
           {htmlFor ? <label htmlFor={htmlFor}>{title}</label> : title}
         </h4>
-        <p className="-mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">{description}</p>
+        {summary !== undefined
+          ? <div className="-mt-0.5 text-sm text-zinc-600 dark:text-zinc-300">{summary}</div>
+          : <p className="-mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">{description}</p>}
       </div>
+      {summary !== undefined && onEdit && (
+        <button type="button" onClick={onEdit} aria-label={`Edit ${title}`} title={`Edit ${title}`}
+                className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100">
+          <svg aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}><path strokeLinecap="round" strokeLinejoin="round" d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z" /></svg>
+        </button>
+      )}
     </div>
   )
 }
