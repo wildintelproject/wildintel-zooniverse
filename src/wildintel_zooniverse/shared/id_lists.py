@@ -20,6 +20,12 @@ class IdLists:
     include: frozenset[int] | None = None
     exclude: frozenset[int] = frozenset()
 
+    def __post_init__(self) -> None:
+        # whatever iterables it is made with, what it holds are sets
+        if self.include is not None:
+            object.__setattr__(self, "include", frozenset(self.include))
+        object.__setattr__(self, "exclude", frozenset(self.exclude))
+
     @classmethod
     def of(cls, include: Iterable[int] | None, exclude: Iterable[int] | None = None) -> IdLists:
         return cls(

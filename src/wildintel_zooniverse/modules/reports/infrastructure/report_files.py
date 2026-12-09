@@ -23,9 +23,14 @@ class ReportFiles(KeptReports):
         root.mkdir(parents=True, exist_ok=True)
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         report_id, n = f"{stamp}_{report['kind']}", 1
-        while (root / f"{report_id}.json").exists():
-            n += 1
-            report_id = f"{stamp}_{report['kind']}-{n}"
+        # The id is reserved by making its file, which fails if it is there: two reports ending in the same second can't take the same one.
+        while True:
+            try:
+                (root / f"{report_id}.json").open("x").close()
+                break
+            except FileExistsError:
+                n += 1
+                report_id = f"{stamp}_{report['kind']}-{n}"
         report["id"] = report_id
         self.put(report)
         return report_id

@@ -142,6 +142,22 @@ def test_the_comparison_reuses_the_subjects_the_first_validation_listed(fake, mo
     assert (report["subjects"], report["compared"], len(report["missing"]), len(report["extra"])) == (5, True, 1, 1)
 
 
+def test_the_subjects_are_listed_again_when_the_subject_set_has_changed(fake, monkeypatch):
+    # An upload to the subject set after its own validation: comparing with Trapper must not start from the old list.
+    _ndjson(_client().post("/api/validation/subject-set", json={**CREDS, "subject_set_id": 8}))
+    monkeypatch.setattr(zooniverse_api(), "subject_set_info", lambda u, p, ss_id: (
+        {"id": 8, "display_name": "Doñana R0033", "subjects_count": 6}
+    ))
+    monkeypatch.setattr(zooniverse_api(), "iter_subjects", lambda u, p, ss_id: iter(
+        {**s, "url": None, "file_name": ""} for s in [*SUBJECTS, {"id": 106, "metadata": _metadata(3)}]
+    ))
+    lines = _ndjson(_client().post("/api/validation/subject-set", json={**CREDS, "subject_set_id": 8, "trapper": COMPARE}))
+
+    assert lines[0]["type"] == "subjects"  # listed again
+    report = lines[-2]
+    assert (report["subjects"], report["missing"]) == (6, [])  # media 3 is in the subject set now
+
+
 def test_a_trapper_failure_midway_is_the_last_line(fake):
     from trapper_client import err
 

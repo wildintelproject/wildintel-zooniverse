@@ -110,3 +110,18 @@ def test_old_reports_can_be_deleted():
 def test_a_report_that_isnt_one_is_refused():
     with pytest.raises(ReportError):
         reports.read("../../etc/passwd")
+
+
+def test_reports_made_in_the_same_second_get_different_ids(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from unittest.mock import patch
+
+    from wildintel_zooniverse.modules.reports.infrastructure.report_files import ReportFiles
+
+    files = ReportFiles(lambda: tmp_path)
+    with patch("wildintel_zooniverse.modules.reports.infrastructure.report_files.datetime") as clock:
+        clock.now.return_value.strftime.return_value = "20261209-101500"  # all in the same second
+        with ThreadPoolExecutor(8) as pool:
+            ids = list(pool.map(lambda i: files.keep({"kind": "upload", "title": f"run {i}", "rows": []}), range(40)))
+    assert len(set(ids)) == 40
+    assert len(list(tmp_path.glob("*.json"))) == 40
