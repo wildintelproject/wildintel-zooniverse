@@ -265,13 +265,15 @@ describe('WizardPage', () => {
   it('tells what was chosen under the steps bar, with the details a press away', async () => {
     render(<WizardPage resumeSession={SESSION} />)
     const bar = within(await screen.findByRole('region', { name: 'What you chose' }))
-    expect(bar.getByText('https://trapper.example.org')).toBeInTheDocument()
-    expect(bar.getByText('Doñana')).toBeInTheDocument()
+    // only the last choices, with the rest in the details
     expect(bar.getByText('R0033')).toBeInTheDocument()
+    expect(bar.queryByText('https://trapper.example.org')).not.toBeInTheDocument()
+    expect(bar.queryByText('Doñana')).not.toBeInTheDocument()
     expect(bar.getByText(/^All 2/)).toBeInTheDocument()
     expect(bar.queryByRole('table')).not.toBeInTheDocument()
     await userEvent.click(bar.getByRole('button', { name: /details/i }))
     expect(bar.getByRole('table')).toBeInTheDocument()
+    expect(bar.getByText('https://trapper.example.org')).toBeInTheDocument()
   })
 
   it('resumes a session with only its images chosen on the filters step', () => {

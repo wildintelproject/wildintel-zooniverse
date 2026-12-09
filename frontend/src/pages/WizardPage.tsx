@@ -63,12 +63,23 @@ interface Props {
   onProgressChange?: (active: boolean) => void
 }
 
+/** What the media lists say, in a line. */
+function mediaListsSummary(lists: { include: number[] | null; exclude: number[] } | null | undefined): string {
+  const parts = [
+    lists?.include != null && `Only ${lists.include.length.toLocaleString()} listed image(s)`,
+    lists && lists.exclude.length > 0 && `Never ${lists.exclude.length.toLocaleString()} listed image(s)`,
+  ].filter(Boolean)
+  return parts.length ? parts.join(' · ') : 'No list: every image that passes the filters'
+}
+
 export default function WizardPage({ resumeSession, onProgressChange }: Props) {
   const expert = useExpert()
   // The Filters step is for experts: in normal mode the settings' criteria apply.
   const visibleSteps = [1, 2, 3, 4, 5].filter((n) => expert || n !== 3)
   const [guideOpen, setGuideOpen] = useState(false)
   // Where the run of the last step is: once it begins, nothing but it is shown.
+  // The media lists, closed into what they say.
+  const [mediaListsClosed, setMediaListsClosed] = useState(false)
   const [runPhase, setRunPhase] = useState<'idle' | 'running' | 'over'>('idle')
   // The images the Filters step's preview says are kept, once it has counted them.
   const [keptImages, setKeptImages] = useState<number | null>(null)
@@ -338,8 +349,12 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
             {/* Its lists are of Trapper media ids. */}
             {!isCamtrap(session.selection) && (
               <>
-                <SectionHead n={3} title="Media lists" description={MEDIA_LISTS_INTRO} />
-                <div className="pl-11"><MediaListsEditor session={session} onSaved={setSession} /></div>
+                <SectionHead
+                  n={3} title="Media lists" description={MEDIA_LISTS_INTRO}
+                  summary={mediaListsClosed ? mediaListsSummary(session.media_lists) : undefined}
+                  onEdit={() => setMediaListsClosed(false)} onCollapse={() => setMediaListsClosed(true)}
+                />
+                <div className={mediaListsClosed ? 'hidden' : 'pl-11'}><MediaListsEditor session={session} onSaved={setSession} /></div>
               </>
             )}
             {error && <p className="mt-4 text-sm text-red-600 dark:text-red-400">{error}</p>}

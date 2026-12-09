@@ -175,6 +175,9 @@ export default function UploadCriteriaForm({ selection, initial, onCriteriaChang
     images_per_sequence: initial.images_per_sequence >= ALL_IMAGES ? 'All' : String(initial.images_per_sequence),
   })
   const [preview, setPreview] = useState<Preview | null>(null)
+  // The parts can be closed into their summary, and opened again.
+  const [closed, setClosed] = useState({ sequences: false, rules: false })
+  const toggle = (part: 'sequences' | 'rules') => setClosed((c) => ({ ...c, [part]: !c[part] }))
   // The deployment whose sequences are shown, when analyzing them.
   const [expanded, setExpanded] = useState<string | null>(null)
   // Aborts the running preview's request — on Stop, a criteria change or
@@ -245,8 +248,12 @@ export default function UploadCriteriaForm({ selection, initial, onCriteriaChang
 
   return (
     <div>
-      <SectionHead n={1} title="Define the sequences" description="Images taken close in time make a sequence: say how long a gap can be inside one, and how many images of each are sent." />
-      <div className="mb-8 pl-11">
+      <SectionHead
+        n={1} title="Define the sequences" description="Images taken close in time make a sequence: say how long a gap can be inside one, and how many images of each are sent."
+        summary={closed.sequences ? `A gap over ${draft.max_interval.trim() || '?'} s starts a new sequence · ${perSequence !== null && perSequence >= ALL_IMAGES ? 'all images of each' : `${draft.images_per_sequence.trim() || '?'} images of each`}` : undefined}
+        onEdit={() => toggle('sequences')} onCollapse={() => toggle('sequences')}
+      />
+      <div className={closed.sequences ? 'hidden' : 'mb-8 pl-11'}>
       <div className="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <NumberCard
           id="criteria-max-interval" title="Max. gap within a sequence" unit="seconds" presetsLabel="Usual gaps"
@@ -271,8 +278,15 @@ export default function UploadCriteriaForm({ selection, initial, onCriteriaChang
       {!criteria && <p className="text-sm text-red-600 dark:text-red-400">Both numbers must be whole numbers of at least 1 (or All).</p>}
       </div>
 
-      <SectionHead n={2} title="Observation filtering rules" description="What is left out of the sequences, by what the images show." />
-      <div className="mb-8 space-y-3 pl-11">
+      <SectionHead
+        n={2} title="Observation filtering rules" description="What is left out of the sequences, by what the images show."
+        summary={closed.rules ? ([
+          draft.only_classified && 'Classified images only', draft.remove_middle_humans && 'No humans in middle sequences',
+          draft.remove_middle_vehicles && 'No vehicles in middle sequences', draft.collapse_empty_sequences && 'Empty sequences collapsed',
+        ].filter(Boolean).join(' · ') || 'No rule applies') : undefined}
+        onEdit={() => toggle('rules')} onCollapse={() => toggle('rules')}
+      />
+      <div className={closed.rules ? 'hidden' : 'mb-8 space-y-3 pl-11'}>
         <Rule
           checked={draft.only_classified} onChange={(v) => set('only_classified', v)}
           label="Only classified images"

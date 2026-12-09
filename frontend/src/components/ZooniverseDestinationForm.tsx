@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Project: https://github.com/wildintelproject/wildintel-zooniverse
+import SectionHead from './SectionHead'
 import { useEffect, useState } from 'react'
 import { useExpert, usePreferences } from '../lib/preferences'
 import { api } from '../api'
@@ -13,7 +14,6 @@ import type { Selection, ZooniverseDestination, ZooniverseProject, ZooniverseSub
 const inputClass = 'w-full px-3 py-2 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono'
 const hintClass = 'text-xs text-zinc-500 dark:text-zinc-400 mt-1'
 
-const CARD = 'rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 p-6'
 const PILL = 'shrink-0 rounded-full border px-3 py-1 text-xs font-semibold'
 const GREEN = `${PILL} border-emerald-500/50 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400`
 const AMBER = `${PILL} border-amber-500/50 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400`
@@ -108,6 +108,7 @@ export default function ZooniverseDestinationForm({ selection, initial, onDestin
   }, [])
 
   function handleProjectChange(id: string) {
+    setReopened(false)
     setProjectId(id)
     setExistingId(null)
     loadSubjectSets(id)
@@ -128,6 +129,9 @@ export default function ZooniverseDestinationForm({ selection, initial, onDestin
       : null)
   }, [project, trimmed, onDestinationChange])
 
+  // Once chosen, the project closes into its summary — until it is opened again.
+  const [reopened, setReopened] = useState(false)
+  const projectClosed = Boolean(project) && !reopened
   const images = expectedImages === null ? null : expectedImages.toLocaleString()
 
   return (
@@ -141,12 +145,14 @@ export default function ZooniverseDestinationForm({ selection, initial, onDestin
       </div>
 
       {/* ── Project ── */}
-      <section className={CARD} aria-label="Project">
-        <div className="mb-1 flex items-center justify-between gap-3">
-          <h5 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100">Zooniverse project</h5>
-          {project && <span className={GREEN}>{labCheck}Verified access</span>}
-        </div>
-        <p className="mb-4 text-sm text-zinc-500 dark:text-zinc-400">Only the projects you own or collaborate on.</p>
+      <section aria-label="Project">
+        <SectionHead
+          n={1} title="Zooniverse project" done={Boolean(project)} description="Only the projects you own or collaborate on."
+          summary={projectClosed ? <><strong className="font-semibold text-zinc-900 dark:text-zinc-100">{project!.display_name}</strong> <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">{project!.slug}</span></> : undefined}
+          onEdit={() => setReopened(true)}
+        />
+        <div className={projectClosed ? 'hidden' : 'pl-11'}>
+        {project && <p className="mb-3"><span className={GREEN}>{labCheck}Verified access</span></p>}
         {conn.status === 'loading' && (
           <p className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
             <span role="status" aria-label="Loading" className="h-4 w-4 animate-spin rounded-full border border-zinc-400 border-t-transparent" /> Loading your projects…
@@ -188,15 +194,17 @@ export default function ZooniverseDestinationForm({ selection, initial, onDestin
             <a className={BLUE_LINK} href={`https://www.zooniverse.org/lab/${project.id}`} target="_blank" rel="noopener noreferrer">Open in Zooniverse Lab ↗</a>
           </div>
         )}
+        </div>
       </section>
 
       {/* ── Subject set ── */}
       {project && (
-        <section className={CARD} aria-label="Subject set choice">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <h5 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100">Subject set</h5>
-            {images && <span className="rounded-full bg-zinc-200 dark:bg-zinc-800 px-3 py-1 font-mono text-xs text-zinc-600 dark:text-zinc-300">{images} subjects</span>}
-          </div>
+        <section aria-label="Subject set choice">
+          <SectionHead
+            n={2} title="Subject set" done={Boolean(trimmed) && (mode === 'new' || Boolean(chosen))}
+            description={<>Where the images go: a new subject set, or one that already exists{images ? <> — <span className="font-mono">{images} subjects</span> to upload</> : null}.</>}
+          />
+          <div className="pl-11">
           <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Subject set">
             {([
               ['new', 'New subject set', 'Create a fresh subject set for this upload.'],
@@ -289,6 +297,7 @@ export default function ZooniverseDestinationForm({ selection, initial, onDestin
               )}
             </div>
           )}
+          </div>
         </section>
       )}
     </div>
