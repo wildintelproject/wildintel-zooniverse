@@ -81,15 +81,20 @@ export function PlanCard({ rows, note }: { rows: Row[]; note?: ReactNode }) {
   )
 }
 
-/** A group of the plan: its icon and its name, and under them its rows. */
-function PlanGroup({ title, icon, rows }: { title: string; icon: ReactNode; rows: Row[] }) {
+/** A group of the plan: its icon and its name — closed at first, into a line that says it — and, open, its rows. */
+function PlanGroup({ title, icon, rows, summary }: { title: string; icon: ReactNode; rows: Row[]; summary: ReactNode }) {
+  const [open, setOpen] = useState(false)
   return (
-    <div className="border-b border-zinc-200 dark:border-zinc-700 py-4 first:pt-0 last:border-b-0 last:pb-0">
-      <h6 className="mb-2 flex items-center gap-3 text-base font-semibold text-zinc-900 dark:text-zinc-100">
+    <div className="border-b border-zinc-200 dark:border-zinc-700 py-3 first:pt-0 last:border-b-0 last:pb-0">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-3 text-left">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300"><LineIcon size={18}>{icon}</LineIcon></span>
-        {title}
-      </h6>
-      <div className="pl-12"><PlanTable rows={rows} label={title} /></div>
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-semibold text-zinc-900 dark:text-zinc-100">{title}</span>
+          {!open && <span className="block truncate text-sm text-zinc-500 dark:text-zinc-400">{summary}</span>}
+        </span>
+        <span aria-hidden="true" className="shrink-0 text-zinc-500 dark:text-zinc-400"><LineIcon size={16}>{open ? <path d="M6 15l6-6 6 6" /> : <path d="M6 9l6 6 6-6" />}</LineIcon></span>
+      </button>
+      {open && <div className="mt-2 pl-12"><PlanTable rows={rows} label={title} /></div>}
     </div>
   )
 }
@@ -102,10 +107,12 @@ export function RunPlan({ selection, criteria, destination }: { selection: Selec
     <div className="mb-4 space-y-4">
       <section aria-label="What is going to be done" className="rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/60 dark:bg-zinc-800/30 p-5">
         <h6 className="mb-4 flex items-center gap-2 border-b border-zinc-200 dark:border-zinc-700 pb-3 text-sm font-bold uppercase tracking-wide text-zinc-800 dark:text-zinc-100">{BOOK}What is going to be done</h6>
-        <PlanGroup title={camtrap ? 'Camtrap DP package' : 'Trapper'} icon={camtrap ? TRAIL_ICONS.camtrapdp : TRAIL_ICONS.trapper} rows={selectionRows(selection)} />
-        {criteria && <PlanGroup title="Sequences" icon={TRAIL_ICONS.sequences} rows={criteriaRows(criteria)} />}
+        <PlanGroup title={camtrap ? 'Camtrap DP package' : 'Trapper'} icon={camtrap ? TRAIL_ICONS.camtrapdp : TRAIL_ICONS.trapper} rows={selectionRows(selection)}
+          summary={camtrap ? `${selection.title} · ${selection.deployments.length} deployment(s)` : `${selection.collection.name} · ${selection.all_deployments ? 'all ' : ''}${selection.deployments.length} deployment(s)`} />
+        {criteria && <PlanGroup title="Sequences" icon={TRAIL_ICONS.sequences} rows={criteriaRows(criteria)}
+          summary={`A gap over ${criteria.max_interval} s starts a new sequence · ${criteria.images_per_sequence >= 100000 ? 'all images' : `${criteria.images_per_sequence} images each`}`} />}
         {destination && (
-          <PlanGroup title="Zooniverse" icon={TRAIL_ICONS.upload} rows={[
+          <PlanGroup title="Zooniverse" icon={TRAIL_ICONS.upload} summary={`${destination.project.name} → ${destination.subject_set_name}`} rows={[
             { label: 'Zooniverse project', value: <>{destination.project.name} <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">{destination.project.slug}</span></> },
             { label: 'Subject set', value: destination.subject_set_name, code: true },
           ]} />
