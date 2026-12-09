@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Project: https://github.com/wildintelproject/wildintel-zooniverse
+import SectionHead from './SectionHead'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useExpert } from '../lib/preferences'
@@ -244,6 +245,8 @@ export default function UploadCriteriaForm({ selection, initial, onCriteriaChang
 
   return (
     <div>
+      <SectionHead n={1} title="Define the sequences" description="Images taken close in time make a sequence: say how long a gap can be inside one, and how many images of each are sent." />
+      <div className="mb-8 pl-11">
       <div className="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <NumberCard
           id="criteria-max-interval" title="Max. gap within a sequence" unit="seconds" presetsLabel="Usual gaps"
@@ -265,10 +268,11 @@ export default function UploadCriteriaForm({ selection, initial, onCriteriaChang
           </div>
         </NumberCard>
       </div>
-      {!criteria && <p className="text-sm text-red-600 dark:text-red-400 mb-4">Both numbers must be whole numbers of at least 1 (or All).</p>}
+      {!criteria && <p className="text-sm text-red-600 dark:text-red-400">Both numbers must be whole numbers of at least 1 (or All).</p>}
+      </div>
 
-      <h5 className="mb-3 text-xs font-bold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Sequence &amp; observation filtering rules</h5>
-      <div className="mb-6 space-y-3">
+      <SectionHead n={2} title="Observation filtering rules" description="What is left out of the sequences, by what the images show." />
+      <div className="mb-8 space-y-3 pl-11">
         <Rule
           checked={draft.only_classified} onChange={(v) => set('only_classified', v)}
           label="Only classified images"
@@ -291,7 +295,7 @@ export default function UploadCriteriaForm({ selection, initial, onCriteriaChang
         />
       </div>
 
-      <section aria-label="Live estimate" className={`${CARD} border-l-4 !border-l-blue-600 px-6 py-5`}>
+      <section aria-label="Live estimate" className={`${CARD} mb-8 ml-11 border-l-4 !border-l-blue-600 px-6 py-5`}>
         <div className="flex flex-wrap items-center justify-between gap-5">
           <div className="min-w-0 flex-1 basis-80">
             <div className="mb-2 flex flex-wrap items-center gap-3">
