@@ -4,6 +4,8 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { isCamtrap } from '../types'
+import { LineIcon } from './TaskCard'
+import { TRAIL_ICONS } from './Trail'
 import type { CamtrapSelection, Selection, UploadCriteria, ZooniverseDestination } from '../types'
 
 export interface Row { label: string; value: ReactNode; code?: boolean }
@@ -79,22 +81,36 @@ export function PlanCard({ rows, note }: { rows: Row[]; note?: ReactNode }) {
   )
 }
 
-/** What the upload is going to do, as the review of wildintel-uploader says it: one card with the images, the criteria and the destination. */
+/** A group of the plan: its icon and its name, and under them its rows. */
+function PlanGroup({ title, icon, rows }: { title: string; icon: ReactNode; rows: Row[] }) {
+  return (
+    <div className="border-b border-zinc-200 dark:border-zinc-700 py-4 first:pt-0 last:border-b-0 last:pb-0">
+      <h6 className="mb-2 flex items-center gap-3 text-base font-semibold text-zinc-900 dark:text-zinc-100">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300"><LineIcon size={18}>{icon}</LineIcon></span>
+        {title}
+      </h6>
+      <div className="pl-12"><PlanTable rows={rows} label={title} /></div>
+    </div>
+  )
+}
+
+/** What the upload is going to do, as the review of wildintel-uploader says it: one card, in groups — the images, the
+ * criteria of the sequences and the destination — each with its icon. */
 export function RunPlan({ selection, criteria, destination }: { selection: Selection; criteria: UploadCriteria | null; destination: ZooniverseDestination | null }) {
-  const rows: Row[] = [
-    ...(isCamtrap(selection) ? packageRows(selection) : trapperRows(selection)),
-    ...(criteria ? criteriaRows(criteria) : []),
-    ...(destination ? [
-      { label: 'Zooniverse project', value: <>{destination.project.name} <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">{destination.project.slug}</span></> },
-      { label: 'Subject set', value: destination.subject_set_name, code: true },
-    ] : []),
-  ]
+  const camtrap = isCamtrap(selection)
   return (
     <div className="mb-4 space-y-4">
       <section aria-label="What is going to be done" className="rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/60 dark:bg-zinc-800/30 p-5">
         <h6 className="mb-4 flex items-center gap-2 border-b border-zinc-200 dark:border-zinc-700 pb-3 text-sm font-bold uppercase tracking-wide text-zinc-800 dark:text-zinc-100">{BOOK}What is going to be done</h6>
-        <PlanTable rows={rows} label="Plan" />
-        <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">The images are sent to the new subject set. All of this is saved in this session — you can close the app and resume it later.</p>
+        <PlanGroup title={camtrap ? 'Camtrap DP package' : 'Trapper'} icon={camtrap ? TRAIL_ICONS.camtrapdp : TRAIL_ICONS.trapper} rows={selectionRows(selection)} />
+        {criteria && <PlanGroup title="Sequences" icon={TRAIL_ICONS.sequences} rows={criteriaRows(criteria)} />}
+        {destination && (
+          <PlanGroup title="Zooniverse" icon={TRAIL_ICONS.upload} rows={[
+            { label: 'Zooniverse project', value: <>{destination.project.name} <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">{destination.project.slug}</span></> },
+            { label: 'Subject set', value: destination.subject_set_name, code: true },
+          ]} />
+        )}
+        <p className="mt-4 text-xs text-zinc-500 dark:text-zinc-400">The images are sent to the new subject set. All of this is saved in this session — you can close the app and resume it later.</p>
       </section>
     </div>
   )
