@@ -47,6 +47,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   or move them to another computer, and restoring one. Passwords are never in it.
 
 #### Fixed
+- The link to the report of an upload (**Download the manifest**) shows again: the page stopped reading the stream at its `done` line and never got the one that says the report.
+- The command line takes only ASCII digits as ids: `1²` made it fail and `٣` was read as 3.
 - An image that is already in Zooniverse is not reported as failed when saving its subject id in the session fails: it counts as uploaded, with a warning in its report row, so that resuming doesn't upload it twice (#115).
 - An image whose download can't be prepared (its folder, its name) now fails with its error instead of leaving the upload waiting for ever, and gives its slot back (#114).
 - **Unfinished runs**: a request with a made-up id such as `..` could delete folders outside the

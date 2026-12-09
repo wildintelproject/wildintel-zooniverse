@@ -70,8 +70,9 @@ function post<T>(url: string, body: unknown): Promise<T> {
 }
 
 /** POSTs body and reads the response as NDJSON: every event goes to
- * onEvent; resolves on {"type": "done"}, rejects on {"type": "error"} — or
- * with endedEarly if the stream ends before either. */
+ * onEvent; resolves when the stream ends after a {"type": "done"} — what comes
+ * after it (the line that says the report) is delivered too — and rejects on
+ * {"type": "error"} before it, or with endedEarly if the stream ends without one. */
 async function streamNdjson<E extends { type: string }>(
   url: string, body: unknown, onEvent: (event: E) => void, endedEarly: string, signal?: AbortSignal,
 ): Promise<void> {
@@ -84,6 +85,7 @@ async function streamNdjson<E extends { type: string }>(
   if (!r.ok || !r.body) throw await failure(r)
   const reader = r.body.pipeThrough(new TextDecoderStream()).getReader()
   let buffer = ''
+  let finished = false
   for (;;) {
     const { value, done } = await reader.read()
     if (done) break
@@ -93,14 +95,15 @@ async function streamNdjson<E extends { type: string }>(
     for (const line of lines.filter(Boolean)) {
       const event = JSON.parse(line) as E
       if (event.type === 'error') {
+        if (finished) return // what was asked is done: a failure after it (keeping the report) doesn't undo it
         const failed = event as unknown as { detail: string; problem?: Problem }
         throw new ApiError(failed.detail, failed.problem)
       }
       onEvent(event)
-      if (event.type === 'done') return
+      if (event.type === 'done') finished = true
     }
   }
-  throw new Error(endedEarly)
+  if (!finished) throw new Error(endedEarly)
 }
 
 /** Blank fields fall back to what's saved in settings.toml (the password is

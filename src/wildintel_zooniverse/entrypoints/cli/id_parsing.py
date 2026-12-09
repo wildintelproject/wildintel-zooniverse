@@ -53,7 +53,7 @@ def _collect(tokens: list[str]) -> tuple[list[int], int]:
     for token in (t.strip() for t in tokens):
         if not token:
             continue
-        if token.isdigit():
+        if token.isascii() and token.isdigit():  # not "²" (int() would fail) nor "٣" (it would read as 3)
             ids.add(int(token))
         else:
             ignored += 1

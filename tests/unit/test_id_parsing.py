@@ -28,3 +28,8 @@ def test_json_lists_and_the_apps_reports():
 
 def test_nothing():
     assert parse_ids("  ", "media") == ([], 0)
+
+
+def test_only_ascii_digits_are_ids():
+    # "²" passes str.isdigit() but int() fails; "٣" (Arabic-Indic) passes both and would silently be 3.
+    assert parse_ids("12 1² ٣ 7", "media") == ([7, 12], 2)
