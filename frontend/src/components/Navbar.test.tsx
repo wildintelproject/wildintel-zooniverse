@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Navbar, { DOCS_URL } from './Navbar'
-import { TrailProvider, usePageTrail } from './Trail'
+import { TrailProvider } from './Trail'
 
 describe('Navbar', () => {
   it('links to the documentation in a new tab, left of the settings button', () => {

@@ -39,7 +39,7 @@ export default function Navbar({ version, onOpenSettings, settingsOpen, onHome, 
 
   return (
     <nav className="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 print:hidden">
-      <div className="max-w-screen-2xl mx-auto px-4 py-2 flex items-center gap-3">
+      <div className="max-w-screen-2xl mx-auto px-4 py-2 flex flex-wrap items-center gap-3">
         <WildintelIcon size={48} />
         <button type="button" aria-label={t('navbar.home')} title={t('navbar.home')} onClick={onHome}
                 className="flex h-12 w-12 shrink-0 overflow-hidden rounded-xl hover:opacity-80 transition-opacity">
@@ -79,7 +79,7 @@ export default function Navbar({ version, onOpenSettings, settingsOpen, onHome, 
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           <ResearchProjectSelect />
           <a
             className={`${btnOutline} no-underline`}
