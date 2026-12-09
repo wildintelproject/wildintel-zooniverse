@@ -224,6 +224,12 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
     setError(null)
   }
 
+  /** After an upload: a new one, from the first step. */
+  function handleUploadMore() {
+    handleStartOver()
+    setStep(1)
+  }
+
   return (
     <div className={PAGE_CLASS}>
       {utilsOpen && <UtilsPage onBack={() => setUtilsOpen(false)} />}
@@ -358,7 +364,7 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
               Review what is going to be done before you upload: the images, the criteria and where they will go. If something is wrong, go Back and change it.
             </p>
             <RunPlan selection={session.selection} criteria={session.criteria ?? null} destination={session.destination ?? null} />
-          <div className="mt-6"><UploadRunPanel session={session} /></div>
+          <div className="mt-6"><UploadRunPanel session={session} onNext={handleUploadMore} onMenu={handleStartOver} /></div>
           </div>
         )}
 

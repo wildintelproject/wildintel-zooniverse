@@ -77,15 +77,6 @@ export function RunPlan({ selection, criteria, destination }: { selection: Selec
         <PlanTable rows={rows} label="Plan" />
         <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">The images are sent to the new subject set. All of this is saved in this session — you can close the app and resume it later.</p>
       </section>
-      <div role="status" className="flex items-start gap-4 rounded-2xl border border-sky-300 dark:border-sky-900/60 bg-sky-50 dark:bg-sky-950/30 px-6 py-5 text-sky-900 dark:text-sky-200">
-        <span aria-hidden="true" className="mt-0.5 text-sky-500">
-          <svg viewBox="0 0 24 24" className="h-6 w-6 fill-none stroke-current" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
-        </span>
-        <div>
-          <p className="text-lg font-semibold">Nothing is sent until you confirm</p>
-          <p className="text-base leading-relaxed">Check it above, then press Upload to Zooniverse (or run a Dry run first).</p>
-        </div>
-      </div>
     </div>
   )
 }

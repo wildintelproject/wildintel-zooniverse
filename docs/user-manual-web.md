@@ -337,6 +337,14 @@ disk or to Zooniverse. Use it to check what an upload would do.
 
 **Upload to Zooniverse** asks for confirmation, then uploads for real.
 
+The panel starts with a message — *Nothing is sent until you confirm* — and says how the run goes: *Running*, then,
+in green, *Upload finished*, in amber *finished with failures* or *cut short*, or in red *The upload failed* with
+the reason. When an upload ends, **What was saved** tells the project, the subject set and how many images were
+uploaded, already there or failed, and **Next** offers **Upload more images** (a new upload from the first step) or
+**← Menu** (the task menu). If some images failed or the upload was stopped, **Upload again** continues it.
+
+![A finished upload: the message, what was saved and what next](img/screenshots/upload-done.png){ loading=lazy }
+
 **Skip images already in the subject set** *(expert; off by default)* — the images this session uploaded
 are always skipped; with this option, so are those already in the subject set whoever uploaded
 them (wildintel-tools, another session…). Use it when adding to a subject set that has images of

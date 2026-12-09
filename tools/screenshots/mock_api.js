@@ -82,29 +82,31 @@
   // An upload: the first deployments done, one halfway with images in
   // flight — held open there.
   const uploadEvents = (dryRun) => {
+    const finish = !dryRun && mock.finishUpload === true   // set by capture.py: a run that has ended
     const name = mock.session?.destination?.subject_set_name ?? SUBJECT_SETS[0].display_name
     const existing = SUBJECT_SETS.find((ss) => ss.display_name === name)
     const events = [{ type: 'start', dry_run: dryRun, subject_set: { name, id: existing?.id ?? (dryRun ? null : 135002), exists: !!existing } }]
-    DEPLOYMENTS.slice(0, 3).forEach((d, i) => {
+    (finish ? DEPLOYMENTS : DEPLOYMENTS.slice(0, 3)).forEach((d, i) => {
       const c = counts(d)
       events.push({ type: 'fetching', deployment_id: d.deployment_id })
       events.push({ type: 'deployment', ...c, filtered_out: 0 })
-      const done = i < 2 ? c.selected : Math.round(c.selected * 0.46)
+      const done = i < 2 || finish ? c.selected : Math.round(c.selected * 0.46)
       for (let k = 0; k < done; k++) {
         const media = d.pk * 100000 + k
-        const failed = i === 1 && k % 173 === 5
+        const failed = !finish && i === 1 && k % 173 === 5
         events.push({
           type: 'image', media_id: media, deployment_id: d.deployment_id, file_name: file(d.deployment_id, media),
           status: failed ? 'failed' : 'uploaded', ...(failed ? { step: 'download', detail: 'Trapper answered 404: the file is missing' } : {}),
         })
       }
-      if (i === 2) {
+      if (i === 2 && !finish) {
         for (let k = done; k < done + 4; k++) {
           const media = d.pk * 100000 + k
           events.push({ type: 'step', step: k < done + 2 ? 'upload' : 'download', media_id: media, deployment_id: d.deployment_id, file_name: file(d.deployment_id, media) })
         }
       }
     })
+    if (finish) events.push({ type: 'done', dry_run: false })
     return events
   }
 
@@ -240,7 +242,7 @@
           .map((d) => ({ type: 'deployment', ...counts(d), ...(body.detail ? { sequence_detail: sequenceDetail(d) } : {}) })), { type: 'done' }],
       }),
       '/api/upload/dry-run': () => ({ events: uploadEvents(true), hold: true }),
-      '/api/upload/start': () => ({ events: uploadEvents(false), hold: true }),
+      '/api/upload/start': () => ({ events: uploadEvents(false), hold: mock.finishUpload !== true }),
       '/api/zooniverse/download-subject-sets': () => ({ events: downloadEvents(), hold: true }),
       '/api/validation/subject-set': (body) => ({ events: validationEvents(Boolean(body.trapper)) }),
       '/api/metadata/update': () => ({ events: metadataEvents() }),

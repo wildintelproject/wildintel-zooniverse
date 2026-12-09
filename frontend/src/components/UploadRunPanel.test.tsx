@@ -181,7 +181,9 @@ describe('UploadRunPanel', () => {
 
   it('uploads for real only once confirmed, skipping what was already uploaded', async () => {
     const run = controlledRun('uploadStart')
-    render(<UploadRunPanel session={DESTINATION_SESSION} />)
+    const onNext = vi.fn()
+    const onMenu = vi.fn()
+    render(<UploadRunPanel session={DESTINATION_SESSION} onNext={onNext} onMenu={onMenu} />)
 
     await userEvent.click(screen.getByRole('button', { name: /upload to zooniverse/i }))
     expect(mockedApi.uploadStart).not.toHaveBeenCalled()
@@ -211,6 +213,28 @@ describe('UploadRunPanel', () => {
     run.send({ type: 'done', dry_run: false, uploaded: 1, skipped: 1, failed: 0 })
     await run.finish()
     expect(screen.getByText(/Upload finished: 1 images uploaded, 1 already uploaded/)).toBeInTheDocument()
+    // A message of how it went, what was saved, and what next — nothing to run again.
+    expect(screen.getByRole('status')).toHaveTextContent('Upload finished')
+    expect(within(screen.getByRole('region', { name: 'What was saved' })).getByText('European Camera Trap Project')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /upload again/i })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Upload more images' }))
+    expect(onNext).toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Back to the menu' }))
+    expect(onMenu).toHaveBeenCalled()
+  })
+
+  it('offers to upload again when some images failed, and says so in the message', async () => {
+    const run = controlledRun('uploadStart')
+    render(<UploadRunPanel session={DESTINATION_SESSION} />)
+    await userEvent.click(screen.getByRole('button', { name: /upload to zooniverse/i }))
+    await userEvent.click(screen.getByRole('button', { name: /yes, upload/i }))
+    run.send({ type: 'start', dry_run: false, subject_set: { name: DESTINATION.subject_set_name, id: 555, exists: false } })
+    run.send({ type: 'fetching', deployment_id: 'R0033-DONA_0001_A' })
+    run.send({ type: 'deployment', ...PREVIEW_ROWS[0], selected: 1 })
+    run.send(image(1, { status: 'failed', step: 'upload', detail: 'boom' }))
+    run.send({ type: 'done', dry_run: false, uploaded: 0, skipped: 0, failed: 1 })
+    await run.finish()
+    expect(screen.getByRole('status')).toHaveTextContent('Upload finished, with failures')
     expect(screen.getByRole('button', { name: /upload again/i })).toBeInTheDocument()
   })
 
