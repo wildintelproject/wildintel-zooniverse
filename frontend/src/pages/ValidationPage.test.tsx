@@ -70,8 +70,7 @@ beforeEach(() => {
 })
 
 async function chooseSubjectSet() {
-  await userEvent.click(await screen.findByLabelText('Project'))
-  await userEvent.click(await screen.findByRole('option', { name: /European Camera Trap Project/ }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Pick European Camera Trap Project' }))
   await userEvent.click(await screen.findByLabelText('Subject set'))
   await userEvent.click(await screen.findByRole('option', { name: /#128950/ }))
   await userEvent.click(screen.getByRole('button', { name: /continue to the checks/i }))

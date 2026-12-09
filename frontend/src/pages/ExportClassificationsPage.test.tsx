@@ -74,8 +74,7 @@ beforeEach(() => {
 })
 
 async function chooseWorkflow() {
-  await userEvent.click(await screen.findByLabelText('Project'))
-  await userEvent.click(await screen.findByRole('option', { name: /European Camera Trap Project/ }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Pick European Camera Trap Project' }))
   await userEvent.click(await screen.findByLabelText('Workflow'))
   await userEvent.click(await screen.findByRole('option', { name: /Doñana National Park \(#29186\)/ }))
 }
@@ -159,27 +158,21 @@ describe('ExportClassificationsPage', () => {
     await waitFor(() => expect(mockedApi.trapperResearchProjects).toHaveBeenCalledWith({ url: '', username: '', password: '' }))
   })
 
-  it('shows a spinner in a dropdown while its options load, and filters them as you type', async () => {
+  it('says while the projects load, then lists them as labels that can be searched', async () => {
     let resolve: (v: { results: typeof ZOONIVERSE_PROJECTS }) => void = () => {}
     mockedApi.zooniverseProjects.mockReturnValue(new Promise((r) => { resolve = r }))
     render(<ExportClassificationsPage onBack={vi.fn()} />)
 
-    const field = await screen.findByLabelText('Project')
-    expect(field).toBeDisabled()
-    expect(field).toHaveAttribute('placeholder', 'Loading your projects…')
-    expect(screen.getAllByRole('status', { name: 'Loading' }).length).toBeGreaterThan(0)
-
+    expect(await screen.findByText('Loading your projects…')).toBeInTheDocument()
     await act(async () => resolve({ results: ZOONIVERSE_PROJECTS }))
-    await waitFor(() => expect(field).toBeEnabled())
-    await userEvent.type(field, 'iberian')
-    expect(screen.getByRole('option', { name: /Iberian Camera Trap Project/ })).toBeInTheDocument()
-    expect(screen.queryByRole('option', { name: /European/ })).not.toBeInTheDocument()
+    await userEvent.type(await screen.findByLabelText('Search Zooniverse projects'), 'iberian')
+    expect(screen.getByRole('button', { name: /Pick Iberian Camera Trap Project/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Pick European/ })).not.toBeInTheDocument()
   })
 
   it('doesn’t let a workflow that can’t be exported be chosen', async () => {
     render(<ExportClassificationsPage onBack={vi.fn()} />)
-    await userEvent.click(await screen.findByLabelText('Project'))
-    await userEvent.click(await screen.findByRole('option', { name: /European Camera Trap Project/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Pick European Camera Trap Project' }))
     await userEvent.click(await screen.findByLabelText('Workflow'))
     const old = await screen.findByRole('option', { name: /Old test workflow.*can.t be exported/ })
     expect(old).toHaveAttribute('aria-disabled', 'true')
@@ -189,15 +182,14 @@ describe('ExportClassificationsPage', () => {
 
   it('goes step by step: Zooniverse, Trapper deployments, then the review and the export', async () => {
     render(<ExportClassificationsPage onBack={vi.fn()} />)
-    await screen.findByLabelText('Project')
+    await screen.findByRole('button', { name: 'Pick European Camera Trap Project' })
     expect(screen.getByRole('heading', { name: 'Zooniverse project' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /continue to trapper deployments/i })).toBeDisabled() // no workflow yet
     expect(screen.getAllByRole('img', { name: 'Locked' })).toHaveLength(3)
 
     // A tick for each choice: the project, then the workflow.
     expect(screen.queryByRole('img', { name: 'Done' })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByLabelText('Project'))
-    await userEvent.click(await screen.findByRole('option', { name: /European Camera Trap Project/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Pick European Camera Trap Project' }))
     expect(screen.getAllByRole('img', { name: 'Done' })).toHaveLength(1)
     await userEvent.click(await screen.findByLabelText('Workflow'))
     await userEvent.click(await screen.findByRole('option', { name: /Doñana National Park \(#29186\)/ }))
@@ -209,7 +201,7 @@ describe('ExportClassificationsPage', () => {
     await chooseTrapperImages()
     await toExport()
     expect(screen.getAllByText('Completed')).toHaveLength(2)
-    expect(screen.getByText(/European Camera Trap Project/)).toBeInTheDocument()
+    expect(screen.getAllByText(/European Camera Trap Project/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Doñana National Park/).length).toBeGreaterThan(0)
     expect(screen.getByText(/Classifications export: the latest, of 20 Sep 2026, 10:00 UTC/)).toBeInTheDocument()
     expect(screen.getAllByText(/Main CP/).at(-1)).toBeInTheDocument()
@@ -332,7 +324,7 @@ describe('ExportClassificationsPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Back to the menu' }))
     expect(onBack).toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: 'Retrieve other classifications' }))
-    expect(await screen.findByLabelText('Project')).toBeInTheDocument() // from the start
+    expect(await screen.findByRole('button', { name: 'Pick European Camera Trap Project' })).toBeInTheDocument() // from the start
     expect(screen.queryByText('Back to the menu')).not.toBeInTheDocument()
   })
 
