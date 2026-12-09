@@ -6,7 +6,7 @@ import CamtrapSelectionForm from '../components/CamtrapSelectionForm'
 import MediaListsEditor from '../components/MediaListsEditor'
 import BackButton from '../components/BackButton'
 import TaskCard, { ArrowIcon, LineIcon, UtilityCard, taskCard } from '../components/TaskCard'
-import { PAGE_CLASS, PageTitle } from '../components/PageBar'
+import { PAGE_CLASS, PageTitle, StepHeading } from '../components/PageBar'
 import QuickGuide, { QuickGuideButton } from '../components/QuickGuide'
 import StepBar from '../components/StepBar'
 import { TRAIL_ICONS, usePageTrail, useTrail } from '../components/Trail'
@@ -253,10 +253,7 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
             {/* What was chosen in the steps before: the images, and from the Zooniverse step the criteria. */}
             {(step === 3 || step === 4) && session && <ChoicesBar selection={session.selection} criteria={step === 4 ? session.criteria : null} />}
             {/* The step's own title, under the progress bar. */}
-            <div className="mb-6">
-              <h2 className="text-lg font-semibold">{heading.title}</h2>
-              {heading.description && <p className="text-sm text-zinc-500 dark:text-zinc-400">{heading.description}</p>}
-            </div>
+            <StepHeading title={heading.title} description={heading.description} />
           </>
         )}
 

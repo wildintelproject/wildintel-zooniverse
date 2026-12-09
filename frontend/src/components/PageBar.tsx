@@ -20,3 +20,14 @@ export function PageTitle({ title, description, actions, label = 'Page actions' 
     </header>
   )
 }
+
+/** The title of the step a wizard is on, under its progress bar — as wildintel-uploader's: what it is, what it is for, and a line under both. */
+export function StepHeading({ title, description }: { title: string; description?: ReactNode }) {
+  return (
+    <div className="mb-6">
+      <h2 className="mb-1 text-lg font-semibold text-zinc-900 dark:text-zinc-100">{title}</h2>
+      {description && <p className="mb-4 text-sm text-zinc-500 dark:text-zinc-400">{description}</p>}
+      <div className="border-t border-zinc-200 dark:border-zinc-700" />
+    </div>
+  )
+}
