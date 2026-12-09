@@ -17,6 +17,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## Upcoming release
 
 #### Added
+- **Deployments chosen in a table**, as wildintel-uploader's `PickTable`: search, sortable columns, pages, a
+  selection bar (all, none, the matches) with the images they come to, and a view as labels or as a search field.
 - **Zooniverse step redesigned** as in wildintel-uploader: the account in use, the project with its id,
   subject sets and a link to its Lab, and the subject set as two cards with whether its name is free.
 - **Filters step redesigned** as in wildintel-uploader: cards with the usual values, the frames kept, switches

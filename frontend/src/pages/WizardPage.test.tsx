@@ -237,14 +237,14 @@ describe('WizardPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /^back$/i }))
     expect(screen.getByLabelText('Collection')).toHaveDisplayValue(/R0033/)
-    await userEvent.click(screen.getByRole('button', { name: 'Change selection' }))
     await userEvent.click(screen.getByRole('checkbox', { name: 'R0033-DONA_0007_B' }))
     await userEvent.click(screen.getByRole('button', { name: /^next/i }))
 
     await waitFor(() => expect(mockedApi.saveSelection).toHaveBeenCalledTimes(2))
     expect(mockedApi.saveSelection).toHaveBeenLastCalledWith(expect.objectContaining({ all_deployments: false }), 'new-task')
     expect(await screen.findByText(/^1 selected/)).toBeInTheDocument()
-    expect(screen.getByText(/· 150 images/)).toBeInTheDocument()
+    // (the Images step stays mounted behind, with the same count in its bar)
+    expect(screen.getAllByText(/· 150 images/).at(-1)).toBeInTheDocument()
   })
 
   it('tells what was chosen under the steps bar, with the details a press away', async () => {

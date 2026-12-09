@@ -1,6 +1,6 @@
 import { PreferencesContext, preferencesWith } from '../lib/preferences'
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import DeploymentPicker from './DeploymentPicker'
 
@@ -14,23 +14,34 @@ describe('DeploymentPicker', () => {
     const onChange = vi.fn()
     render(<DeploymentPicker items={ITEMS} chosen={new Set(['a', 'b'])} onChange={onChange} emptyMessage="None." />)
     expect(screen.getByText('2 of 2 deployments selected')).toBeInTheDocument()
-    expect(screen.getByText(`${(2000).toLocaleString()} images included`)).toBeInTheDocument()
+    expect(screen.getByText(/2[.,]?000 images/)).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Change selection' }))
     expect(screen.getByText('3 not public')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('checkbox', { name: 'R0033-DONA_0002' }))
     expect(onChange).toHaveBeenLastCalledWith(new Set(['a']))
-    await userEvent.click(screen.getByRole('checkbox', { name: /select all/i }))
+    await userEvent.click(screen.getByRole('checkbox', { name: /select (all|none)/i }))
     expect(onChange).toHaveBeenLastCalledWith(new Set())
   })
 
   it('filters by id or location, and asks for at least one', async () => {
     render(<DeploymentPicker items={ITEMS} chosen={new Set()} onChange={vi.fn()} emptyMessage="None." />)
     expect(screen.getByText('Choose at least one deployment.')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Change selection' }))
     await userEvent.type(screen.getByLabelText('Filter deployments'), 'north')
     expect(screen.getByRole('checkbox', { name: 'R0033-DONA_0001' })).toBeInTheDocument()
     expect(screen.queryByRole('checkbox', { name: 'R0033-DONA_0002' })).not.toBeInTheDocument()
+  })
+
+  it('sorts by a column, and shows the deployments as labels that pick the same', async () => {
+    const onChange = vi.fn()
+    render(<DeploymentPicker items={ITEMS} chosen={new Set(['a', 'b'])} onChange={onChange} emptyMessage="None." />)
+    const ids = () => within(screen.getByRole('table', { name: 'Deployments' })).getAllByRole('row').slice(1).map((r) => r.textContent?.slice(0, 15))
+    expect(ids()).toEqual(['R0033-DONA_0001', 'R0033-DONA_0002'])
+    await userEvent.click(screen.getByRole('button', { name: 'Sort by Images' }))
+    expect(ids()).toEqual(['R0033-DONA_0002', 'R0033-DONA_0001']) // fewest images first
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show the deployments as labels' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Let go of R0033-DONA_0001' }))
+    expect(onChange).toHaveBeenLastCalledWith(new Set(['b']))
   })
 
   it('says when there is nothing to choose from, or why not', () => {
