@@ -4,13 +4,12 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import CamtrapSelectionForm from '../components/CamtrapSelectionForm'
 import MediaListsEditor from '../components/MediaListsEditor'
-import OptionCards from '../components/OptionCards'
-import TaskCard, { ArrowIcon, LineIcon, taskCard } from '../components/TaskCard'
+import BackButton from '../components/BackButton'
+import TaskCard, { ArrowIcon, LineIcon, UtilityCard, taskCard } from '../components/TaskCard'
 import { PAGE_CLASS, PageTitle } from '../components/PageBar'
 import QuickGuide, { QuickGuideButton } from '../components/QuickGuide'
 import StepBar from '../components/StepBar'
 import { TRAIL_ICONS, usePageTrail, useTrail } from '../components/Trail'
-import type { Option } from '../components/OptionCards'
 import TrapperSelectionForm from '../components/TrapperSelectionForm'
 import ExportClassificationsPage from './ExportClassificationsPage'
 import UtilsPage from './UtilsPage'
@@ -50,9 +49,9 @@ const TASKS: { value: Task; title: string; subtitle: string; description: string
 ]
 const UTILS_ICON = TRAIL_ICONS.utils
 
-const SOURCE_OPTIONS: Option<SourceType>[] = [
-  { value: 'trapper', emoji: '🌐', title: 'Trapper Instance', description: 'Upload the images of a Trapper collection, chosen by research project, classification project and deployment.', available: true },
-  { value: 'camtrapdp', emoji: '📦', title: 'Camtrap DP package', description: 'Upload the images of a Camtrap DP package, from a folder of this computer or from the address of its zip.', available: true },
+const SOURCE_OPTIONS: { value: SourceType; title: string; description: string; icon: ReactNode }[] = [
+  { value: 'trapper', title: 'Trapper Instance', icon: TRAIL_ICONS.trapper, description: 'Upload the images of a Trapper collection, chosen by research project, classification project and deployment.' },
+  { value: 'camtrapdp', title: 'Camtrap DP package', icon: TRAIL_ICONS.camtrapdp, description: 'Upload the images of a Camtrap DP package, from a folder of this computer or from the address of its zip.' },
 ]
 
 interface Props {
@@ -230,6 +229,17 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
     setStep(1)
   }
 
+  // The title of the page is the one of the step it is on, as every page of the app has its own.
+  const heading: { title: string; description?: ReactNode } = ({
+    1: { title: 'Where are the images?', description: 'Choose where the images to upload come from.' },
+    2: source === 'camtrapdp'
+      ? { title: 'Choose the images', description: <>Load a <a className="underline" href="https://camtrap-dp.tdwg.org/" target="_blank" rel="noreferrer">Camtrap DP</a> package and pick the deployments whose images will be uploaded.</> }
+      : { title: 'Choose the images', description: 'Pick the research project, classification project, collection and deployments whose images will be uploaded, from the Trapper account saved in the settings.' },
+    3: { title: 'Choose which images to upload', description: 'Each deployment’s images are grouped into sequences by time, and only a few of each sequence are uploaded.' },
+    4: { title: 'Where to upload them', description: 'Pick the project and the subject set the images go to, from the Zooniverse account saved in the settings.' },
+    5: { title: 'Review and upload', description: runPhase === 'idle' ? 'Review what is going to be done before you upload: the images, the criteria and where they will go. If something is wrong, go Back and change it.' : undefined },
+  } as Record<number, { title: string; description?: ReactNode }>)[step] ?? { title: 'Upload images to Zooniverse', description: 'Send camera-trap images to a Zooniverse project, as a new subject set.' }
+
   return (
     <div className={PAGE_CLASS}>
       {utilsOpen && <UtilsPage onBack={() => setUtilsOpen(false)} />}
@@ -238,7 +248,7 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
         {/* Step indicator — not on the first screen: nothing has started yet */}
         {step > 0 && (
           <>
-            <PageTitle title="Upload images to Zooniverse" description="Send camera-trap images to a Zooniverse project, as a new subject set." />
+            <PageTitle title={heading.title} description={heading.description} />
             <StepBar labels={visibleSteps.map((n) => STEP_LABELS[n - 1])} current={visibleSteps.indexOf(step)} />
             {/* What was chosen in the steps before: the images, and from the Zooniverse step the criteria. */}
             {(step === 3 || step === 4) && session && <ChoicesBar selection={session.selection} criteria={step === 4 ? session.criteria : null} />}
@@ -277,29 +287,26 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
         {/* ── Step 1: source ── */}
         {step === 1 && (
           <div>
-            <h4 className="text-lg font-semibold mb-1">Where are the images?</h4>
-            <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">Choose where the images to upload come from.</p>
-            <OptionCards
-              options={SOURCE_OPTIONS} selected={source}
-              onChoose={(value) => {
-                setSource(value)
-                if (value === 'camtrapdp') setPackageFormShown(true)
-                else setTrapperFormShown(true)
-                setError(null)
-                setStep(2)
-              }}
-            />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {SOURCE_OPTIONS.map((o) => (
+                <UtilityCard
+                  key={o.value} icon={o.icon} title={o.title} description={o.description}
+                  onClick={() => {
+                    setSource(o.value)
+                    if (o.value === 'camtrapdp') setPackageFormShown(true)
+                    else setTrapperFormShown(true)
+                    setError(null)
+                    setStep(2)
+                  }}
+                />
+              ))}
+            </div>
           </div>
         )}
 
         {/* ── Step 2: images (Trapper) ── */}
         {trapperFormShown && (
           <div className={step === 2 && source === 'trapper' ? '' : 'hidden'}>
-            <h4 className="text-lg font-semibold mb-1">Choose the images</h4>
-            <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">
-              Pick the research project, classification project, collection and deployments whose images will be
-              uploaded, from the Trapper account saved in the settings.
-            </p>
             <TrapperSelectionForm
               onSelectionChange={handleSelectionChange} useSavedConnection
               classificationHint="Its approved classifications decide which images are sent to Zooniverse."
@@ -311,11 +318,6 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
         {/* ── Step 2: images (Camtrap DP) ── */}
         {packageFormShown && (
           <div className={step === 2 && source === 'camtrapdp' ? '' : 'hidden'}>
-            <h4 className="text-lg font-semibold mb-1">Choose the images</h4>
-            <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">
-              Load a <a className="underline" href="https://camtrap-dp.tdwg.org/" target="_blank" rel="noreferrer">Camtrap DP</a> package
-              and pick the deployments whose images will be uploaded.
-            </p>
             <CamtrapSelectionForm onSelectionChange={handlePackageChange} />
             {error && <p className="mt-4 text-sm text-red-600 dark:text-red-400">{error}</p>}
           </div>
@@ -324,10 +326,6 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
         {/* ── Step 3: filters ── */}
         {step === 3 && expert && session && (
           <div>
-            <h4 className="text-lg font-semibold mb-1">Choose which images to upload</h4>
-            <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">
-              Each deployment's images are grouped into sequences by time, and only a few of each sequence are uploaded.
-            </p>
             {defaultsLoaded && (
               <UploadCriteriaForm
                 selection={session.selection} initial={criteria ?? defaultCriteria} onCriteriaChange={handleCriteriaChange}
@@ -343,10 +341,6 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
         {/* ── Step 4: Zooniverse destination ── */}
         {zooniverseFormShown && session && (
           <div className={step === 4 ? '' : 'hidden'}>
-            <h4 className="text-lg font-semibold mb-1">Where to upload them</h4>
-            <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">
-              Pick the project and the subject set the images go to, from the Zooniverse account saved in the settings.
-            </p>
             <ZooniverseDestinationForm
               // A new collection means a new default subject set name.
               key={isCamtrap(session.selection) ? session.selection.location : `${session.selection.research_project.pk}-${session.selection.collection.pk}`}
@@ -361,10 +355,6 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
           <div>
             {runPhase === 'idle' && (
               <>
-              <h4 className="text-lg font-semibold mb-1">Review and upload</h4>
-              <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">
-                Review what is going to be done before you upload: the images, the criteria and where they will go. If something is wrong, go Back and change it.
-              </p>
                 <RunPlan selection={session.selection} criteria={session.criteria ?? null} destination={session.destination ?? null} />
               </>
             )}
@@ -375,7 +365,7 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
         {/* Navigation */}
         {step > 0 && !(step === 5 && runPhase !== 'idle') && (
           <div className="flex justify-between items-start mt-10">
-            <button type="button" className={btnOutline} onClick={handleBack}>Back</button>
+            <BackButton onClick={handleBack} />
 
             {step === 2 && (
               <button type="button" className={btnPrimary} disabled={!chosenImages || saving} onClick={handleSaveSelection}>

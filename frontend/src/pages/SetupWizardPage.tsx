@@ -7,6 +7,7 @@ import { api } from '../api'
 import Combobox from '../components/Combobox'
 import ErrorText from '../components/ErrorText'
 import { PageTitle } from '../components/PageBar'
+import BackButton from '../components/BackButton'
 import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
 import WizardStep from '../components/WizardStep'
 import { usePreferences } from '../lib/preferences'
@@ -176,7 +177,7 @@ export default function SetupWizardPage({ onDone, onSkip, onBack }: {
 
   const status = (n: number) => (step === n ? 'open' : step > n ? 'done' : 'locked')
   const edit = (n: number) => () => setStep(n)
-  const back = (to: number) => <button type="button" className={btnOutline} onClick={() => setStep(to)}>Back</button>
+  const back = (to: number) => <BackButton onClick={() => setStep(to)} />
 
   return (
     <div>
@@ -194,7 +195,7 @@ export default function SetupWizardPage({ onDone, onSkip, onBack }: {
           ))}
         </div>
         <div className="mt-6 flex justify-between">
-          {onSkip ? <button type="button" className={btnOutline} onClick={onSkip}>Skip for now</button> : onBack ? <button type="button" className={btnOutline} onClick={onBack}>Back</button> : <span />}
+          {onSkip ? <button type="button" className={btnOutline} onClick={onSkip}>Skip for now</button> : onBack ? <BackButton onClick={onBack} /> : <span />}
           <button type="button" className={btnPrimary} onClick={() => setStep(2)}>Next</button>
         </div>
       </WizardStep>
