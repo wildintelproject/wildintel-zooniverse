@@ -7,7 +7,7 @@ import { useExpert, usePreferences } from '../lib/preferences'
 import { api } from '../api'
 import type { ZooniverseCredentials } from '../api'
 import PickTable, { LabelFrame, PickedTick } from './PickTable'
-import ErrorText, { OPEN_SETTINGS_EVENT } from './ErrorText'
+import ErrorText from './ErrorText'
 import { isCamtrap } from '../types'
 import type { Selection, ZooniverseDestination, ZooniverseProject, ZooniverseSubjectSet } from '../types'
 
@@ -67,11 +67,6 @@ export default function ZooniverseDestinationForm({ selection, initial, onDestin
   const [mode, setMode] = useState<'new' | 'existing'>('new')
   const [search, setSearch] = useState('')
   const [existingId, setExistingId] = useState<number | null>(null)
-  // The account the projects are listed with, said at the top.
-  const [account, setAccount] = useState<string | null>(null)
-  useEffect(() => {
-    api.zooniverseGetConfig().then((c) => setAccount(c.user_name)).catch(() => {})
-  }, [])
 
   async function loadSubjectSets(id: string) {
     setSubjectSets({ items: [], loading: Boolean(id), error: null })
@@ -136,14 +131,6 @@ export default function ZooniverseDestinationForm({ selection, initial, onDestin
 
   return (
     <div className="space-y-5">
-      <div className="inline-flex flex-wrap items-center gap-3 rounded-full border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 px-5 py-2.5 text-sm text-zinc-500 dark:text-zinc-400">
-        <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${conn.status === 'error' ? 'bg-red-500' : 'bg-emerald-500'}`} />
-        <span>Zooniverse account: {account ? <strong className="font-mono text-zinc-900 dark:text-zinc-100">@{account}</strong> : <em>not set</em>}</span>
-        <button type="button" className="font-semibold text-blue-600 dark:text-blue-400 hover:underline" onClick={() => window.dispatchEvent(new Event(OPEN_SETTINGS_EVENT))}>
-          Settings ↗
-        </button>
-      </div>
-
       {/* ── Project ── */}
       <section aria-label="Project">
         <SectionHead
