@@ -22,6 +22,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Filters step redesigned** as in wildintel-uploader: cards with the usual values, the frames kept, switches
   for the rules, a live estimate and the media lists as two cards. What was chosen in the earlier steps shows
   as chips under the steps bar.
+- **Initial setup** wizard: the way of working, the Trapper and Zooniverse accounts (each checked) and the
+  default projects, reviewed before anything is saved. It opens by itself when no account is saved, and is
+  in Utilities. The research project is chosen with the selector at the top of the page, not in each form.
 - **Normal and expert modes** (Settings › General): normal, the default, hides the advanced options;
   expert shows them all. In normal mode the upload has no Filters step (the criteria of Settings › Sequences
   apply) and no choice of deployments. A research project selector sits at the top of the page, and Settings

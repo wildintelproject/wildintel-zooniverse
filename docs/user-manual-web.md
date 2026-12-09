@@ -85,6 +85,17 @@ browser tab — the **⚙️ settings** button, and the light/dark mode switch.
 
 ## 3. Settings
 
+### Initial setup
+
+The first time the app starts, with no account saved, it opens the **Initial setup**: a guide in five steps —
+the way of working (normal or expert), the Trapper account, the Zooniverse account, the default projects, and a
+review of what is going to be saved. Each account is checked with **Test connection** before going on, or
+skipped (a Trapper account is not needed to upload a Camtrap DP package). Nothing is saved until you confirm.
+**Skip for now** leaves it; it comes back the next time while there is no account. It is also in
+[Utilities](#6-utilities), to run it again.
+
+![The initial setup](img/screenshots/setup.png){ loading=lazy }
+
 ### The settings page
 
 The ⚙️ button opens the settings, one section at a time from the sidebar. **Save** saves every
@@ -117,6 +128,9 @@ or package is uploaded.
 | Parallel downloads and uploads, attempts and retry delays | Settings → Trapper and Zooniverse |
 | Activity log | Settings → General |
 | Backup and Config | Settings |
+
+*Also skip images uploaded in earlier sessions* is shown in both modes: without it, adding to a subject set that
+already has images would upload them twice.
 
 The **Activity log** card *(expert)*:
 
@@ -463,11 +477,11 @@ several species were seen, "no animal" answers don't count.
 
 ## 6. Utilities
 
-**Utils**, on the first step, opens four tools. Each uses the Zooniverse and Trapper
+**Utils**, on the first step, opens four tools — and the **Initial setup**, to set the app up again. Each uses the Zooniverse and Trapper
 accounts saved in the [settings](#3-settings) — there is nothing to fill in or test — and starts
 by choosing a project.
 
-![The four utilities](img/screenshots/utils.png){ loading=lazy }
+![The utilities](img/screenshots/utils.png){ loading=lazy }
 
 ### Download subject sets
 

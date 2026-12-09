@@ -7,8 +7,9 @@ import DownloadSubjectSetsPage from './DownloadSubjectSetsPage'
 import UpdateMetadataPage from './UpdateMetadataPage'
 import SubjectsPage from './SubjectsPage'
 import ValidationPage from './ValidationPage'
+import SetupWizardPage from './SetupWizardPage'
 
-export type Util = 'update-metadata' | 'download-subject-sets' | 'validate' | 'subjects'
+export type Util = 'update-metadata' | 'download-subject-sets' | 'validate' | 'subjects' | 'setup'
 
 /** wildintel-tools' own zooniverse utilities (update-metadata, download_ss,
  * and the check-* commands). */
@@ -33,6 +34,11 @@ const UTIL_OPTIONS: (Option<Util> & { /** Said beside the path in the header. */
     description: "Look Zooniverse subjects up by id, or browse a subject set's: their image, Trapper image and metadata.",
     available: true,
   },
+  {
+    value: 'setup', summary: 'Accounts and the way of working', emoji: '🧭', title: 'Initial setup',
+    description: 'A guide to set the application up: the Trapper and Zooniverse accounts, the way of working and the default projects.',
+    available: true,
+  },
 ]
 
 const btnOutline = 'px-4 py-2 text-sm border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors'
@@ -55,11 +61,12 @@ export default function UtilsPage({ onBack }: Props) {
   if (util === 'validate') return <ValidationPage onBack={() => setUtil(null)} />
   if (util === 'update-metadata') return <UpdateMetadataPage onBack={() => setUtil(null)} />
   if (util === 'subjects') return <SubjectsPage onBack={() => setUtil(null)} />
+  if (util === 'setup') return <SetupWizardPage onDone={() => setUtil(null)} onBack={() => setUtil(null)} />
 
   return (
     <div>
       <PageTitle title="Utilities" description="Maintenance and checks for images already in Zooniverse." />
-      <OptionCards options={UTIL_OPTIONS} selected={null} onChoose={setUtil} />
+      <OptionCards options={UTIL_OPTIONS} selected={null} onChoose={setUtil} columns={3} />
       <div className="mt-10">
         <button type="button" className={btnOutline} onClick={onBack}>Back</button>
       </div>
