@@ -195,7 +195,7 @@ def test_uploading_a_package_needs_no_trapper_and_its_ids_are_not_taken_for_trap
     sessions_service().save_destination(task_id, {"project": {"id": 5, "name": "P", "slug": "o/p"}, "subject_set_name": "S"})
     body = {"task_id": task_id, "trapper": {}, "zooniverse": {"username": "bob", "password": "pw"}}
 
-    lines = [json.loads(line) for line in client.post("/api/upload/start", json=body).text.splitlines()]
+    lines = [line for line in map(json.loads, client.post("/api/upload/start", json=body).text.splitlines()) if line["type"] != "report"]
 
     assert lines[-1] == {"type": "done", "dry_run": False, "uploaded": 1, "skipped": 0, "failed": 0, "filtered_out": 0}
     [(name, content, metadata)] = created
@@ -204,7 +204,7 @@ def test_uploading_a_package_needs_no_trapper_and_its_ids_are_not_taken_for_trap
     assert media_id_of(metadata) is None  # 1001 is not Trapper's media 1001
     assert sessions_service().uploaded(task_id) == {"1001"}
 
-    again = [json.loads(line) for line in client.post("/api/upload/start", json=body).text.splitlines()]
+    again = [line for line in map(json.loads, client.post("/api/upload/start", json=body).text.splitlines()) if line["type"] != "report"]
     assert again[-1]["skipped"] == 1 and len(created) == 1
 
 

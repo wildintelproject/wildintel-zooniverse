@@ -8,11 +8,12 @@ from typing import NotRequired, TypedDict
 
 from wildintel_zooniverse.modules.classifications.domain.records import ExportEvent
 from wildintel_zooniverse.modules.metadata.domain.records import MetadataEvent
+from wildintel_zooniverse.modules.upload.domain.records import UploadEvent
 from wildintel_zooniverse.modules.validation.domain.records import ValidationEvent
 from wildintel_zooniverse.modules.zooniverse.domain.records import DownloadEvent
 from wildintel_zooniverse.shared.documents import Document
 
-RunEvent = MetadataEvent | ValidationEvent | DownloadEvent | ExportEvent
+RunEvent = MetadataEvent | ValidationEvent | DownloadEvent | ExportEvent | UploadEvent
 
 
 class Report(TypedDict):

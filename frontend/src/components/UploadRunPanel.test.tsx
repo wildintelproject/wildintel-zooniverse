@@ -10,7 +10,7 @@ import UploadRunPanel from './UploadRunPanel'
 import type { UploadEvent } from '../types'
 import { DESTINATION, DESTINATION_SESSION, PREVIEW_ROWS } from '../test/fixtures'
 
-vi.mock('../api', () => ({ api: { uploadDryRun: vi.fn(), uploadStart: vi.fn() } }))
+vi.mock('../api', () => ({ api: { uploadDryRun: vi.fn(), uploadStart: vi.fn(), reportUrl: (id: string, format: string) => `/api/reports/${id}/download?format=${format}` } }))
 
 const mockedApi = vi.mocked(api)
 
@@ -78,6 +78,7 @@ describe('UploadRunPanel', () => {
     run.send({ type: 'deployment', ...PREVIEW_ROWS[1], deployment_id: second, selected: 1 })
     run.send(image(5, { deployment_id: second }))
     run.send({ type: 'done', dry_run: true, uploaded: 4, skipped: 0, failed: 1 })
+    run.send({ type: 'report', report_id: '20261209-101500_upload' })
     await run.finish()
     // Ended: the run gives way to what came of it, and to what to do next.
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
@@ -94,6 +95,8 @@ describe('UploadRunPanel', () => {
     expect(screen.getByText(/Does it look right\?/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /dry run again/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /upload to zooniverse/i })).toBeInTheDocument()
+    // its manifest, from the report the run left
+    expect(screen.getByRole('link', { name: /dry-run manifest/ })).toHaveAttribute('href', '/api/reports/20261209-101500_upload/download?format=csv')
     // and the way back to the review it came from
     await userEvent.click(screen.getByRole('button', { name: 'Clear dry run' }))
     expect(screen.getByText('Nothing is sent until you confirm')).toBeInTheDocument()

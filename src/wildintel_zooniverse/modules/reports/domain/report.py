@@ -1,10 +1,10 @@
 # SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Project: https://github.com/wildintelproject/wildintel-zooniverse
-"""What a report is: a record of what a run of the Utils tasks (update metadata, validation, download of subject
-sets, export of classifications) found and did.
+"""What a report is: a record of what a run of the upload or of the Utils tasks (update metadata, validation, download
+of subject sets, export of classifications) found and did.
 
-    {"id", "kind": "update_metadata" | "validation" | "download_subject_sets" | "export_classifications",
+    {"id", "kind": "upload" | "update_metadata" | "validation" | "download_subject_sets" | "export_classifications",
      "title", "created_at", "finished_at", "status": "done" | "stopped" | "error", "error"?,
      "parameters": {...}, "totals": {label: number}, "outputs": {label: text},
      "entries": [{...}, ...], "entries_total": N}
@@ -28,6 +28,7 @@ from typing import cast
 from wildintel_zooniverse.modules.classifications.domain.records import ExportEvent
 from wildintel_zooniverse.modules.metadata.domain.records import MetadataEvent
 from wildintel_zooniverse.modules.reports.domain.records import Report, ReportSummary, RunEvent
+from wildintel_zooniverse.modules.upload.domain.records import UploadEvent
 from wildintel_zooniverse.modules.validation.domain.records import ValidationEvent
 from wildintel_zooniverse.modules.zooniverse.domain.records import DownloadEvent
 from wildintel_zooniverse.shared.documents import Document
@@ -35,11 +36,12 @@ from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelecti
 
 logger = logging.getLogger(__name__)
 
-KINDS = ("update_metadata", "validation", "download_subject_sets", "export_classifications")
-# Entries kept in a report — the counts cover them all.
+KINDS = ("upload", "update_metadata", "validation", "download_subject_sets", "export_classifications")
+# Entries kept in a report — the counts cover them all. An upload keeps a row for each image, the manifest of the run.
 MAX_ENTRIES = 20000
+MAX_UPLOAD_ENTRIES = 200000
 
-_ID = re.compile(r"^\d{8}-\d{6}_(update_metadata|validation|download_subject_sets|export_classifications)(-\d+)?$")
+_ID = re.compile(r"^\d{8}-\d{6}_(upload|update_metadata|validation|download_subject_sets|export_classifications)(-\d+)?$")
 
 
 def selection_parameters(selection: TrapperSelection) -> Document:
@@ -74,6 +76,7 @@ class Recorder:
         self.error: str | None = None
         self.events = 0
         self._counts: dict[str, int] = {}
+        self._max_entries = MAX_UPLOAD_ENTRIES if kind == "upload" else MAX_ENTRIES
 
     # --- feeding
 
@@ -90,8 +93,31 @@ class Recorder:
 
     def _entry(self, entry: Document) -> None:
         self.entries_total += 1
-        if len(self.entries) < MAX_ENTRIES:
+        if len(self.entries) < self._max_entries:
             self.entries.append(entry)
+
+    def _feed_upload(self, event: UploadEvent) -> None:
+        if event["type"] == "start":
+            self.name = event["subject_set"]["name"]
+            self.parameters["subject_set_exists"] = event["subject_set"]["exists"]
+            self.parameters["subject_set_id"] = event["subject_set"]["id"]
+            self.parameters["dry_run"] = event["dry_run"]
+        elif event["type"] == "deployment":
+            for key, total in (("images", "source_images"), ("candidates", "candidates"), ("sequences", "sequences"),
+                               ("removed_middle", "removed_middle"), ("selected", "selected"), ("filtered_out", "filtered_out")):
+                self.totals[total] = self.totals.get(total, 0) + cast(int, event.get(key, 0))
+        elif event["type"] == "image":
+            status = event["status"]
+            self._counts[status] = self._counts.get(status, 0) + 1
+            self._entry({
+                "media_id": event["media_id"], "deployment_id": event["deployment_id"], "file_name": event["file_name"],
+                "status": status, "reason": event.get("reason", ""), "step": event.get("step", ""),
+                "subject_id": event.get("subject_id") or "", "detail": event.get("detail", ""),
+            })
+        elif event["type"] == "done":
+            self.finished = True
+            for key in ("uploaded", "skipped", "failed", "filtered_out"):
+                self.totals[key] = cast(int, event.get(key, 0))
 
     def _feed_update_metadata(self, event: MetadataEvent) -> None:
         if event["type"] == "subjects":
@@ -184,6 +210,8 @@ class Recorder:
         return "error" if self.error else "done" if self.finished else "stopped"
 
     def title(self) -> str:
+        if self.kind == "upload":
+            return f"{'Dry run' if self.parameters.get('dry_run', True) else 'Upload'} of images — {self.name or 'subject set'}"
         if self.kind == "update_metadata":
             return f"{'Dry run' if self.parameters.get('dry_run', True) else 'Update'} of metadata — {self.name or 'subject set'}"
         if self.kind == "validation":
