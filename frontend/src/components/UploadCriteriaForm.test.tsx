@@ -63,6 +63,15 @@ describe('UploadCriteriaForm', () => {
     expect(screen.getByRole('checkbox', { name: /only classified images/i })).toBeInTheDocument()
   })
 
+  it('closes a part into its summary, and opens it again', async () => {
+    renderForm()
+    await userEvent.click(screen.getByRole('button', { name: 'Collapse Define the sequences' }))
+    const head = screen.getByRole('heading', { name: 'Define the sequences' })
+    expect(head.nextElementSibling).toHaveTextContent('A gap over 90 s starts a new sequence · 5 images of each')
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Define the sequences' }))
+    expect(head.nextElementSibling).toHaveTextContent(/Images taken close in time/)
+  })
+
   it('reports null while a number is invalid', async () => {
     const onChange = vi.fn()
     render(<UploadCriteriaForm selection={SELECTION} initial={DEFAULT_CRITERIA} onCriteriaChange={onChange} />)

@@ -100,11 +100,11 @@ export function RunPlan({ selection, criteria, destination }: { selection: Selec
   )
 }
 
-const CHIP = 'inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800/70 px-3 py-1.5 text-sm text-zinc-500 dark:text-zinc-400'
-const STRONG = 'font-mono font-semibold text-zinc-900 dark:text-zinc-100'
+const CHIP = 'inline-flex min-w-0 items-center gap-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800/70 px-3 py-1.5 text-sm text-zinc-500 dark:text-zinc-400'
+const STRONG = 'truncate font-mono font-semibold text-zinc-900 dark:text-zinc-100'
 
 function Chip({ label, children }: { label?: string; children: ReactNode }) {
-  return <span className={CHIP}>{label && <>{label}:</>}<strong className={STRONG}>{children}</strong></span>
+  return <span className={CHIP}>{label && <span className="shrink-0">{label}:</span>}<strong className={STRONG}>{children}</strong></span>
 }
 
 const totalImages = (s: Selection) => {
@@ -120,29 +120,20 @@ export function ChoicesBar({ selection, criteria }: { selection: Selection; crit
     ? `${selection.deployments.length} deployment${selection.deployments.length === 1 ? '' : 's'}`
     : `${selection.all_deployments ? `All ${selection.deployments.length}` : `${selection.deployments.length} selected`}${n === null ? '' : ` · ${images(n)}`}`
   return (
-    <section aria-label="What you chose" className="mb-8 -mt-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 px-5 py-4">
-      <div className="flex flex-wrap gap-2">
-        {isCamtrap(selection)
-          ? (
-            <>
-              <span className={CHIP}><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" /><strong className={STRONG}>{selection.title}</strong></span>
-              <Chip label={selection.source === 'folder' ? 'Folder' : 'Address'}>{selection.location}</Chip>
-            </>
-          )
-          : (
-            <>
-              <span className={CHIP}><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" /><strong className={STRONG}>{selection.url}</strong></span>
-              <Chip label="Project">{selection.research_project.name}</Chip>
-              <Chip label="Classification">{selection.classification_project.name}</Chip>
-              <Chip label="Collection">{selection.collection.name}</Chip>
-            </>
-          )}
-        <Chip label="Scope">{scope}</Chip>
-        {criteria && <Chip label="Sequences">{criteria.max_interval} s · {criteria.images_per_sequence >= 100000 ? 'all images' : `${criteria.images_per_sequence} per sequence`}</Chip>}
+    <section aria-label="What you chose" className="mb-8 -mt-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 px-5 py-3">
+      {/* Only the last choices, on one line: the rest is in the details. */}
+      <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          {isCamtrap(selection)
+            ? <Chip label={selection.source === 'folder' ? 'Folder' : 'Address'}>{selection.location}</Chip>
+            : <Chip label="Collection">{selection.collection.name}</Chip>}
+          <Chip label="Scope">{scope}</Chip>
+          {criteria && <Chip label="Sequences">{criteria.max_interval} s · {criteria.images_per_sequence >= 100000 ? 'all images' : `${criteria.images_per_sequence} per sequence`}</Chip>}
+        </div>
+        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="shrink-0 px-2 text-sm font-semibold text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100">
+          Details {open ? '▴' : '▾'}
+        </button>
       </div>
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="mt-3 px-2 text-sm font-semibold text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100">
-        Details {open ? '▴' : '▾'}
-      </button>
       {open && (
         <div className="mt-2">
           <SelectionCard selection={selection} />
