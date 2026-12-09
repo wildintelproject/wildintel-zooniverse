@@ -10,7 +10,7 @@ import type { Report, ReportSummary } from '../types'
 
 vi.mock('../api', () => ({
   api: {
-    listReports: vi.fn(), getReport: vi.fn(), deleteReport: vi.fn(),
+    listReports: vi.fn(), getReport: vi.fn(), deleteReport: vi.fn(), deleteOldReports: vi.fn(),
     reportUrl: (id: string, format: string) => `/api/reports/${id}/download?format=${format}`,
   },
 }))
@@ -76,5 +76,15 @@ describe('ReportsDashboardPage', () => {
     mockedApi.listReports.mockResolvedValue([])
     render(<ReportsDashboardPage onBack={vi.fn()} />)
     expect(await screen.findByText(/There are no reports yet/)).toBeInTheDocument()
+  })
+
+  it('deletes the reports older than some days', async () => {
+    mockedApi.deleteOldReports.mockResolvedValue({ deleted: 1 })
+    render(<ReportsDashboardPage onBack={vi.fn()} />)
+    await userEvent.clear(await screen.findByLabelText('Delete the reports older than'))
+    await userEvent.type(screen.getByLabelText('Delete the reports older than'), '30')
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(mockedApi.deleteOldReports).toHaveBeenCalledWith(30)
+    expect(await screen.findByText('1 report(s) deleted.')).toBeInTheDocument()
   })
 })

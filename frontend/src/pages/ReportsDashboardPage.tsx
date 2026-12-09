@@ -3,7 +3,7 @@
 // Project: https://github.com/wildintelproject/wildintel-zooniverse
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
-import { KIND_LABELS, ReportDetail, STATUS } from '../components/ReportsList'
+import { KIND_LABELS, ReportDetail, STATUS } from '../components/ReportParts'
 import { ActiveFilters, TABLE, TableCard, TableFooter, TableToolbar } from '../components/TablePieces'
 import { formatDateTime, formatDuration } from '../lib/format'
 import type { ReportKind, ReportSummary } from '../types'
@@ -36,6 +36,8 @@ export default function ReportsDashboardPage({ onBack }: { onBack: () => void })
   const [page, setPage] = useState(1)
   const [open, setOpen] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
+  const [days, setDays] = useState('60')
+  const [cleaned, setCleaned] = useState<string | null>(null)
 
   useEffect(() => {
     api.listReports().then(setReports).catch((e) => setError(e instanceof Error ? e.message : 'Could not read the reports.'))
@@ -62,6 +64,17 @@ export default function ReportsDashboardPage({ onBack }: { onBack: () => void })
       setError(e instanceof Error ? e.message : 'Could not delete the report.')
     } finally {
       setConfirming(null)
+    }
+  }
+
+  async function handleClean() {
+    setError(null)
+    try {
+      const { deleted } = await api.deleteOldReports(Number(days))
+      setCleaned(deleted === 0 ? 'No report was that old.' : `${deleted} report(s) deleted.`)
+      setReports(await api.listReports())
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not delete the reports.')
     }
   }
 
@@ -135,6 +148,18 @@ export default function ReportsDashboardPage({ onBack }: { onBack: () => void })
             )}
             {filtered.length > 0 && <TableFooter from={(current - 1) * PAGE_SIZE + 1} to={(current - 1) * PAGE_SIZE + shown.length} total={filtered.length} noun="reports" page={current} pages={pages} onPage={setPage} />}
           </TableCard>
+          {reports.length > 0 && (
+            <div className="mt-5 flex flex-wrap items-center gap-3 text-sm text-zinc-600 dark:text-zinc-300">
+              <label htmlFor="reports-days">Delete the reports older than</label>
+              <input
+                id="reports-days" inputMode="numeric" value={days} onChange={(e) => { setDays(e.target.value); setCleaned(null) }}
+                className="w-16 rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2 py-1 text-right"
+              />
+              <span>days</span>
+              <button type="button" className={btnOutline} disabled={!/^\d+$/.test(days)} onClick={handleClean}>Delete</button>
+              {cleaned && <span className="text-xs text-zinc-500 dark:text-zinc-400" role="status">{cleaned}</span>}
+            </div>
+          )}
         </>
       )}
       <div className="mt-8"><button type="button" className={btnOutline} onClick={onBack}>Back</button></div>
