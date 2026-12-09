@@ -592,6 +592,13 @@ Each subject shows its image (click it for the full one), the Trapper image it i
 in Trapper, when its metadata says —, the subject sets it's in, when it was created, and all its
 metadata.
 
+### Reports
+
+Every image upload (a dry run too), import of classifications and utility leaves a **report** — also when it was stopped or failed.
+**Reports**, in the utilities, lists them: the cards count them by state and filter when pressed, and the table can be searched and
+filtered by kind. **Open** a row to see what was asked, the totals and the rows it kept — for an upload, one per image with its
+status — or download it as a **CSV** (opens in a spreadsheet) or **JSON**, or delete it. Uploads made before this version have no report.
+
 ## 7. Where the app keeps its files
 
 | What | Where (Linux; the equivalent folders on Windows and macOS) |

@@ -465,7 +465,7 @@ export interface ZooniverseSubjectInfo {
 }
 
 /** The report of a run of a Utils task (see the backend's report_service). */
-export type ReportKind = 'update_metadata' | 'validation' | 'download_subject_sets' | 'export_classifications'
+export type ReportKind = 'upload' | 'update_metadata' | 'validation' | 'download_subject_sets' | 'export_classifications'
 
 export interface ReportSummary {
   id: string

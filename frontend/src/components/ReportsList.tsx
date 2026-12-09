@@ -11,11 +11,11 @@ const btnOutline = 'px-3 py-1.5 text-sm border border-zinc-300 dark:border-zinc-
 /** Rows of a report's entries shown — the downloads have all of them. */
 const SHOWN_ENTRIES = 200
 
-const KIND_LABELS: Record<ReportKind, string> = {
-  update_metadata: 'Update metadata', validation: 'Validation', download_subject_sets: 'Download', export_classifications: 'Export',
+export const KIND_LABELS: Record<ReportKind, string> = {
+  upload: 'Image upload', update_metadata: 'Update metadata', validation: 'Validation', download_subject_sets: 'Download', export_classifications: 'Export',
 }
 
-const STATUS: Record<ReportSummary['status'], { label: string; tone: string }> = {
+export const STATUS: Record<ReportSummary['status'], { label: string; tone: string }> = {
   done: { label: 'Completed', tone: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400' },
   stopped: { label: 'Stopped', tone: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' },
   error: { label: 'Error', tone: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400' },
@@ -30,7 +30,7 @@ function cell(value: unknown): string {
 }
 
 /** One report, in full: what was asked, the counts, where the files went and the rows it kept. */
-function ReportDetail({ id }: { id: string }) {
+export function ReportDetail({ id }: { id: string }) {
   const [report, setReport] = useState<Report | null>(null)
   const [error, setError] = useState<string | null>(null)
 
