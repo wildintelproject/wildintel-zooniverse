@@ -168,10 +168,15 @@ describe('SettingsPage', () => {
     mockedApi.openConfigFolder.mockResolvedValue({ ok: true })
     render(<SettingsPage onClose={vi.fn()} />)
     await section('Config')
-    expect(await screen.findByText('ACTIVE')).toBeInTheDocument()
+    expect(await screen.findByText('In use')).toBeInTheDocument()
+    // as the uploader's: a warning about the passwords, the count, a button to add one, and no Save (a config acts at once)
+    expect(screen.getByText(/keep your passwords as plain text/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Your configs/ })).toHaveTextContent('1')
+    expect(screen.getByRole('button', { name: 'New config' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
     expect(screen.getByLabelText('Default config file location')).toHaveTextContent('/home/me/.config/wildintel-zooniverse/settings.toml')
     expect(screen.getByRole('link', { name: 'Download Default config' })).toHaveAttribute('href', '/api/settings/configs/default/download')
-    expect(screen.queryByRole('button', { name: 'Activate Default config' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Use Default config' })).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Open Default config folder' }))
 
@@ -183,7 +188,7 @@ describe('SettingsPage', () => {
     mockedApi.addConfig.mockResolvedValue([...CONFIGS, { id: 'project-b', name: 'project-b', path: '/x/configs/project-b.toml', active: false }])
     render(<SettingsPage onClose={vi.fn()} />)
     await section('Config')
-    await userEvent.click(await screen.findByRole('button', { name: 'Add config' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'New config' }))
     expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled()
     await userEvent.type(screen.getByLabelText('Config name'), 'Project B')
     await userEvent.click(screen.getByRole('button', { name: 'Create' }))
@@ -200,11 +205,11 @@ describe('SettingsPage', () => {
     render(<SettingsPage onClose={vi.fn()} />)
     await section('Config')
     mockedApi.getSettings.mockClear()
-    await userEvent.click(await screen.findByRole('button', { name: 'Activate b' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Use b' }))
 
     expect(mockedApi.activateConfig).toHaveBeenCalledWith('b')
     await waitFor(() => expect(mockedApi.getSettings).toHaveBeenCalledOnce())
-    expect(screen.queryByRole('button', { name: 'Activate b' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Use b' })).not.toBeInTheDocument()
   })
 
   const CHECK = { current: '0.1.0', latest: '0.1.0', update_available: false, release_url: null, download_url: null, error: null }
