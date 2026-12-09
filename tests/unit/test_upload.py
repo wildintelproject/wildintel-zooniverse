@@ -364,6 +364,38 @@ def test_a_step_still_failing_after_every_attempt_fails_the_image(tmp_path: Path
     assert transfer.calls == {"download": 3, "upload": 0}
 
 
+def test_a_folder_that_cant_be_made_fails_the_image_and_frees_its_slot(tmp_path: Path):
+    # The run waits for one last event of each image: without it the stream never ends — and the slot taken would stay taken.
+    transfer = FlakyTransfer(failures=0)
+    images = [_candidate(1), _candidate(2)]
+    pipeline = pipeline_module.Pipeline(transfer, _settings(), tmp_path / "missing" / "workdir", NAMING, zooniverse_api().write_retryable)
+    try:
+        for image in images:
+            pipeline.submit(image)
+        events = [pipeline.events.get(timeout=5) for _ in images]
+        assert sorted((e["media_id"], e["status"], e["step"]) for e in events) == [(1, "failed", "download"), (2, "failed", "download")]
+        assert all(e["detail"] for e in events)
+        assert pipeline._slots._value == 2  # both given back (one download worker + one upload worker)
+        assert transfer.calls == {"download": 0, "upload": 0}
+    finally:
+        pipeline.close()
+
+
+def test_a_name_that_cant_be_made_fails_the_image_by_its_trapper_name(tmp_path: Path):
+    def broken_name(_image):
+        raise ValueError("no name")
+
+    naming = Naming(broken_name, partial(subject_metadata, "https://t"), media_id_of)
+    pipeline = pipeline_module.Pipeline(FlakyTransfer(failures=0), _settings(), tmp_path, naming, zooniverse_api().write_retryable)
+    try:
+        pipeline.submit(_candidate(7))
+        event = pipeline.events.get(timeout=5)
+        assert (event["status"], event["step"], event["file_name"], event["detail"]) == ("failed", "download", "IMG_7.JPG", "no name")
+        assert list(tmp_path.iterdir()) == []  # the folder made for it is gone
+    finally:
+        pipeline.close()
+
+
 def test_a_missing_file_is_not_retried(tmp_path: Path):
     not_found = httpx.HTTPStatusError("404", request=httpx.Request("GET", "https://x"),
                                       response=httpx.Response(404))

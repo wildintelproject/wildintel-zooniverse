@@ -13,6 +13,7 @@ from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 from pathlib import Path
+from typing import Literal
 
 from wildintel_zooniverse.shared.media import MediaId
 from wildintel_zooniverse.modules.upload.domain.records import ImageProgress
@@ -49,8 +50,9 @@ class DryRunTransfer(Transfer):
 
 
 def _discard(path: Path) -> None:
-    """The file, and the folder made for it."""
-    path.unlink(missing_ok=True)
+    """The file, and the folder made for it — whatever the disk says: this runs while an image is being given up."""
+    with suppress(OSError):
+        path.unlink(missing_ok=True)
     with suppress(OSError):
         path.parent.rmdir()
 
@@ -58,6 +60,16 @@ def _discard(path: Path) -> None:
 def image_event(image: Candidate, naming: Naming) -> ImageProgress:
     return {"type": "image", "media_id": image.media_id, "deployment_id": image.deployment_id,
             "file_name": naming.filename(image)}
+
+
+def failed_event(image: Candidate, naming: Naming, step: Literal["download", "upload"], exc: BaseException) -> ImageProgress:
+    """The last event of an image that failed. It must always be built: if the image's name is what failed, it goes by the
+    name it has in Trapper."""
+    try:
+        event = image_event(image, naming)
+    except Exception:
+        event = {"type": "image", "media_id": image.media_id, "deployment_id": image.deployment_id, "file_name": image.file_name or str(image.media_id)}
+    return {**event, "status": "failed", "step": step, "detail": str(exc)}
 
 
 class Pipeline:
@@ -104,13 +116,17 @@ class Pipeline:
         while not self._slots.acquire(timeout=0.5):
             if self._cancel.is_set():
                 return
-        # a folder of its own: two images may be named alike
-        folder = self._workdir / str(next(self._submitted))
-        folder.mkdir()
-        path = folder / self._naming.filename(image)
-        self.events.put({**image_event(image, self._naming), "type": "step", "step": "download"})
-        logger.debug("↓ media %s (%s) from %s", image.media_id, image.deployment_id, image.file_url)
+        # Whatever fails from here on — the folder, the name, the download — ends the image with a "failed" event and gives
+        # its slot back: the run waits for one last event of each image submitted.
+        folder: Path | None = None
+        path: Path | None = None
         try:
+            # a folder of its own: two images may be named alike
+            folder = self._workdir / str(next(self._submitted))
+            folder.mkdir()
+            path = folder / self._naming.filename(image)
+            self.events.put({**image_event(image, self._naming), "type": "step", "step": "download"})
+            logger.debug("↓ media %s (%s) from %s", image.media_id, image.deployment_id, image.file_url)
             self._settings.download_retry.call(
                 self._transfer.download, image, path, retry_if=self._transfer.download_retryable, cancel=self._cancel,
             )
@@ -118,17 +134,21 @@ class Pipeline:
                          f" ({path.stat().st_size} bytes)" if path.exists() else "")
             self._uploads.submit(self._upload, image, path)
         except Exception as exc:
-            _discard(path)
+            if path is not None:
+                _discard(path)
+            elif folder is not None:
+                with suppress(OSError):
+                    folder.rmdir()
             self._slots.release()
             if isinstance(exc, RuntimeError) and self._cancel.is_set():
                 return  # the upload pool is shut down — the run was stopped
             logger.warning("Download of media %s failed: %s", image.media_id, exc, exc_info=debugging())
-            self.events.put({**image_event(image, self._naming), "status": "failed", "step": "download", "detail": str(exc)})
+            self.events.put(failed_event(image, self._naming, "download", exc))
 
     def _upload(self, image: Candidate, path: Path) -> None:
-        self.events.put({**image_event(image, self._naming), "type": "step", "step": "upload"})
-        logger.debug("↑ media %s as %s", image.media_id, path.name)
         try:
+            self.events.put({**image_event(image, self._naming), "type": "step", "step": "upload"})
+            logger.debug("↑ media %s as %s", image.media_id, path.name)
             subject_id = self._settings.upload_retry.call(
                 self._transfer.upload, path, self._naming.metadata(image),
                 retry_if=self._upload_retryable, cancel=self._cancel,
@@ -137,7 +157,7 @@ class Pipeline:
                 self._on_uploaded(image.media_id, subject_id)
         except Exception as exc:
             logger.warning("Upload of media %s failed: %s", image.media_id, exc, exc_info=debugging())
-            self.events.put({**image_event(image, self._naming), "status": "failed", "step": "upload", "detail": str(exc)})
+            self.events.put(failed_event(image, self._naming, "upload", exc))
         else:
             logger.debug("↑ media %s done — subject %s", image.media_id, subject_id)
             self.events.put({**image_event(image, self._naming), "status": "uploaded", "subject_id": subject_id})
