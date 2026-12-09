@@ -27,7 +27,7 @@ function headline(r: ReportSummary): string {
 
 /** What the app has done — image uploads, imports of classifications and the Utils tasks — with the report of each
  * run: cards that count them by state, a table to search and filter, and a row that opens to the report. */
-export default function ReportsDashboardPage({ onBack }: { onBack: () => void }) {
+export default function ReportsDashboardPage() {
   const [reports, setReports] = useState<ReportSummary[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [text, setText] = useState('')
@@ -162,7 +162,6 @@ export default function ReportsDashboardPage({ onBack }: { onBack: () => void })
           )}
         </>
       )}
-      <div className="mt-8"><button type="button" className={btnOutline} onClick={onBack}>Back</button></div>
     </div>
   )
 }

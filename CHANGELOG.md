@@ -18,7 +18,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 #### Added
 - **The path starts at the Menu**, not at Home: the task menu has its own one-step path, every other page hangs from it, and its first step goes back to the menu — asking first if a run is under way (#84).
-- **Reports dashboard** in Utilities: every upload, import of classifications and utility with its report — cards by state, search and filter by kind, and a row that opens to the report, to download (CSV/JSON) or delete (#74).
+- **Reports dashboard**: every upload, import of classifications and utility with its report — cards by state, search and filter by kind, and a row that opens to the report, to download (CSV/JSON) or delete (#74).
 - **Report of each image upload** (`upload` kind): a row per image (media id, deployment, file, status, step and detail), kept when the run ends — also a dry run, a stopped or a failed one. The result of the run offers it as a manifest (.csv). First step of the reports dashboard (#74).
 - **The upload panel and its result as wildintel-uploader's**: a message band with its status and the skip option as a
   switch; once the run begins it is all that is shown, and when it ends it gives way to what was saved and what
@@ -56,7 +56,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   out, as before. Unclassified images can contain people or vehicles, and they are uploaded.
 
 #### Changed
-- The list of reports moved from Settings to the **Reports** dashboard in Utilities, with its "delete the reports older than…" control; Settings no longer has a Reports section.
+- The **Reports** dashboard, with its "delete the reports older than…" control, moved from Utilities to Settings, before *Config*, as in wildintel-uploader; expert mode only, like *Backup* and *Config* (#86).
 - In **normal mode** the subject set name is shown but can't be edited: it is the one the app builds. Expert mode still lets it be chosen.
 - **SPDX license header** (`GPL-3.0-or-later`) at the top of every source file, with a test that every new one has it.
 - **Update metadata** matches a subject with its Trapper image as the rest of the app does: also when

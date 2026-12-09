@@ -40,7 +40,7 @@ beforeEach(() => {
 
 describe('ReportsDashboardPage', () => {
   it('counts the reports by state and lists them with their result', async () => {
-    render(<ReportsDashboardPage onBack={vi.fn()} />)
+    render(<ReportsDashboardPage />)
     const cards = within(await screen.findByRole('group', { name: 'Reports by state' }))
     expect(cards.getByRole('button', { name: /Completed/ })).toHaveTextContent('1')
     expect(cards.getByRole('button', { name: /Error/ })).toHaveTextContent('1')
@@ -48,7 +48,7 @@ describe('ReportsDashboardPage', () => {
   })
 
   it('filters by a state card, by kind and by search', async () => {
-    render(<ReportsDashboardPage onBack={vi.fn()} />)
+    render(<ReportsDashboardPage />)
     await userEvent.click(await screen.findByRole('button', { name: /Error/ }))
     expect(screen.queryByText('Upload of images — Doñana_R0033')).not.toBeInTheDocument()
     expect(screen.getByText('Export of classifications — Doñana')).toBeInTheDocument()
@@ -61,7 +61,7 @@ describe('ReportsDashboardPage', () => {
   })
 
   it('opens a report, offers its downloads and deletes it', async () => {
-    render(<ReportsDashboardPage onBack={vi.fn()} />)
+    render(<ReportsDashboardPage />)
     await userEvent.click(await screen.findByRole('button', { name: 'Open Upload of images — Doñana_R0033' }))
     expect(await screen.findByText('IMG_7.JPG')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Download the CSV of Upload of images — Doñana_R0033' }))
@@ -74,13 +74,13 @@ describe('ReportsDashboardPage', () => {
 
   it('says when there are no reports', async () => {
     mockedApi.listReports.mockResolvedValue([])
-    render(<ReportsDashboardPage onBack={vi.fn()} />)
+    render(<ReportsDashboardPage />)
     expect(await screen.findByText(/There are no reports yet/)).toBeInTheDocument()
   })
 
   it('deletes the reports older than some days', async () => {
     mockedApi.deleteOldReports.mockResolvedValue({ deleted: 1 })
-    render(<ReportsDashboardPage onBack={vi.fn()} />)
+    render(<ReportsDashboardPage />)
     await userEvent.clear(await screen.findByLabelText('Delete the reports older than'))
     await userEvent.type(screen.getByLabelText('Delete the reports older than'), '30')
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
