@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from wildintel_zooniverse.modules.camtrapdp.domain.package import CamtrapSelection
 from wildintel_zooniverse.modules.upload.domain.destination import ZooniverseDestination
 from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection, UploadCriteria
 from wildintel_zooniverse.shared.id_lists import IdLists
@@ -22,8 +23,8 @@ class TransferSettings:
 class UploadRun:
     """What a session says to upload, and where."""
     task_id: str
-    selection: TrapperSelection
+    selection: TrapperSelection | CamtrapSelection
     criteria: UploadCriteria
     destination: ZooniverseDestination
-    # the run's whitelist/blacklist of Trapper media ids, applied after sampling
+    # the run's whitelist/blacklist of Trapper media ids (a Camtrap DP's can't be listed yet), applied after sampling
     media_lists: IdLists = IdLists()

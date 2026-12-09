@@ -4,7 +4,8 @@ import { api } from '../api'
 import type { ZooniverseCredentials } from '../api'
 import Combobox from './Combobox'
 import ErrorText from './ErrorText'
-import type { TrapperSelection, ZooniverseDestination, ZooniverseProject, ZooniverseSubjectSet } from '../types'
+import { isCamtrap } from '../types'
+import type { Selection, ZooniverseDestination, ZooniverseProject, ZooniverseSubjectSet } from '../types'
 
 const inputClass = 'w-full px-3 py-2 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono'
 const labelClass = 'block text-sm font-semibold mb-1.5 text-zinc-700 dark:text-zinc-300'
@@ -19,9 +20,11 @@ function Heading({ children }: { children: ReactNode }) {
 const BLANK: ZooniverseCredentials = { username: '', password: '' }
 
 /** wildintel-tools' own subject set name for a collection:
- * {research project}_{its pk}_{collection}_{its pk}_{YYYY-MM}. */
-export function defaultSubjectSetName(selection: TrapperSelection, now = new Date()): string {
+ * {research project}_{its pk}_{collection}_{its pk}_{YYYY-MM}. A Camtrap DP
+ * package's: {title}_{YYYY-MM}. */
+export function defaultSubjectSetName(selection: Selection, now = new Date()): string {
   const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  if (isCamtrap(selection)) return `${selection.title}_${month}`
   const { research_project: rp, collection } = selection
   return `${rp.name}_${rp.pk}_${collection.name}_${collection.pk}_${month}`
 }
@@ -29,7 +32,7 @@ export function defaultSubjectSetName(selection: TrapperSelection, now = new Dat
 type LoadStatus = 'loading' | 'ok' | 'error'
 
 interface Props {
-  selection: TrapperSelection
+  selection: Selection
   /** A destination saved earlier — its project is chosen again once
    * connected, and its subject set name kept. */
   initial?: ZooniverseDestination

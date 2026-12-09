@@ -8,6 +8,8 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import cast
 
+from wildintel_zooniverse.shared.media import MediaId
+
 
 @dataclass(frozen=True)
 class IdLists:
@@ -31,5 +33,5 @@ class IdLists:
     def active(self) -> bool:
         return self.include is not None or bool(self.exclude)
 
-    def keeps(self, item_id: int) -> bool:
+    def keeps(self, item_id: MediaId) -> bool:
         return (self.include is None or item_id in self.include) and item_id not in self.exclude

@@ -8,6 +8,7 @@ from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection
 from wildintel_zooniverse.entrypoints.error_messages import status_and_words
 from wildintel_zooniverse.modules.trapper.domain.ports import TrapperService
 from wildintel_zooniverse.modules.zooniverse.domain.ports import ZooniverseService
@@ -31,7 +32,9 @@ def _stream(uploads: UploadService, trapper_service: TrapperService, zooniverse_
         raise HTTPException(404, str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
-    trapper_creds = trapper.resolve(trapper_service, req.trapper.model_copy(update={"url": req.trapper.url or run.selection.url}))
+    trapper_creds = None  # a Camtrap DP package needs none
+    if isinstance(run.selection, TrapperSelection):
+        trapper_creds = trapper.resolve(trapper_service, req.trapper.model_copy(update={"url": req.trapper.url or run.selection.url}))
     zooniverse_creds = zooniverse.resolve(zooniverse_service, req.zooniverse)
     try:
         events = uploads.run_stream(

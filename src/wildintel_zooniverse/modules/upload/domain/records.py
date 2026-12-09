@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Literal, NotRequired, TypedDict
 
+from wildintel_zooniverse.shared.media import MediaId
 from wildintel_zooniverse.modules.trapper.domain.records import DeploymentSummary
 
 
@@ -43,7 +44,7 @@ class DeploymentToUpload(DeploymentSummary):
 class ImageProgress(TypedDict):
     # "step" as each of an image's steps starts; "image" with how it ended
     type: Literal["step", "image"]
-    media_id: int
+    media_id: MediaId
     deployment_id: str
     file_name: str
     step: NotRequired[Literal["download", "upload"]]

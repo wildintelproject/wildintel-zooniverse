@@ -30,3 +30,8 @@ def get_sessions_dir() -> Path:
 def get_reports_dir() -> Path:
     """Where the reports of the runs are kept (modules.reports)."""
     return get_app_documents_dir() / "reports"
+
+
+def get_packages_dir() -> Path:
+    """Where the Camtrap DP packages downloaded from an address are kept unpacked (modules.camtrapdp)."""
+    return get_app_documents_dir() / "packages"

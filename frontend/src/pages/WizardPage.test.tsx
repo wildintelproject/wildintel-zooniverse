@@ -123,11 +123,12 @@ describe('WizardPage', () => {
     expect(screen.getByText('What do you want to do?').closest('.hidden')).toBeNull()
   })
 
-  it('offers Trapper as the only available source for now', async () => {
+  it('offers Trapper and Camtrap DP as the sources', async () => {
     render(<WizardPage />)
     await userEvent.click(screen.getByRole('button', { name: /upload images to zooniverse/i }))
     expect(screen.getByRole('button', { name: /trapper instance/i })).toBeEnabled()
-    expect(screen.getByRole('button', { name: /local files/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /camtrap dp package/i })).toBeEnabled()
+    expect(screen.queryByText(/local files/i)).not.toBeInTheDocument()
   })
 
   it('saves the chosen images into a session and shows them on the filters step', async () => {

@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 from collections import OrderedDict, defaultdict
 from collections.abc import Generator
+from typing import cast
 
 from wildintel_zooniverse.modules.validation.domain.records import ExpectedImage, ListedMedia, MetadataIssue, ValidationEvent
 from wildintel_zooniverse.modules.trapper.domain.ports import TrapperService
@@ -77,8 +78,9 @@ class ValidationUseCases(ValidationService):
                     for image in deployment.selected:
                         # The selection's own deployment id — Trapper's media may
                         # spell it in another case.
-                        expected[image.media_id] = {
-                            "media_id": image.media_id, "deployment_id": deployment.deployment_id, "file_name": image.file_name,
+                        media_id = cast(int, image.media_id)  # Trapper's are numbers
+                        expected[media_id] = {
+                            "media_id": media_id, "deployment_id": deployment.deployment_id, "file_name": image.file_name,
                         }
 
             report = report_of(subject_set, len(listed), by_media, unmatched, issues, expected if trapper else None, deployment_ids)

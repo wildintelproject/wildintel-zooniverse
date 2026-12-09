@@ -57,6 +57,7 @@ installation needed.
 
 **Uploading images to Zooniverse**
 
+- Upload the images of a Camtrap DP package too, from a local folder or the address of its zip.
 - Choose a Trapper collection the same way wildintel-tools' import wizard does — research
   project → classification project → collection → deployments
 - Choose which images of it go: **sequences**, **sampling**, and removing **humans** and

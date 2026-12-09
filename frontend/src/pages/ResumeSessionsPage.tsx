@@ -3,6 +3,7 @@ import { api } from '../api'
 import { PAGE_CLASS, PageTitle } from '../components/PageBar'
 import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
 import { formatDateTime } from '../lib/format'
+import { isCamtrap } from '../types'
 import type { SessionSummary } from '../types'
 
 interface Props {
@@ -43,19 +44,30 @@ function SessionCard({ session, onResume, onDiscarded }: { session: SessionSumma
     <div className="rounded-xl border-2 border-zinc-300 dark:border-zinc-700 p-5">
       <div className="mb-3">
         <strong className="text-zinc-900 dark:text-zinc-100">
-          {TASK_TITLES[session.task] ?? session.task}: {selection.collection.name}
+          {TASK_TITLES[session.task] ?? session.task}: {isCamtrap(selection) ? selection.title : selection.collection.name}
         </strong>
         <p className="text-zinc-500 dark:text-zinc-400 text-xs mt-0.5">Started {formatDateTime(session.created_at)}</p>
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm mb-4">
-        <dt className="text-zinc-500 dark:text-zinc-400">Research project</dt>
-        <dd className="text-zinc-800 dark:text-zinc-200">{selection.research_project.name}</dd>
-        <dt className="text-zinc-500 dark:text-zinc-400">Classification project</dt>
-        <dd className="text-zinc-800 dark:text-zinc-200">{selection.classification_project.name}</dd>
-        <dt className="text-zinc-500 dark:text-zinc-400">Deployments</dt>
-        <dd className="text-zinc-800 dark:text-zinc-200">
-          {selection.all_deployments ? `All (${selection.deployments.length})` : selection.deployments.length}
-        </dd>
+        {isCamtrap(selection) ? (
+          <>
+            <dt className="text-zinc-500 dark:text-zinc-400">Camtrap DP</dt>
+            <dd className="text-zinc-800 dark:text-zinc-200 font-mono break-all">{selection.location}</dd>
+            <dt className="text-zinc-500 dark:text-zinc-400">Deployments</dt>
+            <dd className="text-zinc-800 dark:text-zinc-200">{selection.deployments.length}</dd>
+          </>
+        ) : (
+          <>
+            <dt className="text-zinc-500 dark:text-zinc-400">Research project</dt>
+            <dd className="text-zinc-800 dark:text-zinc-200">{selection.research_project.name}</dd>
+            <dt className="text-zinc-500 dark:text-zinc-400">Classification project</dt>
+            <dd className="text-zinc-800 dark:text-zinc-200">{selection.classification_project.name}</dd>
+            <dt className="text-zinc-500 dark:text-zinc-400">Deployments</dt>
+            <dd className="text-zinc-800 dark:text-zinc-200">
+              {selection.all_deployments ? `All (${selection.deployments.length})` : selection.deployments.length}
+            </dd>
+          </>
+        )}
       </dl>
 
       {error && <p className="text-sm text-red-600 dark:text-red-400 mb-3">{error}</p>}

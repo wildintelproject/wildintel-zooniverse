@@ -46,6 +46,38 @@ export interface TrapperSelection {
   all_deployments: boolean
 }
 
+/** What was chosen of a Camtrap DP package — a folder of this computer, or the address of a zip. */
+export interface CamtrapSelection {
+  source: 'folder' | 'url'
+  location: string
+  title: string
+  deployments: string[]
+  /** Whether the images the package marks as not public are uploaded too. */
+  include_private: boolean
+}
+
+/** What a package holds, as the backend says once it has validated it. */
+export interface PackageSummary {
+  source: CamtrapSelection['source']
+  location: string
+  title: string
+  media_license: string | null
+  deployments: { deployment_id: string; images: number; private: number; missing: number }[]
+  /** Media that are not images, which are not uploaded. */
+  other_media: number
+}
+
+export type Selection = TrapperSelection | CamtrapSelection
+
+export const isCamtrap = (selection: Selection): selection is CamtrapSelection => 'location' in selection
+
+export function deploymentIds(selection: Selection): string[] {
+  return isCamtrap(selection) ? selection.deployments : selection.deployments.map((d) => d.deployment_id)
+}
+
+/** Trapper's ids are numbers, a package's can be any text. */
+export type MediaId = number | string
+
 /** Which of the selection's images get uploaded (see the backend's
  * services/sampling.py) — the defaults are wildintel-tools' own, except only_classified: off here. */
 export interface UploadCriteria {
@@ -87,15 +119,15 @@ export interface SequenceDetail {
   /** Every media id, in time order, whatever became of it — the fields
    * below group the same ids by status instead, each internally in time
    * order but not interleaved with the others. */
-  order: number[]
-  uploaded: number[]
+  order: MediaId[]
+  uploaded: MediaId[]
   /** The sequence has more images than are kept from each. */
-  not_sampled: number[]
+  not_sampled: MediaId[]
   /** Removed from a middle sequence. */
-  removed_human: number[]
-  removed_vehicle: number[]
+  removed_human: MediaId[]
+  removed_vehicle: MediaId[]
   /** All but the second image of an all-"empty" sequence. */
-  collapsed_empty: number[]
+  collapsed_empty: MediaId[]
 }
 
 export type DeploymentCounts = PreviewCounts & {
@@ -113,7 +145,7 @@ export type PreviewEvent =
 /** One image of an upload run — "uploaded" is only simulated in a dry run;
  * "skipped": an earlier run of the session already uploaded it. */
 export interface ImageResult {
-  media_id: number
+  media_id: MediaId
   deployment_id: string
   file_name: string
   status: 'uploaded' | 'skipped' | 'failed'
@@ -143,7 +175,7 @@ export type UploadEvent =
    * media lists ("filtered_out": what they left out). */
   | ({ type: 'deployment'; filtered_out?: number } & DeploymentCounts)
   /** An image's download, or its upload, has just started. */
-  | { type: 'step'; step: 'download' | 'upload'; media_id: number; deployment_id: string; file_name: string }
+  | { type: 'step'; step: 'download' | 'upload'; media_id: MediaId; deployment_id: string; file_name: string }
   | ({ type: 'image' } & ImageResult)
   | { type: 'done'; dry_run: boolean; uploaded: number; skipped: number; failed: number; filtered_out?: number }
   | { type: 'error'; detail: string }
@@ -169,7 +201,7 @@ export interface ZooniverseDestination {
 }
 
 export type Task = 'upload' | 'download'
-export type SourceType = 'trapper' | 'local'
+export type SourceType = 'trapper' | 'camtrapdp'
 
 /** One wizard run persisted on disk (see the backend's session_store). */
 export interface SessionSummary {
@@ -183,7 +215,7 @@ export interface SessionSummary {
   error: string | null
   task: Task
   source_type: SourceType
-  selection: TrapperSelection
+  selection: Selection
   /** Set once the criteria step is done — kept if the selection changes. */
   criteria?: UploadCriteria
   /** Set once the Zooniverse step is done. */

@@ -27,6 +27,7 @@ dependencies = [
     "panoptes-client>=1.7.1",
     "tenacity>=9.1",
     "dishka>=1.10",
+    "frictionless>=5.17",
 ]
 
 [dependency-groups]
@@ -58,6 +59,7 @@ wildintel-trapper-sdk = { path = "../wildintel-trapper-sdk", editable = true }
 files = [
     "src/wildintel_zooniverse/shared",
     "src/wildintel_zooniverse/modules/backup",
+    "src/wildintel_zooniverse/modules/camtrapdp",
     "src/wildintel_zooniverse/modules/classifications",
     "src/wildintel_zooniverse/modules/metadata",
     "src/wildintel_zooniverse/modules/reports",

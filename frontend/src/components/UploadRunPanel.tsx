@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
-import type { ImageResult, SessionSummary, UploadEvent } from '../types'
+import { deploymentIds, isCamtrap } from '../types'
+import type { MediaId, ImageResult, SessionSummary, UploadEvent } from '../types'
 import ProgressBar from './ProgressBar'
 
 const btnOutline = 'px-4 py-2 text-sm border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50 flex items-center gap-2'
@@ -27,7 +28,7 @@ interface DeploymentProgress {
 }
 
 interface InFlight {
-  media_id: number
+  media_id: MediaId
   file_name: string
   step: 'download' | 'upload'
 }
@@ -52,8 +53,8 @@ function newRun(session: SessionSummary, dryRun: boolean): Run {
     dryRun,
     filteredOut: 0,
     status: 'running',
-    deployments: session.selection.deployments.map((d) => ({
-      deployment_id: d.deployment_id, status: 'waiting', selected: 0, uploaded: 0, skipped: 0, failed: 0, inFlight: [],
+    deployments: deploymentIds(session.selection).map((id) => ({
+      deployment_id: id, status: 'waiting', selected: 0, uploaded: 0, skipped: 0, failed: 0, inFlight: [],
     })),
     failures: [],
   }
@@ -113,10 +114,11 @@ function fraction(d: DeploymentProgress): number {
   return d.status === 'uploading' && d.selected > 0 ? processed(d) / d.selected : 0
 }
 
-function DeploymentRow({ d, verb }: { d: DeploymentProgress; verb: string }) {
+/** `from`: where the images come from. */
+function DeploymentRow({ d, verb, from }: { d: DeploymentProgress; verb: string; from: string }) {
   const status = {
     waiting: 'Waiting',
-    fetching: 'Fetching images from Trapper…',
+    fetching: `Fetching images from ${from}…`,
     uploading: `${processed(d).toLocaleString()} of ${d.selected.toLocaleString()} ${verb}`,
     done: d.selected === 0 ? 'Nothing to upload' : `${d.uploaded.toLocaleString()} ${verb}`,
   }[d.status]
@@ -144,7 +146,7 @@ function DeploymentRow({ d, verb }: { d: DeploymentProgress; verb: string }) {
             <li key={f.media_id} className="flex items-center gap-1.5 text-[11px] font-mono text-zinc-500 dark:text-zinc-400 min-w-0">
               <span
                 className={f.step === 'download' ? 'text-sky-600 dark:text-sky-400' : 'text-violet-600 dark:text-violet-400'}
-                title={f.step === 'download' ? 'Downloading from Trapper' : 'Uploading to Zooniverse'}
+                title={f.step === 'download' ? `Downloading from ${from}` : 'Uploading to Zooniverse'}
               >
                 {f.step === 'download' ? '↓' : '↑'}
               </span>
@@ -173,6 +175,8 @@ interface Props {
  * does, and looks the subject set up, but only simulates the downloads and
  * uploads. */
 export default function UploadRunPanel({ session }: Props) {
+  const camtrap = isCamtrap(session.selection)
+  const from = camtrap ? 'the package' : 'Trapper'
   const [run, setRun] = useState<Run | null>(null)
   const [confirming, setConfirming] = useState(false)
   // Off by default: listing a big subject set takes minutes.
@@ -320,7 +324,7 @@ export default function UploadRunPanel({ session }: Props) {
       )}
       {running && (
         <p className={hintClass}>
-          Each deployment&rsquo;s images are fetched from Trapper, then {run.dryRun
+          Each deployment&rsquo;s images are fetched from {from}, then {run.dryRun
             ? 'each download and upload is simulated — nothing is written to disk or to Zooniverse'
             : 'downloaded and uploaded, a few at a time'}, before the next deployment is fetched.
           {!run.dryRun && ' Stopping keeps what’s already uploaded; uploading again skips it.'}
@@ -338,7 +342,7 @@ export default function UploadRunPanel({ session }: Props) {
               {run.checking.media === undefined ? <SmallSpinner /> : <span className="text-emerald-600">✓</span>}
               {run.checking.media === undefined
                 ? 'Listing the subject set’s subjects, to skip the images already in it…'
-                : `${run.checking.media.toLocaleString()} Trapper images already in the subject set — skipped`}
+                : `${run.checking.media.toLocaleString()} ${camtrap ? 'of the package’s' : 'Trapper'} images already in the subject set — skipped`}
             </span>
             <span>{run.checking.done.toLocaleString()} of {run.checking.total.toLocaleString()} subjects</span>
           </div>
@@ -351,7 +355,7 @@ export default function UploadRunPanel({ session }: Props) {
 
       {run && (
         <ul className="mt-3 max-h-80 overflow-auto divide-y divide-zinc-200 dark:divide-zinc-700 pr-1">
-          {run.deployments.map((d) => <DeploymentRow key={d.deployment_id} d={d} verb={verb} />)}
+          {run.deployments.map((d) => <DeploymentRow key={d.deployment_id} d={d} verb={verb} from={from} />)}
         </ul>
       )}
 

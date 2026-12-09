@@ -6,6 +6,8 @@ from functools import cache
 
 from dishka import Container, make_container
 
+from wildintel_zooniverse.entrypoints.wiring.camtrapdp import CamtrapProvider
+from wildintel_zooniverse.modules.camtrapdp.domain.ports import CamtrapService
 from wildintel_zooniverse.entrypoints.wiring.backup import BackupProvider
 from wildintel_zooniverse.entrypoints.wiring.classifications import ClassificationsProvider
 from wildintel_zooniverse.entrypoints.wiring.metadata import MetadataProvider
@@ -29,7 +31,8 @@ from wildintel_zooniverse.shared import logging_setup
 
 def make_app_container() -> Container:
     return make_container(ReportsProvider(), BackupProvider(), SessionsProvider(), SettingsProvider(), ClassificationsProvider(),
-                          TrapperProvider(), ZooniverseProvider(), UploadProvider(), ValidationProvider(), MetadataProvider())
+                          TrapperProvider(), ZooniverseProvider(), CamtrapProvider(), UploadProvider(), ValidationProvider(),
+                          MetadataProvider())
 
 
 @cache
@@ -77,3 +80,7 @@ def metadata_api() -> MetadataService:
 
 def export_service() -> ClassificationsExportService:
     return app_container().get(ClassificationsExportService)
+
+
+def camtrap_api() -> CamtrapService:
+    return app_container().get(CamtrapService)

@@ -2,7 +2,8 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { api } from '../api'
 import SequencesTable, { sequencesCsv } from './SequencesTable'
-import type { DeploymentCounts, PreviewCounts, TrapperSelection, UploadCriteria } from '../types'
+import { isCamtrap } from '../types'
+import type { DeploymentCounts, PreviewCounts, Selection, UploadCriteria } from '../types'
 
 const inputClass = 'w-full px-3 py-2 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono'
 const labelClass = 'block text-sm font-semibold mb-1.5 text-zinc-700 dark:text-zinc-300'
@@ -82,7 +83,7 @@ function downloadCsv(text: string, name: string) {
 }
 
 interface Props {
-  selection: TrapperSelection
+  selection: Selection
   initial: UploadCriteria
   /** The criteria while valid, null whenever a field isn't. */
   onCriteriaChange: (criteria: UploadCriteria | null) => void
@@ -135,11 +136,9 @@ export default function UploadCriteriaForm({ selection, initial, onCriteriaChang
     setExpanded(null)
     setPreview({ rows: [], status: 'running', detail })
     try {
-      await api.trapperUploadPreview(
-        selection, criteria,
-        (row) => setPreview((p) => (p && { ...p, rows: [...p.rows, row] })),
-        controller.signal, detail, taskId,
-      )
+      const onRow = (row: DeploymentCounts) => setPreview((p) => (p && { ...p, rows: [...p.rows, row] }))
+      if (isCamtrap(selection)) await api.camtrapPreview(selection, criteria, onRow, controller.signal, detail)
+      else await api.trapperUploadPreview(selection, criteria, onRow, controller.signal, detail, taskId)
       setPreview((p) => (p && { ...p, status: 'done' }))
     } catch (e) {
       if (controller.signal.aborted) {
@@ -182,7 +181,7 @@ export default function UploadCriteriaForm({ selection, initial, onCriteriaChang
         <Checkbox
           checked={draft.only_classified} onChange={(v) => set('only_classified', v)}
           label="Only classified images"
-          hint={'Skip images with no observation, or only "unclassified" ones, in the classification project. Off, they take part in the sequences and can be uploaded; on, they are left out and the sequences get shorter.'}
+          hint={'Skip images with no observation, or only "unclassified" ones, in the source. Off, they take part in the sequences and can be uploaded; on, they are left out and the sequences get shorter.'}
         />
         <Checkbox
           checked={draft.remove_middle_humans} onChange={(v) => set('remove_middle_humans', v)}
@@ -230,7 +229,7 @@ export default function UploadCriteriaForm({ selection, initial, onCriteriaChang
             )}
         </div>
         {running && (
-          <p className={hintClass}>Fetching each deployment's images and observations from Trapper, one at a time — results appear as they're counted.</p>
+          <p className={hintClass}>{isCamtrap(selection) ? 'Reading the package' : "Fetching each deployment's images and observations from Trapper"}, one deployment at a time — results appear as they're counted.</p>
         )}
         {preview?.status === 'stopped' && <p className={hintClass}>Stopped — only the deployments above were counted.</p>}
         {preview?.detail && preview.rows.length > 0 && (
@@ -238,7 +237,7 @@ export default function UploadCriteriaForm({ selection, initial, onCriteriaChang
             <p className={hintClass}>Click a deployment to see its sequences; click a sequence to see its images.</p>
             <button
               type="button" className={btnOutline}
-              onClick={() => downloadCsv(sequencesCsv(preview.rows), `sequences_${selection.collection.name}.csv`)}
+              onClick={() => downloadCsv(sequencesCsv(preview.rows), `sequences_${isCamtrap(selection) ? selection.title : selection.collection.name}.csv`)}
             >
               Download sequences (CSV)
             </button>
@@ -267,7 +266,7 @@ export default function UploadCriteriaForm({ selection, initial, onCriteriaChang
                       onToggle={preview.detail ? () => setExpanded(expanded === d.deployment_id ? null : d.deployment_id) : undefined}
                     />
                     {preview.detail && expanded === d.deployment_id && (
-                      <tr><td colSpan={6} className="pl-4"><SequencesTable deployment={d} trapperUrl={selection.url} /></td></tr>
+                      <tr><td colSpan={6} className="pl-4"><SequencesTable deployment={d} trapperUrl={isCamtrap(selection) ? undefined : selection.url} /></td></tr>
                     )}
                   </Fragment>
                 ))}
@@ -280,7 +279,8 @@ export default function UploadCriteriaForm({ selection, initial, onCriteriaChang
         )}
         {preview && preview.rows.length > 0 && (
           <p className={hintClass}>
-            <strong>Candidates</strong> are the images that can be uploaded: their file is public in Trapper
+            <strong>Candidates</strong> are the images that can be uploaded: their file is {isCamtrap(selection)
+              ? (selection.include_private ? 'in the package' : 'marked as public in the package') : 'public in Trapper'}
             {draft.only_classified
               ? <> and they have at least one observation other than &ldquo;unclassified&rdquo;. Unclassified images are the usual difference from <strong>Images</strong>.</>
               : <> (classified or not).</>}

@@ -14,10 +14,16 @@ import logging
 import tempfile
 import time
 from collections import Counter
-from collections.abc import Generator
+from collections.abc import Generator, Iterator
+from functools import partial
 from pathlib import Path
 from typing import Literal
 
+from wildintel_zooniverse.modules.camtrapdp.domain.package import CamtrapSelection
+from wildintel_zooniverse.modules.camtrapdp.domain.ports import CamtrapService
+from wildintel_zooniverse.modules.trapper.domain.sampling import DeploymentSelection
+from wildintel_zooniverse.modules.upload.domain.subject import Naming, camtrap_filename, camtrap_media_id_of, camtrap_metadata, subject_metadata, zoo_filename
+from wildintel_zooniverse.shared.media import MediaId
 from wildintel_zooniverse.modules.upload.domain.records import UploadEvent
 from wildintel_zooniverse.modules.sessions.domain.ports import SessionsService
 from wildintel_zooniverse.modules.settings.domain.ports import SettingsService
@@ -39,10 +45,10 @@ CHECK_PROGRESS_EVERY = 100
 class UploadUseCases(UploadService):
     def __init__(
         self, trapper: TrapperService, zooniverse: ZooniverseService, sessions: SessionsService, settings: SettingsService,
-        transfers: Transfers, session_runs: SessionRuns,
+        transfers: Transfers, session_runs: SessionRuns, camtrap: CamtrapService,
     ) -> None:
         self._trapper, self._zooniverse, self._sessions, self._settings = trapper, zooniverse, sessions, settings
-        self._transfers, self._session_runs = transfers, session_runs
+        self._transfers, self._session_runs, self._camtrap = transfers, session_runs, camtrap
 
     def load_run(self, task_id: str) -> UploadRun:
         manifest = self._sessions.read(task_id)
@@ -64,12 +70,13 @@ class UploadUseCases(UploadService):
         )
 
     def run_stream(
-        self, run: UploadRun, trapper: tuple[str, str, str], zooniverse: tuple[str, str], *, dry_run: bool,
+        self, run: UploadRun, trapper: tuple[str, str, str] | None, zooniverse: tuple[str, str], *, dry_run: bool,
         skip_in_subject_set: bool = False, settings: TransferSettings | None = None,
     ) -> Generator[UploadEvent, None, None]:
         settings = settings or self.transfer_settings()
         destination = run.destination
-        selections = self._trapper.selections_stream(*trapper, run.selection, run.criteria, task_id=run.task_id)
+        selections, naming, deployment_ids = self._source(run, trapper)
+        local_files = isinstance(run.selection, CamtrapSelection)
         if dry_run:
             existing = self._zooniverse.find_subject_set(*zooniverse, destination.project.id, destination.subject_set_name)
             subject_set_id, exists = (existing["id"] if existing else None), existing is not None
@@ -78,7 +85,7 @@ class UploadUseCases(UploadService):
             subject_set_id, exists = self._zooniverse.get_or_create_subject_set(
                 *zooniverse, destination.project.id, destination.subject_set_name,
             )
-            transfer = self._transfers.to_subject_set(zooniverse, destination.project.id, subject_set_id)
+            transfer = self._transfers.to_subject_set(zooniverse, destination.project.id, subject_set_id, local_files=local_files)
             self._sessions.save_upload(run.task_id, {
                 "subject_set_id": subject_set_id, "started_at": self._sessions.now(), "finished_at": None,
             })
@@ -90,13 +97,11 @@ class UploadUseCases(UploadService):
         logger.info(
             "%s of session %s: %d deployments → project %s, subject set %r (%s) — %d already uploaded; "
             "%d download / %d upload threads",
-            "Dry run" if dry_run else "Upload", run.task_id, len(run.selection.deployments), destination.project.id,
+            "Dry run" if dry_run else "Upload", run.task_id, len(deployment_ids), destination.project.id,
             destination.subject_set_name, f"#{subject_set_id}" if exists else "new", len(already_uploaded),
             settings.download_workers, settings.upload_workers,
         )
-        trapper_url = trapper[0]
-
-        def record(media_id: int, subject_id: str) -> None:
+        def record(media_id: MediaId, subject_id: str) -> None:
             self._sessions.record_uploaded(run.task_id, media_id=media_id, subject_id=subject_id)
 
         def events() -> Generator[UploadEvent, None, None]:
@@ -105,17 +110,17 @@ class UploadUseCases(UploadService):
                 "subject_set": {"name": destination.subject_set_name, "id": subject_set_id, "exists": exists},
             }
             lists = run.media_lists
-            in_subject_set: set[int] = set()
+            in_subject_set: set[MediaId] = set()
             if skip_in_subject_set and exists and subject_set_id is not None:
-                yield from self._list_subject_set_media(zooniverse, subject_set_id, in_subject_set)
+                yield from self._list_subject_set_media(zooniverse, subject_set_id, in_subject_set, naming)
             counts: Counter[str] = Counter()
             with tempfile.TemporaryDirectory(prefix="wildintel-zooniverse-") as tmp:
-                pipeline = Pipeline(transfer, settings, Path(tmp), trapper_url, self._zooniverse.write_retryable,
+                pipeline = Pipeline(transfer, settings, Path(tmp), naming, self._zooniverse.write_retryable,
                                     None if dry_run else record)
                 try:
                     pending = iter(selections)
-                    for d in run.selection.deployments:
-                        yield {"type": "fetching", "deployment_id": d.deployment_id}
+                    for deployment_id in deployment_ids:
+                        yield {"type": "fetching", "deployment_id": deployment_id}
                         deployment = next(pending)
                         images = [c for c in deployment.selected if lists.keeps(c.media_id)]
                         filtered_out = len(deployment.selected) - len(images)
@@ -128,7 +133,7 @@ class UploadUseCases(UploadService):
                                       else "subject_set" if image.media_id in in_subject_set else None)
                             if reason:
                                 counts["skipped"] += 1
-                                yield {**image_event(image), "status": "skipped", "reason": reason}
+                                yield {**image_event(image, naming), "status": "skipped", "reason": reason}
                                 continue
                             pipeline.submit(image)
                             submitted += 1
@@ -155,8 +160,23 @@ class UploadUseCases(UploadService):
 
         return events()
 
-    def _list_subject_set_media(self, zooniverse: tuple[str, str], subject_set_id: int, media: set[int]) -> Generator[UploadEvent, None, None]:
-        """Fills `media` with the Trapper images already in the subject set —
+    def _source(self, run: UploadRun, trapper: tuple[str, str, str] | None) -> tuple[Iterator[DeploymentSelection], Naming, list[str]]:
+        """What the run's source keeps of each deployment, how its images become subjects, and its deployments."""
+        selection = run.selection
+        if isinstance(selection, CamtrapSelection):
+            chosen = self._camtrap.selections_stream(selection, run.criteria)
+            media_license = self._camtrap.media_license(selection)
+            naming = Naming(camtrap_filename, partial(camtrap_metadata, media_license=media_license), camtrap_media_id_of)
+            return chosen, naming, list(selection.deployments)
+        if trapper is None:
+            raise ValueError("The upload of a Trapper selection needs its credentials.")
+        chosen = self._trapper.selections_stream(*trapper, selection, run.criteria, task_id=run.task_id)
+        naming = Naming(zoo_filename, partial(subject_metadata, trapper[0]), media_id_of)
+        return chosen, naming, [d.deployment_id for d in selection.deployments]
+
+    def _list_subject_set_media(self, zooniverse: tuple[str, str], subject_set_id: int, media: set[MediaId],
+                                naming: Naming) -> Generator[UploadEvent, None, None]:
+        """Fills `media` with the run's source's images already in the subject set —
         whoever uploaded them (wildintel-tools, another session…) — yielding
         progress: listing a subject set is slow, 100 subjects per request."""
         total = self._zooniverse.subject_set_info(*zooniverse, subject_set_id)["subjects_count"]
@@ -165,7 +185,7 @@ class UploadUseCases(UploadService):
         yield {"type": "checking", "done": 0, "total": total}
         done = 0
         for subject in self._zooniverse.iter_subjects(*zooniverse, subject_set_id):
-            if (media_id := media_id_of(subject["metadata"])) is not None:
+            if (media_id := naming.media_id_of(subject["metadata"])) is not None:
                 media.add(media_id)
             done += 1
             if done % CHECK_PROGRESS_EVERY == 0:

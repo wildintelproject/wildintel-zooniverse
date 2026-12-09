@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from pydantic import TypeAdapter
 
+from wildintel_zooniverse.modules.camtrapdp.domain.package import CamtrapSelection
 from wildintel_zooniverse.modules.sessions.domain.records import Manifest
 from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection, UploadCriteria
 from wildintel_zooniverse.modules.upload.domain.destination import ZooniverseDestination
@@ -10,9 +11,14 @@ from wildintel_zooniverse.modules.upload.domain.ports import SessionRuns
 
 
 class ManifestRecords(SessionRuns):
-    def read(self, manifest: Manifest) -> tuple[TrapperSelection, UploadCriteria, ZooniverseDestination]:
+    def read(self, manifest: Manifest) -> tuple[TrapperSelection | CamtrapSelection, UploadCriteria, ZooniverseDestination]:
+        selection: TrapperSelection | CamtrapSelection
+        if manifest.get("source_type") == "camtrapdp":
+            selection = TypeAdapter(CamtrapSelection).validate_python(manifest["selection"])
+        else:
+            selection = TypeAdapter(TrapperSelection).validate_python(manifest["selection"])
         return (
-            TypeAdapter(TrapperSelection).validate_python(manifest["selection"]),
+            selection,
             TypeAdapter(UploadCriteria).validate_python(manifest.get("criteria") or {}),
             TypeAdapter(ZooniverseDestination).validate_python(manifest.get("destination")),
         )

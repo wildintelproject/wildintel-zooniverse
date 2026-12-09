@@ -4,6 +4,9 @@
 
 ### Choosing the images
 
+Images can also come from a **Camtrap DP** package, a local folder or the address of its zip — see the
+[user manual](user-manual-web.md#uploading-from-a-camtrap-dp-package).
+
 Images come from a **Trapper** instance, chosen the same way wildintel-tools' import wizard
 does: research project → classification project → collection → deployments (all of them, or
 some).

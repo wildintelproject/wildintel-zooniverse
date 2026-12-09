@@ -12,7 +12,7 @@ It brings the Zooniverse features of
 runs on your own computer — and to a command line with wildintel-tools' own commands, for
 terminals and scripts:
 
-- **Upload images to Zooniverse** — choose a Trapper collection, decide which images of it go
+- **Upload images to Zooniverse** — choose a Trapper collection or a Camtrap DP package, decide which images of it go
   (sequences, sampling, humans and vehicles), try it as a dry run, and upload it as a subject
   set, with live progress per deployment and resumable sessions.
 - **Retrieve classifications** — turn a workflow's Zooniverse classifications into a CSV of

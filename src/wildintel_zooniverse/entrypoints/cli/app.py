@@ -144,7 +144,9 @@ def sessions_list() -> None:
         selection, destination = cast(dict, s["selection"]), cast(dict, s.get("destination") or {})
         count = len(selection["deployments"])
         run = (
-            f"[bold]{_PHASES.get(s.get('phase', ''), s.get('phase', ''))}[/bold] — collection {selection['collection']['name']}, "
+            f"[bold]{_PHASES.get(s.get('phase', ''), s.get('phase', ''))}[/bold] — "
+            + (f"package {selection['title']}, " if s["source_type"] == "camtrapdp" else f"collection {selection['collection']['name']}, ")
+            +
             f"{'all ' if selection.get('all_deployments') else ''}{count} deployment{'s' if count != 1 else ''}"
             + (f" → {destination['subject_set_name']}" if destination else "")
             + f" [dim]· {(s.get('updated_at') or s.get('created_at') or '')[:16].replace('T', ' ')}[/dim]"

@@ -5,6 +5,7 @@ A subject's media is read from its metadata in every way the app and wildintel-t
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from pathlib import Path
 
 from wildintel_zooniverse.modules.zooniverse.domain.records import SubjectSetInfo, TrapperMetadata
@@ -28,7 +29,7 @@ _MEDIA_ID_PLACES = (
 )
 
 
-def media_id_of(metadata: Document) -> int | None:
+def media_id_of(metadata: Mapping[str, object]) -> int | None:
     """The Trapper media a subject is of, or None. The one way to match them, for every module."""
     for key, pattern in _MEDIA_ID_PLACES:
         value = metadata.get(key)

@@ -5,6 +5,7 @@ import builtins
 from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
 
+from wildintel_zooniverse.shared.media import MediaId
 from wildintel_zooniverse.modules.sessions.domain.records import Manifest, UploadedRecord
 from wildintel_zooniverse.shared.documents import Document
 
@@ -42,11 +43,11 @@ class SessionsService(ABC):
         """Adds to what is known of the upload; `done` once every image is uploaded. Raises SessionMissing."""
 
     @abstractmethod
-    def record_uploaded(self, task_id: str, *, media_id: int, subject_id: str) -> None:
+    def record_uploaded(self, task_id: str, *, media_id: MediaId, subject_id: str) -> None:
         """Notes one uploaded image as soon as it is, so a later run skips it. Safe from several threads."""
 
     @abstractmethod
-    def uploaded(self, task_id: str) -> set[int]:
+    def uploaded(self, task_id: str) -> set[MediaId]:
         """The media ids already uploaded."""
 
     @abstractmethod

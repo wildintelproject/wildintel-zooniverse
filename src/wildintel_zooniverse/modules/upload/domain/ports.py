@@ -5,6 +5,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Generator, Mapping
 from pathlib import Path
 
+from wildintel_zooniverse.modules.camtrapdp.domain.package import CamtrapSelection
 from wildintel_zooniverse.modules.sessions.domain.records import Manifest
 from wildintel_zooniverse.modules.upload.domain.records import UploadEvent
 from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection, UploadCriteria
@@ -26,7 +27,7 @@ class UploadService(ABC):
 
     @abstractmethod
     def run_stream(
-        self, run: UploadRun, trapper: tuple[str, str, str], zooniverse: tuple[str, str], *, dry_run: bool,
+        self, run: UploadRun, trapper: tuple[str, str, str] | None, zooniverse: tuple[str, str], *, dry_run: bool,
         skip_in_subject_set: bool = False, settings: TransferSettings | None = None,
     ) -> Generator[UploadEvent, None, None]:
         """Uploads, or simulates it, giving the events of the run:
@@ -41,7 +42,8 @@ class UploadService(ABC):
           "subject_set") or "failed" (with the step and why).
         - {"type": "done", ...}: the totals, also saved into the session.
 
-        Trapper and Zooniverse are checked right away (errors raise here). Closing the iterator stops the run.
+        The source (Trapper, whose credentials `trapper` are, or a package, then None) and Zooniverse are checked right
+        away (errors raise here). Closing the iterator stops the run.
         `settings` defaults to the saved ones."""
 
 
@@ -65,13 +67,13 @@ class Transfer(ABC):
 
 class Transfers(ABC):
     @abstractmethod
-    def to_subject_set(self, credentials: tuple[str, str], project_id: int, subject_set_id: int) -> Transfer:
-        """The real one."""
+    def to_subject_set(self, credentials: tuple[str, str], project_id: int, subject_set_id: int, *, local_files: bool) -> Transfer:
+        """The real one. Only with `local_files` is an image read from this computer — a Camtrap DP folder's."""
 
 
 class SessionRuns(ABC):
     """Reading what a session keeps as the run's records."""
 
     @abstractmethod
-    def read(self, manifest: Manifest) -> tuple[TrapperSelection, UploadCriteria, ZooniverseDestination]:
+    def read(self, manifest: Manifest) -> tuple[TrapperSelection | CamtrapSelection, UploadCriteria, ZooniverseDestination]:
         """Its selection, criteria and destination."""
