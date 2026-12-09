@@ -445,9 +445,9 @@ subjects were uploaded from: their observations get the classifications. Subject
 
 ![Step 2: the Trapper research project, classification project, collection and its deployments](img/screenshots/classifications-trapper.png){ loading=lazy }
 
-### Step 3 — Export
+### Step 3 — Options
 
-A **summary** of what you chose. In **normal mode** that is all: when the export finishes, the result goes
+In **normal mode** that is all: when the export finishes, the result goes
 into Trapper, as expert classifications (not approved). In **expert mode** the import into Trapper
 (**Import into Trapper when finished**, off by default) is the main option, and **Extra files** are optional:
 whether to **also save the volunteers' answers** (a second CSV with every answer before voting — to see how an
@@ -455,7 +455,10 @@ observation was decided) and whether to **also keep Zooniverse's own classificat
 (it can be hundreds of MB; off by default). The folder, *Classified by* and the largest CSV size are
 the [settings](#3-settings)'.
 
-**Export CSV**, and follow its phases: the export, the classifications downloaded, the Trapper
+### Step 4 — Review and export
+
+A **summary** of what is going to be done — the project and workflow, the classifications export, the Trapper selection and the import —
+and its **Export classifications** button; nothing is done before it. Then follow its phases: the export, the classifications downloaded, the Trapper
 deployments fetched, and the subjects voted.
 
 ![A finished export: its phases, the results, the files written, and the import into Trapper](img/screenshots/export.png){ loading=lazy }
