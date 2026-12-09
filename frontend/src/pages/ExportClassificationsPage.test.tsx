@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { api } from '../api'
 import ExportClassificationsPage from './ExportClassificationsPage'
 import type { ExportEvent, ExportResult } from '../types'
+import { PreferencesContext, preferencesWith } from '../lib/preferences'
 import { CLASSIFICATION_PROJECTS, COLLECTIONS, DEPLOYMENTS, RESEARCH_PROJECTS, ZOONIVERSE_PROJECTS } from '../test/fixtures'
 
 vi.mock('../api', () => ({
@@ -116,6 +117,26 @@ describe('ExportClassificationsPage', () => {
     expect(screen.queryByLabelText('Largest CSV (MB)')).not.toBeInTheDocument()
     // The export itself is the last step.
     expect(screen.queryByRole('button', { name: /export classifications/i })).not.toBeInTheDocument()
+  })
+
+  it('doesn’t ask normal mode which export to use: the available one, said in the summary', async () => {
+    render(<PreferencesContext.Provider value={preferencesWith({ mode: 'normal' })}><ExportClassificationsPage onBack={vi.fn()} /></PreferencesContext.Provider>)
+    await chooseWorkflow()
+    await screen.findByText('Checking its classifications export…').catch(() => null)
+    await toTrapper()
+    await screen.findByText(/Classifications export: the latest, of 20 Sep 2026, 10:00 UTC/)
+    expect(screen.queryByRole('radio', { name: /use the available export/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: /generate a new export/i })).not.toBeInTheDocument()
+    expect(screen.queryByText('Classification export')).not.toBeInTheDocument()
+  })
+
+  it('makes a new export first in normal mode when there is none', async () => {
+    mockedApi.zooniverseWorkflowExport.mockResolvedValue({ export: null })
+    render(<PreferencesContext.Provider value={preferencesWith({ mode: 'normal' })}><ExportClassificationsPage onBack={vi.fn()} /></PreferencesContext.Provider>)
+    await chooseWorkflow()
+    await toTrapper()
+    expect(await screen.findByText(/Classifications export: none yet — one is made first/)).toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: /generate a new export/i })).not.toBeInTheDocument()
   })
 
   it('uses the saved connection: no credentials to fill in, and the projects load by themselves', async () => {
