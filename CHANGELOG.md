@@ -17,6 +17,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## Upcoming release
 
 #### Added
+- **`wildintel-zooniverse dump-source`** writes the app's source code — what hangs from `src/wildintel_zooniverse` — to a text file, or, with `--split`, to files of at most 250 KB (`--max-kb`).
 - **The path starts at the Menu**, not at Home: the task menu has its own one-step path, every other page hangs from it, and its first step goes back to the menu (#84).
 - **Reports dashboard**: every upload, import of classifications and utility with its report — cards by state, search and filter by kind, and a row that opens to the report, to download (CSV/JSON) or delete (#74).
 - **Report of each image upload** (`upload` kind): a row per image (media id, deployment, file, status, step and detail), kept when the run ends — also a dry run, a stopped or a failed one. The result of the run offers it as a manifest (.csv). First step of the reports dashboard (#74).

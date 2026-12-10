@@ -10,6 +10,7 @@ settings.toml, sessions and log).
 from __future__ import annotations
 
 from dataclasses import asdict
+from pathlib import Path
 from typing import Annotated, Optional, cast
 
 import typer
@@ -20,7 +21,8 @@ from wildintel_zooniverse.entrypoints.wiring.container import connect_logging
 from wildintel_zooniverse.entrypoints.wiring.container import settings_service
 from wildintel_zooniverse.entrypoints.wiring.container import zooniverse_api
 from wildintel_zooniverse.entrypoints.wiring.container import trapper_api
-from wildintel_zooniverse.entrypoints.cli import commands_upload, commands_zooniverse
+import wildintel_zooniverse
+from wildintel_zooniverse.entrypoints.cli import commands_upload, commands_zooniverse, source_dump
 from wildintel_zooniverse.entrypoints.cli.common import call, console, fail, id_list, trapper_credentials, zooniverse_credentials
 from wildintel_zooniverse.entrypoints.wiring import config
 from wildintel_zooniverse.shared import logging_setup
@@ -290,6 +292,27 @@ def subjects(
 
 
 app.command("sbj", hidden=True, help="Alias for subjects.")(subjects)
+
+# ── source ───────────────────────────────────────────────────────────────────
+
+@app.command("dump-source")
+def dump_source(
+    output: Annotated[Path, typer.Option("--output", "-o", help="The text file to write.")] = Path("source.txt"),
+    split: Annotated[bool, typer.Option("--split", help="Split it into several files of at most --max-kb each: name-001.txt, name-002.txt…")] = False,
+    max_kb: Annotated[int, typer.Option("--max-kb", min=1, help="The size of each file with --split, in KB.")] = 250,
+) -> None:
+    """Write the app's source code — what hangs from src/wildintel_zooniverse — to a text file, one file after another.
+
+    With --split it goes into files of at most 250 KB (or --max-kb). A source file goes whole into a part when it fits;
+    one bigger than the limit is cut at line ends."""
+    root = Path(wildintel_zooniverse.__file__).resolve().parent
+    parts = source_dump.build_parts(root, max_kb * 1024 if split else None)
+    paths = source_dump.part_names(output, len(parts))
+    for path, text in zip(paths, parts):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        console.print(f"[green]✔[/green] {path} — {len(text.encode('utf-8')) / 1024:.1f} KB")
+
 
 commands_upload.register(app)
 commands_zooniverse.register(app)
