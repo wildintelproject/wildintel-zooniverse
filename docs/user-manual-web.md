@@ -454,10 +454,11 @@ subjects were uploaded from: their observations get the classifications. Subject
 
 ![Step 2: the Trapper classification project, collection and its deployments](img/screenshots/classifications-trapper.png){ loading=lazy }
 
-### Step 3 — Options
+### Step 3 — Options (expert mode)
 
-In **normal mode** that is all: when the export finishes, the result goes
-into Trapper, as expert classifications (not approved). In **expert mode** the import into Trapper
+In **normal mode** there is no such step — there is nothing to choose: the path goes from Trapper
+straight to the review, and when the export finishes the result goes into Trapper, as expert
+classifications (not approved). In **expert mode** the import into Trapper
 (**Import into Trapper when finished**, off by default) is the main option, and **Extra files** are optional:
 whether to **also save the volunteers' answers** (a second CSV with every answer before voting — to see how an
 observation was decided) and whether to **also keep Zooniverse's own classifications CSV** as it was exported
@@ -466,7 +467,7 @@ the [settings](#3-settings)'.
 
 ![Step 3: what is done with the result](img/screenshots/classifications-options.png){ loading=lazy }
 
-### Step 4 — Review and export
+### Step 4 — Review and export (step 3 in normal mode)
 
 A **summary** of what is going to be done — the project and workflow, the classifications export, the Trapper selection and the import —
 and its **Export classifications** button; nothing is done before it. Then follow its phases: the export, the classifications downloaded, the Trapper

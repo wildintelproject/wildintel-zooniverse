@@ -304,6 +304,8 @@ interface Props {
 
 /** The steps of the page, as the bar names them: the first is about Zooniverse, the second about Trapper. */
 const EXPORT_STEPS = ['Zooniverse', 'Trapper', 'Options', 'Review and export']
+// In normal mode there is nothing to choose in Options — the result goes into Trapper — so the step is not there.
+const NORMAL_STEPS = ['Zooniverse', 'Trapper', 'Review and export']
 
 /** Retrieve classifications — the CSV half of wildintel-tools' export: a
  * workflow's Zooniverse classifications, voted into observations and
@@ -463,7 +465,7 @@ function ExportClassifications({ onBack, onAgain }: Props & { onAgain: () => voi
         description="Turn the classifications volunteers made in a Zooniverse workflow into observations ready to import into Trapper."
       />
 
-      <StepBar labels={EXPORT_STEPS} current={open - 1} />
+      <StepBar labels={expert ? EXPORT_STEPS : NORMAL_STEPS} current={expert || open < 4 ? open - 1 : 2} />
 
       <Step
         n={1} title="Zooniverse project" status={status(1)} canEdit={!running} onEdit={() => setOpen(1)}
@@ -566,10 +568,13 @@ function ExportClassifications({ onBack, onAgain }: Props & { onAgain: () => voi
         <TrapperSelectionForm onSelectionChange={handleSelectionChange} useSavedConnection numbered={false} />
         <div className="flex items-center justify-between gap-3 mt-4">
           <BackButton onClick={() => setOpen(1)} />
-          <button type="button" className={btnPrimary} disabled={!selection} onClick={() => next(3)}>Continue to export</button>
+          {expert
+            ? <button type="button" className={btnPrimary} disabled={!selection} onClick={() => next(3)}>Continue to export</button>
+            : <button type="button" className={btnPrimary} disabled={!selection} onClick={() => next(4)}>Continue to review</button>}
         </div>
       </Step>
 
+      {expert && (
       <Step
         n={3} title="Options" status={status(3)} canEdit={!running} onEdit={() => setOpen(3)}
         description="What is done with the result. Each observation gets one final answer, decided from the volunteers’ votes, ready to import into Trapper."
@@ -604,14 +609,7 @@ function ExportClassifications({ onBack, onAgain }: Props & { onAgain: () => voi
                 </div>
               </fieldset>
             </div>
-          ) : (
-            <div className="rounded-lg border border-blue-500 bg-blue-50 dark:bg-blue-950/30 p-4 mb-4">
-              <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">It goes into Trapper when the export finishes</p>
-              <p className="text-xs text-zinc-600 dark:text-zinc-300 mt-1">
-                The final answer of each observation is imported into the collection {selection.collection.name}, as expert classifications (not approved).
-              </p>
-            </div>
-          )}
+          ) : null}
           <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-4">
             You’ll get: the final result for Trapper{autoImport && ' · imported into Trapper'}{saveZoo && ' · each volunteer’s answer'}{saveRaw && ' · the original Zooniverse data'}
           </p>
@@ -622,9 +620,10 @@ function ExportClassifications({ onBack, onAgain }: Props & { onAgain: () => voi
           </>
         )}
       </Step>
+      )}
 
       <Step
-        n={4} title="Review and export" status={status(4)} canEdit={!running} onEdit={() => setOpen(4)}
+        n={expert ? 4 : 3} title="Review and export" status={status(4)} canEdit={!running} onEdit={() => setOpen(4)}
         description="What is going to be done, then the progress of the export and the files it wrote."
         summary={run?.result && <>{run.result.rows.toLocaleString()} observations exported</>}
         badge={run?.status === 'stopped' ? 'Cancelled' : undefined}
@@ -634,7 +633,7 @@ function ExportClassifications({ onBack, onAgain }: Props & { onAgain: () => voi
           <>
             <PlanCard rows={planRows} note="Nothing is done until you press Export classifications." />
             <div className="flex items-center justify-between gap-3">
-              <BackButton onClick={() => setOpen(3)} />
+              <BackButton onClick={() => setOpen(expert ? 3 : 2)} />
               <button type="button" className={btnPrimary} disabled={!ready} onClick={handleExport}>Export classifications</button>
             </div>
           </>
@@ -648,7 +647,7 @@ function ExportClassifications({ onBack, onAgain }: Props & { onAgain: () => voi
             <button type="button" className={btnPrimary} onClick={onBack}>Back to the menu</button>
           </div>
         )}
-        {run && run.status !== 'running' && run.status !== 'done' && <div className="mt-4"><BackButton onClick={() => setOpen(3)} /></div>}
+        {run && run.status !== 'running' && run.status !== 'done' && <div className="mt-4"><BackButton onClick={() => setOpen(expert ? 3 : 2)} /></div>}
       </Step>
     </div>
   )
