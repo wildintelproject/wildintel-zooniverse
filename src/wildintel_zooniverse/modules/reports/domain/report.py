@@ -23,7 +23,8 @@ import logging
 import re
 from datetime import datetime, timezone
 from pathlib import PurePath
-from typing import cast
+from collections.abc import Callable
+from typing import Any, cast
 
 from wildintel_zooniverse.modules.classifications.domain.records import ExportEvent
 from wildintel_zooniverse.modules.metadata.domain.records import MetadataEvent
@@ -62,7 +63,14 @@ class Recorder:
     """Collects a run's events into a report, which ReportsService.save_run keeps — once, when the run ends."""
 
     def __init__(self, kind: str, parameters: Document) -> None:
-        assert kind in KINDS, kind
+        # What takes in the events of each kind: every kind of KINDS has its handler, and one that has none cannot be made.
+        handlers: dict[str, Callable[[Any], None]] = {
+            "upload": self._feed_upload, "update_metadata": self._feed_update_metadata, "validation": self._feed_validation,
+            "download_subject_sets": self._feed_download_subject_sets, "export_classifications": self._feed_export_classifications,
+        }
+        if kind not in KINDS or kind not in handlers:
+            raise ValueError(f"There is no kind of report called {kind!r}.")
+        self._handler = handlers[kind]
         self.kind = kind
         self.parameters = parameters
         self.created_at = datetime.now(timezone.utc)
@@ -84,7 +92,7 @@ class Recorder:
         """Takes in one event of the run's stream. Never raises: a report that can't be made mustn't stop the run."""
         try:
             self.events += 1
-            getattr(self, f"_feed_{self.kind}")(event)
+            self._handler(event)
         except Exception:  # pragma: no cover - defensive
             logger.warning("Could not record a %s event for the report", self.kind, exc_info=True)
 
