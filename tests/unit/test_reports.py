@@ -4,6 +4,8 @@
 """The reports: what a Recorder makes of a run's events, and the /api/reports router."""
 from datetime import datetime, timedelta, timezone
 
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -137,3 +139,12 @@ def test_a_report_id_is_stamped_in_utc_so_it_sorts_by_time_whatever_the_clock_do
         clock.now.return_value.strftime.return_value = "20261025-013000"
         files.keep({"kind": "upload", "title": "run", "rows": []})
     clock.now.assert_called_once_with(timezone.utc)
+
+
+def test_every_kind_of_report_has_its_handler_and_an_unknown_one_is_refused():
+    for kind in rules.KINDS:
+        assert Recorder(kind, {}).kind == kind
+    with pytest.raises(ValueError, match="no kind of report"):
+        Recorder("made_up", {})
+    # the id pattern of a report names the same kinds
+    assert all(re.match(rules._ID, f"20261209-101500_{kind}") for kind in rules.KINDS)
