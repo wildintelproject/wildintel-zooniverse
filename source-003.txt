@@ -1,0 +1,2349 @@
+================================================================================
+FILE: wildintel_zooniverse/modules/zooniverse/application/downloads.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+"""Downloading subject sets' images — wildintel-tools' download_ss.
+
+Subject sets are done one after another, their subjects listed page by page while the first ones already download,
+several at once (the Zooniverse settings' parallel transfers). Each image is named "{subject id}_{original name}", so a
+file already there is skipped unless overwriting; it is written as ".part" and renamed once complete, so a stopped
+download never leaves a truncated image behind."""
+from __future__ import annotations
+
+import logging
+import queue
+import threading
+from collections import Counter
+from collections.abc import Callable, Generator
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from pathlib import Path
+
+from wildintel_zooniverse.modules.zooniverse.domain.records import DownloadEvent, ListedSubject, SubjectDownload
+from wildintel_zooniverse.modules.zooniverse.domain.ports import (
+    ImageDownloads, ImageSession, SubjectDownloadsService, ZooniverseService,
+)
+from wildintel_zooniverse.modules.zooniverse.domain.subjects import folder_name
+from wildintel_zooniverse.modules.settings.domain.ports import SettingsService
+from wildintel_zooniverse.shared.id_lists import IdLists
+from wildintel_zooniverse.shared.logging_setup import debugging
+from wildintel_zooniverse.shared.retry import RetryPolicy
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class DownloadSettings:
+    workers: int
+    retry: RetryPolicy
+
+
+class _Downloader:
+    """Downloads subjects on a thread pool; each submitted one ends up as
+    exactly one "subject" event in `events` (after a "step" event if it's
+    actually downloaded) — unless stopped first."""
+
+    def __init__(self, settings: DownloadSettings, overwrite: bool, images: ImageSession):
+        self._settings = settings
+        self._overwrite = overwrite
+        self._cancel = threading.Event()
+        self._images = images
+        self._pool = ThreadPoolExecutor(settings.workers, thread_name_prefix="subject-download")
+        self.events: queue.Queue[SubjectDownload] = queue.Queue()
+
+    def submit(self, subject_set_id: int, subject: ListedSubject, folder: Path) -> None:
+        self._pool.submit(self._download, subject_set_id, subject, folder)
+
+    def close(self) -> None:
+        self._cancel.set()
+        self._pool.shutdown(wait=True, cancel_futures=True)
+
+    def _download(self, subject_set_id: int, subject: ListedSubject, folder: Path) -> None:
+        event: SubjectDownload = {"type": "subject", "subject_set_id": subject_set_id, "subject_id": subject["id"],
+                 "file_name": subject["file_name"]}
+        target = folder / subject["file_name"]
+        if target.exists() and not self._overwrite:
+            self.events.put({**event, "status": "existing"})
+            return
+        if not subject["url"]:
+            self.events.put({**event, "status": "failed", "detail": "The subject has no image."})
+            return
+        self.events.put({**event, "type": "step"})
+        part = target.with_name(target.name + ".part")
+        try:
+            self._settings.retry.call(self._images.fetch, subject["url"], part, retry_if=self._images.retryable, cancel=self._cancel)
+            part.replace(target)
+        except Exception as exc:
+            part.unlink(missing_ok=True)
+            logger.warning("Download of subject %s failed: %s", subject["id"], exc, exc_info=debugging())
+            self.events.put({**event, "status": "failed", "detail": str(exc)})
+        else:
+            self.events.put({**event, "status": "downloaded"})
+
+
+class SubjectDownloadUseCases(SubjectDownloadsService):
+    def __init__(self, zooniverse: ZooniverseService, images: ImageDownloads, settings: SettingsService,
+                 documents_dir: Callable[[], Path]) -> None:
+        self._zooniverse, self._images, self._settings, self._documents_dir = zooniverse, images, settings, documents_dir
+
+    def default_output_dir(self) -> Path:
+        return self._documents_dir() / "downloads"
+
+    def download_settings(self) -> DownloadSettings:
+        zoo = self._settings.load().ZOONIVERSE
+        return DownloadSettings(workers=zoo.upload_workers,
+                                retry=RetryPolicy.from_delay(zoo.upload_attempts, zoo.upload_retry_delay))
+
+    def download_stream(
+        self, zooniverse: tuple[str, str], subject_set_ids: list[int], output_dir: Path, *, overwrite: bool = False,
+        subjects: IdLists = IdLists(),
+    ) -> Generator[DownloadEvent, None, None]:
+        settings = self.download_settings()
+        subject_sets = [self._zooniverse.subject_set_info(*zooniverse, ss_id) for ss_id in subject_set_ids]
+        output_dir.mkdir(parents=True, exist_ok=True)
+        logger.info("Downloading subject sets %s into %s (overwrite=%s, %d threads)",
+                    subject_set_ids, output_dir, overwrite, settings.workers)
+
+        def events() -> Generator[DownloadEvent, None, None]:
+            counts: Counter[str] = Counter()
+            pending = 0
+
+            def settle(event: SubjectDownload) -> SubjectDownload:
+                nonlocal pending
+                if event["type"] == "subject":
+                    counts[event["status"]] += 1
+                    pending -= 1
+                return event
+
+            with self._images.session() as images:
+                downloader = _Downloader(settings, overwrite, images)
+                try:
+                    for subject_set in subject_sets:
+                        folder = output_dir / folder_name(subject_set)
+                        folder.mkdir(exist_ok=True)
+                        yield {
+                            "type": "subject_set", "id": subject_set["id"], "name": subject_set["display_name"],
+                            "total": subject_set["subjects_count"], "folder": str(folder),
+                        }
+                        for subject in self._zooniverse.iter_subjects(*zooniverse, subject_set["id"]):
+                            if not subjects.keeps(subject["id"]):
+                                counts["filtered_out"] += 1
+                                yield {"type": "subject", "subject_set_id": subject_set["id"], "subject_id": subject["id"],
+                                       "file_name": subject["file_name"], "status": "filtered_out"}
+                                continue
+                            downloader.submit(subject_set["id"], subject, folder)
+                            pending += 1
+                            # What finished meanwhile, while the listing goes on.
+                            while True:
+                                try:
+                                    yield settle(downloader.events.get_nowait())
+                                except queue.Empty:
+                                    break
+                        # This subject set's last ones, before the next is listed.
+                        while pending:
+                            yield settle(downloader.events.get())
+                finally:
+                    downloader.close()
+            logger.info("Subject set download finished: %s", dict(counts))
+            yield {
+                "type": "done", "downloaded": counts["downloaded"], "existing": counts["existing"],
+                "failed": counts["failed"], "filtered_out": counts["filtered_out"], "output_dir": str(output_dir),
+            }
+
+        return events()
+
+================================================================================
+FILE: wildintel_zooniverse/modules/zooniverse/application/use_cases.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+"""The use cases of the account, its projects and subjects."""
+from __future__ import annotations
+
+import builtins
+import logging
+from collections.abc import Iterator, Mapping
+from pathlib import Path
+from typing import TypeVar
+
+from wildintel_zooniverse.modules.zooniverse.domain.records import Account, ClassificationsExport, ConnectionDefaults, ListedSubject, ProjectInfo, SubjectDetail, SubjectLookup, SubjectPageWithMedia, SubjectSetInfo, SubjectWithMedia, WorkflowInfo
+from wildintel_zooniverse.modules.zooniverse.domain.ports import ZooniverseClient, ZooniverseServer, ZooniverseService
+from wildintel_zooniverse.modules.zooniverse.domain.subjects import media_id_of
+from wildintel_zooniverse.modules.settings.domain.ports import SettingsService
+
+logger = logging.getLogger(__name__)
+
+Named = TypeVar("Named", ProjectInfo, SubjectSetInfo, WorkflowInfo)
+
+# Subjects per page of the Subjects utility.
+PAGE_SIZE = 50
+
+
+class ZooniverseUseCases(ZooniverseService):
+    def __init__(self, server: ZooniverseServer, settings: SettingsService) -> None:
+        self._server, self._settings = server, settings
+
+    def connection_defaults(self) -> ConnectionDefaults:
+        zoo = self._settings.load().ZOONIVERSE
+        return {"user_name": zoo.user_name, "has_password": bool(zoo.user_password)}
+
+    def resolve_credentials(self, username: str | None, password: str | None) -> tuple[str, str]:
+        zoo = self._settings.load().ZOONIVERSE
+        resolved = (username or zoo.user_name, password or zoo.user_password)
+        missing = [name for name, value in zip(("username", "password"), resolved) if not value]
+        if missing:
+            raise ValueError(f"Missing Zooniverse {', '.join(missing)} — provide it, or save it in the configuration first.")
+        return resolved  # type: ignore[return-value]
+
+    def save_credentials(self, username: str, password: str) -> None:
+        settings = self._settings.load()
+        settings.ZOONIVERSE.user_name = username
+        settings.ZOONIVERSE.user_password = password
+        self._settings.save(settings)
+
+    def test_connection(self, username: str, password: str) -> Account:
+        return self._server.test_connection(username, password)
+
+    def list_projects(self, username: str, password: str) -> builtins.list[ProjectInfo]:
+        return _by_name(self._server.list_projects(username, password))
+
+    def list_subject_sets(self, username: str, password: str, project_id: int) -> builtins.list[SubjectSetInfo]:
+        return _by_name(self._server.list_subject_sets(username, password, project_id))
+
+    def list_workflows(self, username: str, password: str, project_id: int) -> builtins.list[WorkflowInfo]:
+        return _by_name(self._server.list_workflows(username, password, project_id))
+
+    def workflow_name(self, username: str, password: str, workflow_id: int) -> str:
+        return self._server.workflow_name(username, password, workflow_id)
+
+    def subject_set_info(self, username: str, password: str, subject_set_id: int) -> SubjectSetInfo:
+        return self._server.subject_set_info(username, password, subject_set_id)
+
+    def iter_subjects(self, username: str, password: str, subject_set_id: int) -> Iterator[ListedSubject]:
+        return self._server.iter_subjects(username, password, subject_set_id)
+
+    def classifications_export(self, username: str, password: str, workflow_id: int, *, strict: bool = False) -> ClassificationsExport | None:
+        return self._server.classifications_export(username, password, workflow_id, strict=strict)
+
+    def generate_classifications_export(self, username: str, password: str, workflow_id: int) -> None:
+        self._server.generate_classifications_export(username, password, workflow_id)
+
+    def new_client(self, username: str, password: str) -> ZooniverseClient:
+        return self._server.new_client(username, password)
+
+    def create_subject(self, client: ZooniverseClient, project_id: int, subject_set_id: int, path: Path, metadata: Mapping[str, object]) -> str:
+        return self._server.create_subject(client, project_id, subject_set_id, path, metadata)
+
+    def update_subject_metadata(self, client: ZooniverseClient, subject_id: int, changes: Mapping[str, object]) -> None:
+        self._server.update_subject_metadata(client, subject_id, changes)
+
+    def write_retryable(self, exc: BaseException) -> bool:
+        return self._server.write_retryable(exc)
+
+    def find_subject_set(self, username: str, password: str, project_id: int, name: str) -> SubjectSetInfo | None:
+        return next((s for s in self._server.list_subject_sets(username, password, project_id) if s["display_name"] == name), None)
+
+    def get_or_create_subject_set(self, username: str, password: str, project_id: int, name: str) -> tuple[int, bool]:
+        existing = self.find_subject_set(username, password, project_id, name)
+        if existing is not None:
+            return existing["id"], True
+        subject_set_id = self._server.create_subject_set(username, password, project_id, name)
+        logger.info("Subject set %r created in project %s (#%s)", name, project_id, subject_set_id)
+        return subject_set_id, False
+
+    def lookup(self, zooniverse: tuple[str, str], subject_ids: list[int]) -> SubjectLookup:
+        """The subjects found, and the ids that weren't (no such subject, or not
+        visible to the user)."""
+        found = [_with_media(s) for s in self._server.lookup_subjects(*zooniverse, subject_ids)]
+        found_ids = {s["id"] for s in found}
+        # In the order asked for — each id by its first appearance.
+        order = {sid: i for i, sid in enumerate(dict.fromkeys(subject_ids))}
+        return {
+            "subjects": sorted(found, key=lambda s: order.get(s["id"], 0)),
+            "not_found": [sid for sid in dict.fromkeys(subject_ids) if sid not in found_ids],
+        }
+
+    def page(self, zooniverse: tuple[str, str], subject_set_id: int, number: int) -> SubjectPageWithMedia:
+        result = self._server.subject_set_page(*zooniverse, subject_set_id, number, PAGE_SIZE)
+        return {**result, "subjects": [_with_media(s) for s in result["subjects"]], "page_size": PAGE_SIZE}
+
+
+def _with_media(subject: SubjectDetail) -> SubjectWithMedia:
+    return {**subject, "media_id": media_id_of(subject["metadata"])}
+
+
+def _by_name(items: builtins.list[Named]) -> builtins.list[Named]:
+    return sorted(items, key=lambda item: item["display_name"].lower())
+
+================================================================================
+FILE: wildintel_zooniverse/modules/zooniverse/domain/__init__.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+
+================================================================================
+FILE: wildintel_zooniverse/modules/zooniverse/domain/errors.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+"""What can go wrong with Zooniverse. The adapters turn panoptes-client's and the network's errors into these, keeping
+their words."""
+
+
+class ZooniverseError(Exception):
+    pass
+
+
+class ZooniverseRefused(ZooniverseError):
+    """Zooniverse answered, and said no."""
+
+
+class ZooniverseLoginFailed(ZooniverseRefused):
+    pass
+
+
+class ZooniverseNetworkFailed(ZooniverseError):
+    """The request or its answer got lost: it may work if asked again."""
+
+
+class ZooniverseUnreachable(ZooniverseNetworkFailed):
+    pass
+
+
+class ZooniverseTimedOut(ZooniverseNetworkFailed):
+    pass
+
+================================================================================
+FILE: wildintel_zooniverse/modules/zooniverse/domain/ports.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+"""The contracts of Zooniverse (ZooniverseService, SubjectDownloadsService) and their ports."""
+from __future__ import annotations
+
+import builtins
+from abc import ABC, abstractmethod
+from collections.abc import Generator, Iterator, Mapping
+from contextlib import AbstractContextManager
+from pathlib import Path
+from typing import Protocol
+
+from wildintel_zooniverse.modules.zooniverse.domain.records import Account, ClassificationsExport, ConnectionDefaults, DownloadEvent, ListedSubject, ProjectInfo, SubjectDetail, SubjectLookup, SubjectPage, SubjectPageWithMedia, SubjectSetInfo, WorkflowInfo
+from wildintel_zooniverse.shared.id_lists import IdLists
+
+
+class ZooniverseClient(Protocol):
+    """A logged-in client, which only the adapter looks inside."""
+
+    def __enter__(self) -> object: ...
+
+    def __exit__(self, *args: object) -> object: ...
+
+
+class ZooniverseAccount(ABC):
+    """What is asked of Zooniverse with an account's credentials."""
+
+    @abstractmethod
+    def test_connection(self, username: str, password: str) -> Account:
+        """{"ok", "login", "display_name"}."""
+
+    @abstractmethod
+    def list_projects(self, username: str, password: str) -> builtins.list[ProjectInfo]:
+        """Those the user owns or collaborates on."""
+
+    @abstractmethod
+    def list_subject_sets(self, username: str, password: str, project_id: int) -> builtins.list[SubjectSetInfo]:
+        """The project's."""
+
+    @abstractmethod
+    def list_workflows(self, username: str, password: str, project_id: int) -> builtins.list[WorkflowInfo]:
+        """The project's."""
+
+    @abstractmethod
+    def workflow_name(self, username: str, password: str, workflow_id: int) -> str:
+        """Its name."""
+
+    @abstractmethod
+    def subject_set_info(self, username: str, password: str, subject_set_id: int) -> SubjectSetInfo:
+        """{"id", "display_name", "subjects_count"}. Raises if there is none, or no access to it."""
+
+    @abstractmethod
+    def iter_subjects(self, username: str, password: str, subject_set_id: int) -> Iterator[ListedSubject]:
+        """A subject set's subjects, page by page: {"id", "url", "file_name", "metadata"}."""
+
+    @abstractmethod
+    def classifications_export(self, username: str, password: str, workflow_id: int, *, strict: bool = False) -> ClassificationsExport | None:
+        """The latest export — {"state", "pending", "updated_at", "file_date", "url"} — or None; `strict` raises instead of reading an error as none."""
+
+    @abstractmethod
+    def generate_classifications_export(self, username: str, password: str, workflow_id: int) -> None:
+        """Asks for a new one."""
+
+    @abstractmethod
+    def new_client(self, username: str, password: str) -> ZooniverseClient:
+        """A logged-in client of its own, for a worker thread's create_subject and update_subject_metadata."""
+
+    @abstractmethod
+    def create_subject(self, client: ZooniverseClient, project_id: int, subject_set_id: int, path: Path, metadata: Mapping[str, object]) -> str:
+        """Uploads an image as a new subject of the set; its id."""
+
+    @abstractmethod
+    def update_subject_metadata(self, client: ZooniverseClient, subject_id: int, changes: Mapping[str, object]) -> None:
+        """Merges the changes into the subject's metadata."""
+
+    @abstractmethod
+    def write_retryable(self, exc: BaseException) -> bool:
+        """Whether creating or updating a subject that failed so is worth trying again."""
+
+
+class ZooniverseService(ZooniverseAccount):
+    """All that the module offers about the account, its projects and subjects: the account's operations and these."""
+
+    @abstractmethod
+    def connection_defaults(self) -> ConnectionDefaults:
+        """The saved user, and whether a password is saved."""
+
+    @abstractmethod
+    def resolve_credentials(self, username: str | None, password: str | None) -> tuple[str, str]:
+        """What is given, or the saved one. Raises ValueError naming whatever is still missing."""
+
+    @abstractmethod
+    def save_credentials(self, username: str, password: str) -> None:
+        """Saves them in the settings."""
+
+    @abstractmethod
+    def find_subject_set(self, username: str, password: str, project_id: int, name: str) -> SubjectSetInfo | None:
+        """The project's set with exactly this name."""
+
+    @abstractmethod
+    def get_or_create_subject_set(self, username: str, password: str, project_id: int, name: str) -> tuple[int, bool]:
+        """Its id, and whether it existed already."""
+
+    @abstractmethod
+    def lookup(self, zooniverse: tuple[str, str], subject_ids: builtins.list[int]) -> SubjectLookup:
+        """The subjects found, each with its Trapper media, and the ids that weren't."""
+
+    @abstractmethod
+    def page(self, zooniverse: tuple[str, str], subject_set_id: int, number: int) -> SubjectPageWithMedia:
+        """A page of a subject set's subjects, each with its Trapper media."""
+
+
+class ZooniverseServer(ZooniverseAccount):
+    """The Zooniverse server."""
+
+    @abstractmethod
+    def create_subject_set(self, username: str, password: str, project_id: int, name: str) -> int:
+        """A new one; its id."""
+
+    @abstractmethod
+    def lookup_subjects(self, username: str, password: str, subject_ids: builtins.list[int]) -> builtins.list[SubjectDetail]:
+        """Those that exist and the user can see."""
+
+    @abstractmethod
+    def subject_set_page(self, username: str, password: str, subject_set_id: int, page: int, page_size: int) -> SubjectPage:
+        """{"subjects", "page", "page_count", "count"}."""
+
+
+class SubjectDownloadsService(ABC):
+    """Downloading subject sets' images to this computer."""
+
+    @abstractmethod
+    def default_output_dir(self) -> Path:
+        """"downloads" in the app's documents."""
+
+    @abstractmethod
+    def download_stream(
+        self, zooniverse: tuple[str, str], subject_set_ids: list[int], output_dir: Path, *, overwrite: bool = False,
+        subjects: IdLists = IdLists(),
+    ) -> Generator[DownloadEvent, None, None]:
+        """Each set goes into a folder of its own, "{id}_{name}". The events of the run:
+
+        - {"type": "subject_set", "id", "name", "total", "folder"} as it starts.
+        - {"type": "step", ...} as a subject's image starts downloading.
+        - {"type": "subject", ...}, one per subject: "downloaded", "existing", "filtered_out" or "failed" (and why).
+        - {"type": "done", ...}: the totals.
+
+        The sets and the folder are checked right away (errors raise here). Closing the iterator stops the download."""
+
+
+class ImageSession(ABC):
+    @abstractmethod
+    def retryable(self, exc: BaseException) -> bool:
+        """Whether a failed fetch is worth asking again."""
+
+    @abstractmethod
+    def fetch(self, url: str, path: Path) -> None:
+        """Writes the file at the URL into the path."""
+
+
+class ImageDownloads(ABC):
+    @abstractmethod
+    def session(self) -> AbstractContextManager[ImageSession]:
+        """Connections that a run's threads share."""
+
+================================================================================
+FILE: wildintel_zooniverse/modules/zooniverse/domain/records.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+"""The shapes of what is asked of Zooniverse, as the app passes them on."""
+from __future__ import annotations
+
+from typing import Literal, NotRequired, TypedDict
+
+from wildintel_zooniverse.shared.documents import Document
+
+
+class ConnectionDefaults(TypedDict):
+    user_name: str | None
+    has_password: bool
+
+
+class Account(TypedDict):
+    ok: bool
+    login: str
+    display_name: str
+
+
+class ProjectInfo(TypedDict):
+    id: int
+    display_name: str
+    slug: str
+
+
+class SubjectSetInfo(TypedDict):
+    id: int
+    display_name: str
+    subjects_count: int
+
+
+class WorkflowInfo(TypedDict):
+    id: int
+    display_name: str
+    active: bool
+
+
+class ListedSubject(TypedDict):
+    """A subject as a subject set is listed."""
+    id: int
+    url: str | None
+    file_name: str
+    metadata: Document
+
+
+class SubjectDetail(TypedDict):
+    id: int
+    images: list[str]
+    metadata: Document
+    subject_sets: list[int]
+    created_at: str | None
+
+
+class SubjectWithMedia(SubjectDetail):
+    media_id: int | None
+
+
+class SubjectPage(TypedDict):
+    subjects: list[SubjectDetail]
+    page: int
+    page_count: int
+    count: int
+
+
+class SubjectPageWithMedia(TypedDict):
+    subjects: list[SubjectWithMedia]
+    page: int
+    page_count: int
+    count: int
+    page_size: int
+
+
+class SubjectLookup(TypedDict):
+    subjects: list[SubjectWithMedia]
+    not_found: list[int]
+
+
+class ClassificationsExport(TypedDict):
+    state: str | None
+    pending: bool
+    updated_at: str | None
+    file_date: str | None
+    url: str | None
+
+
+class TrapperMetadata(TypedDict):
+    """What a subject made of a Trapper image says of it."""
+    external_id: str
+    preview: str
+    link: str
+    thumbnail: str
+    origin: str
+    license: str
+    image_name: str
+
+
+# ── the events of a download of subject sets ──
+
+class SubjectSetStarted(TypedDict):
+    type: Literal["subject_set"]
+    id: int
+    name: str
+    total: int
+    folder: str
+
+
+class SubjectDownload(TypedDict):
+    # "step" as its image starts downloading; "subject" with how it ended
+    type: Literal["step", "subject"]
+    subject_set_id: int
+    subject_id: int
+    file_name: str
+    status: NotRequired[Literal["downloaded", "existing", "filtered_out", "failed"]]
+    detail: NotRequired[str]
+
+
+class DownloadDone(TypedDict):
+    type: Literal["done"]
+    downloaded: int
+    existing: int
+    failed: int
+    filtered_out: int
+    output_dir: str
+
+
+DownloadEvent = SubjectSetStarted | SubjectDownload | DownloadDone
+
+================================================================================
+FILE: wildintel_zooniverse/modules/zooniverse/domain/subjects.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+"""What the app knows of a Zooniverse subject: its image, its file name and which Trapper media it is.
+
+A subject's media is read from its metadata in every way the app and wildintel-tools have recorded it
+(see media_id_of)."""
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping
+from pathlib import Path
+
+from wildintel_zooniverse.modules.zooniverse.domain.records import SubjectSetInfo, TrapperMetadata
+from wildintel_zooniverse.shared.documents import Document
+
+# Zooniverse makes one classifications export per workflow every 24 hours.
+EXPORT_COOLDOWN_S = 24 * 60 * 60
+EXPORT_DONE_STATES = ("ready", "finished")
+
+LICENSE = "http://creativecommons.org/licenses/by-nc/4.0/legalcode"
+
+# Where a subject's metadata says its Trapper media, the first that does wins: the "<media id>_x_…" prefix of
+# its file name (older uploads have only this), external_id ("…:<media id>") and origin ("…:media:<media id>").
+_NAME_PREFIX = re.compile(r"^(\d+)_x_")
+_MEDIA_ID_PLACES = (
+    ("Filename", _NAME_PREFIX),
+    ("filename", _NAME_PREFIX),
+    ("image_name", _NAME_PREFIX),
+    ("external_id", re.compile(r":(\d+)$")),
+    ("origin", re.compile(r":media:(\d+)$")),
+)
+
+
+def media_id_of(metadata: Mapping[str, object]) -> int | None:
+    """The Trapper media a subject is of, or None. The one way to match them, for every module."""
+    for key, pattern in _MEDIA_ID_PLACES:
+        value = metadata.get(key)
+        if isinstance(value, str) and (match := pattern.search(value.rstrip())):
+            return int(match.group(1))
+    return None
+
+
+def image_url(locations: list | None) -> str | None:
+    for location in locations or []:
+        for mime, url in location.items():
+            if mime.startswith("image/"):
+                return url
+    return None
+
+
+# wildintel-tools' own (SubjectsComponent.download): where a subject's
+# original file name may be.
+_NAME_KEYS = ("Filename", "filename", "file_name", "name", "display_name")
+
+
+def subject_file_name(subject_id, metadata: Document, url: str | None) -> str:
+    """wildintel-tools' own download name: "{subject id}_{original name}" —
+    the original name from the metadata, or the URL's last part."""
+    original = next((str(metadata[k]) for k in _NAME_KEYS if metadata.get(k)), None)
+    if original is None:
+        original = (url or "").rstrip("/").rsplit("/", 1)[-1] or "image"
+    return f"{subject_id}_{Path(original).name}"
+
+
+def folder_name(subject_set: SubjectSetInfo) -> str:
+    safe = re.sub(r"[^\w.-]+", "_", subject_set["display_name"] or "").strip("_")
+    return f"{subject_set['id']}_{safe}" if safe else str(subject_set["id"])
+
+
+def trapper_metadata(trapper_url: str, media_id: int, image_name: str) -> TrapperMetadata:
+    """A subject's metadata for a Trapper media — also what validation
+    expects to find."""
+    base = trapper_url.rstrip("/") + "/"
+    media = f"{base}storage/resource/media/{media_id}"
+    return {
+        "external_id": f"{base}:media:{media_id}",
+        "preview": f"{media}/pfile/",
+        "link": f"{media}/file/",
+        "thumbnail": f"{media}/tfile/",
+        "origin": base,
+        "license": LICENSE,
+        "image_name": image_name,
+    }
+
+================================================================================
+FILE: wildintel_zooniverse/modules/zooniverse/infrastructure/__init__.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+
+================================================================================
+FILE: wildintel_zooniverse/modules/zooniverse/infrastructure/http_images.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+"""Images downloaded with httpx."""
+from __future__ import annotations
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+
+import httpx
+
+from wildintel_zooniverse.modules.zooniverse.domain.ports import ImageDownloads, ImageSession
+from wildintel_zooniverse.shared.http_errors import download_retryable
+
+
+class HttpImageSession(ImageSession):
+    def __init__(self, client: httpx.Client) -> None:
+        self._client = client
+
+    def retryable(self, exc: BaseException) -> bool:
+        return download_retryable(exc)
+
+    def fetch(self, url: str, path: Path) -> None:
+        with self._client.stream("GET", url) as response:
+            response.raise_for_status()
+            with path.open("wb") as f:
+                for chunk in response.iter_bytes():
+                    f.write(chunk)
+
+
+class HttpImageDownloads(ImageDownloads):
+    @contextmanager
+    def session(self) -> Iterator[ImageSession]:
+        with httpx.Client(timeout=httpx.Timeout(60, connect=15), follow_redirects=True) as client:
+            yield HttpImageSession(client)
+
+================================================================================
+FILE: wildintel_zooniverse/modules/zooniverse/infrastructure/panoptes.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+"""Zooniverse through panoptes-client, the library wildintel-tools' ZooniverseClient uses.
+
+panoptes-client keeps "the" connection per thread (Panoptes._local is a threading.local), and FastAPI runs each request
+on any thread of its pool — so a client logged in on one thread is useless on the next. Instead, one logged-in client per
+set of credentials is kept here, and each call makes it the current one for its own thread (Panoptes is a context manager
+for that). An upload's worker threads each get a client of their own (new_client), so they never refresh the same token
+at once."""
+from __future__ import annotations
+
+import logging
+import re
+import threading
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
+from email.utils import parsedate_to_datetime
+from pathlib import Path
+
+import httpx
+import requests
+from panoptes_client import Panoptes, Project, Subject, SubjectSet, User, Workflow
+from panoptes_client.panoptes import PanoptesAPIException
+
+from wildintel_zooniverse.modules.zooniverse.domain.records import Account, ClassificationsExport, ListedSubject, ProjectInfo, SubjectDetail, SubjectPage, SubjectSetInfo, WorkflowInfo
+from wildintel_zooniverse.modules.zooniverse.domain import errors
+from wildintel_zooniverse.modules.zooniverse.domain.ports import ZooniverseServer
+from wildintel_zooniverse.modules.zooniverse.domain.subjects import EXPORT_DONE_STATES, image_url, subject_file_name
+from wildintel_zooniverse.shared.retry import RetryPolicy
+
+logger = logging.getLogger(__name__)
+
+_lock = threading.Lock()
+# Logged-in clients, by (username, password).
+_clients: dict[tuple[str, str], Panoptes] = {}
+
+
+# wildintel-tools' own: Zooniverse errors retrying can't fix.
+_PERMANENT_KEYWORDS = ("maximum", "quota", "limit", "not authorized", "forbidden")
+
+# Subjects per page when listing a subject set — the API's default is 20.
+SUBJECTS_PAGE_SIZE = 100
+
+@contextmanager
+def _translated() -> Iterator[None]:
+    """panoptes-client's and the network's errors, as the domain's."""
+    try:
+        yield
+    except PanoptesAPIException as exc:
+        login = "invalid email or password" in str(exc).lower()
+        raise (errors.ZooniverseLoginFailed if login else errors.ZooniverseRefused)(str(exc)) from exc
+    except requests.ConnectionError as exc:
+        raise errors.ZooniverseUnreachable(str(exc)) from exc
+    except requests.Timeout as exc:
+        raise errors.ZooniverseTimedOut(str(exc)) from exc
+    except requests.RequestException as exc:
+        raise errors.ZooniverseNetworkFailed(str(exc)) from exc
+
+
+def _listing_retryable(exc: BaseException) -> bool:
+    """Zooniverse's own server errors and dropped connections — never a 4xx."""
+    if isinstance(exc, PanoptesAPIException):
+        return re.search(r"status code (5\d\d|429)\b", str(exc)) is not None
+    return isinstance(exc, requests.RequestException)
+
+
+def _file_date(url: str) -> str | None:
+    """When the file at the export's URL was made (its Last-Modified), or None
+    if it isn't there."""
+    try:
+        response = httpx.head(url, timeout=20, follow_redirects=True)
+        response.raise_for_status()
+        modified = response.headers.get("last-modified")
+        return parsedate_to_datetime(modified).isoformat() if modified else None
+    except (httpx.HTTPError, TypeError, ValueError):
+        return None
+
+
+# Subjects asked for per request when looking them up by id.
+LOOKUP_CHUNK = 100
+
+
+def _subject_dict(subject) -> SubjectDetail:
+    raw = getattr(subject, "raw", {}) or {}
+    locations = [url for loc in (subject.locations or []) for url in loc.values()]
+    return {
+        "id": int(subject.id),
+        "images": locations,
+        "metadata": subject.metadata or {},
+        "subject_sets": [int(i) for i in (raw.get("links") or {}).get("subject_sets") or []],
+        "created_at": raw.get("created_at"),
+    }
+
+
+class PanoptesServer(ZooniverseServer):
+    def __init__(self, listing_policy: Callable[[], RetryPolicy]) -> None:
+        """`listing_policy`: how a page that fails to be listed is asked again."""
+        self._listing_policy = listing_policy
+
+    @_translated()
+    def new_client(self, username: str, password: str) -> Panoptes:
+        """A client of its own, logged in — raises ZooniverseLoginFailed on wrong
+        credentials."""
+        logger.debug("Logging in to Zooniverse as %s", username)
+        return Panoptes(username=username, password=password)
+
+    @contextmanager
+    def _connected(self, username: str, password: str) -> Iterator[Panoptes]:
+        with _lock:
+            client = _clients.get((username, password))
+            if client is None:
+                client = _clients[(username, password)] = self.new_client(username, password)
+        with client:
+            yield client
+
+    @_translated()
+    def test_connection(self, username: str, password: str) -> Account:
+        with self._connected(username, password):
+            me = User.me()
+            return {"ok": True, "login": me.login, "display_name": me.display_name}
+
+    @_translated()
+    def list_projects(self, username: str, password: str) -> list[ProjectInfo]:
+        """The projects the user can upload to — those they own or collaborate on."""
+        with self._connected(username, password):
+            projects = Project.where(current_user_roles="owner,collaborator")
+            return [
+                {"id": int(p.id), "display_name": p.display_name, "slug": p.slug} for p in projects
+            ]
+
+    @_translated()
+    def list_subject_sets(self, username: str, password: str, project_id: int) -> list[SubjectSetInfo]:
+        with self._connected(username, password):
+            return [
+                {"id": int(s.id), "display_name": s.display_name, "subjects_count": s.set_member_subjects_count}
+                for s in SubjectSet.where(project_id=project_id)
+            ]
+
+    @_translated()
+    def create_subject_set(self, username: str, password: str, project_id: int, name: str) -> int:
+        with self._connected(username, password):
+            subject_set = SubjectSet()
+            subject_set.links.project = project_id
+            subject_set.display_name = name
+            subject_set.save()
+            return int(subject_set.id)
+
+    @_translated()
+    def create_subject(self, client: Panoptes, project_id: int, subject_set_id: int, path: Path, metadata: Mapping[str, object]) -> str:
+        """Uploads one image as a new subject of the subject set, as
+        wildintel-tools does — with the given client (a worker thread's own).
+        Returns the subject's id."""
+        with client:
+            subject = Subject()
+            subject.links.project = project_id
+            subject.metadata["Filename"] = metadata.get("image_name") or path.name
+            # external_id goes in the metadata only: panoptes-client never sends
+            # a Subject's own external_id (not one of its _edit_attributes) —
+            # wildintel-tools set it to no effect.
+            subject.metadata.update(metadata)
+            subject.add_location(str(path))
+            subject.save()
+            SubjectSet.find(subject_set_id).add(subject)
+            logger.debug("Subject %s created from %s, in subject set %s", subject.id, path.name, subject_set_id)
+            return str(subject.id)
+
+    @_translated()
+    def subject_set_info(self, username: str, password: str, subject_set_id: int) -> SubjectSetInfo:
+        """Raises:
+            ZooniverseRefused: no such subject set (or no access to it).
+        """
+        with self._connected(username, password):
+            s = SubjectSet.find(subject_set_id)
+            return {"id": int(s.id), "display_name": s.display_name, "subjects_count": s.set_member_subjects_count}
+
+    def iter_subjects(self, username: str, password: str, subject_set_id: int) -> Iterator[ListedSubject]:
+        """A subject set's subjects, page by page as they're iterated — each its
+        id, image URL, file name (see subject_file_name) and metadata. A page
+        Zooniverse fails to give (a 502, a dropped connection) is asked for
+        again, as the settings' retries say, before the listing gives up."""
+        with _translated():
+            client = self._client_for(username, password)
+            policy = self._listing_policy()
+
+            def first_page():
+                with client:
+                    return Subject.where(subject_set_id=subject_set_id, page_size=SUBJECTS_PAGE_SIZE)
+
+            subjects = policy.call(first_page, retry_if=_listing_retryable, cancel=threading.Event())
+            for subject in self._iter_with(client, subjects, policy):
+                url = image_url(subject.locations)
+                metadata = subject.metadata or {}
+                yield {"id": int(subject.id), "url": url, "file_name": subject_file_name(subject.id, metadata, url), "metadata": metadata}
+
+    def _client_for(self, username: str, password: str) -> Panoptes:
+        with self._connected(username, password) as client:
+            return client
+
+    def _iter_with(self, client: Panoptes, items: Iterator, policy: RetryPolicy | None = None) -> Iterator:
+        """Iterates a lazy panoptes listing with `client` current for each page
+        fetch — the caller's thread may change between items (a streaming
+        response), and panoptes keeps its current client per thread. With a
+        policy, a page that fails is asked for again: panoptes only advances
+        once it has the next page, so calling next() again repeats the request."""
+        iterator = iter(items)
+        never = threading.Event()
+
+        def next_item():
+            with client:
+                return next(iterator)
+
+        while True:
+            try:
+                item = policy.call(next_item, retry_if=_listing_retryable, cancel=never) if policy else next_item()
+            except StopIteration:
+                return
+            yield item
+
+    @_translated()
+    def update_subject_metadata(self, client: Panoptes, subject_id: int, changes: Mapping[str, object]) -> None:
+        """Merges `changes` into the subject's metadata — with the given client
+        (a worker thread's own). The whole dict is assigned: panoptes-client
+        only saves attributes that were set, so changing it in place (as
+        wildintel-tools' update_one_metadata does) would save nothing."""
+        with client:
+            subject = Subject.find(subject_id)
+            subject.metadata = {**(subject.metadata or {}), **changes}
+            subject.save()
+            logger.debug("Subject %s metadata updated: %s", subject_id, ", ".join(changes))
+
+    @_translated()
+    def list_workflows(self, username: str, password: str, project_id: int) -> list[WorkflowInfo]:
+        with self._connected(username, password):
+            return [
+                {"id": int(w.id), "display_name": w.display_name, "active": bool(getattr(w, "active", True))}
+                 for w in Workflow.where(project_id=project_id)
+            ]
+
+    @_translated()
+    def workflow_name(self, username: str, password: str, workflow_id: int) -> str:
+        """Raises:
+            ZooniverseRefused: no such workflow (or no access to it).
+        """
+        with self._connected(username, password):
+            return Workflow.find(workflow_id).display_name
+
+    @_translated()
+    def classifications_export(self, username: str, password: str, workflow_id: int, *, strict: bool = False) -> ClassificationsExport | None:
+        """The workflow's latest classifications export — or None if it has none
+        yet:
+          - "state": Zooniverse's, "ready"/"finished" once done — not to be
+            trusted alone: it can stay "creating" for days with the file there.
+          - "pending": a request that hasn't (as far as "state" says) finished.
+          - "updated_at": when the request was made (or finished).
+          - "file_date": when the file the "url" points to was made — the
+            previous export's while a new one is pending — or None if there is no
+            file. The export can be downloaded if it has one.
+          - "url": the file's, signed (it expires).
+        Zooniverse answers an error when there is none, so by default any API
+        error reads as "none yet"; `strict` raises it instead (to tell it from a
+        lost login while waiting)."""
+        with self._connected(username, password):
+            try:
+                description = Workflow.find(workflow_id).describe_export("classifications")
+            except PanoptesAPIException:
+                if strict:
+                    raise
+                return None
+        media = (description.get("media") or [None])[0]
+        if not media:
+            return None
+        state = (media.get("metadata") or {}).get("state")
+        url = media.get("src")
+        return {
+            "state": state,
+            "pending": state not in EXPORT_DONE_STATES,
+            "updated_at": media.get("updated_at") or media.get("created_at"),
+            "file_date": _file_date(url) if url else None,
+            "url": url,
+        }
+
+    @_translated()
+    def generate_classifications_export(self, username: str, password: str, workflow_id: int) -> None:
+        """Asks Zooniverse for a new classifications export — it takes a while
+        to be ready (see classifications_export)."""
+        with self._connected(username, password):
+            Workflow.find(workflow_id).generate_export("classifications")
+
+    @_translated()
+    def lookup_subjects(self, username: str, password: str, subject_ids: list[int]) -> list[SubjectDetail]:
+        """The subjects with these ids — those that exist and the user can see
+        (wildintel-tools' subjects command) — LOOKUP_CHUNK per request."""
+        ids = list(dict.fromkeys(subject_ids))
+        found: list[SubjectDetail] = []
+        with self._connected(username, password):
+            for start in range(0, len(ids), LOOKUP_CHUNK):
+                chunk = ids[start:start + LOOKUP_CHUNK]
+                found += [_subject_dict(s) for s in Subject.where(id=",".join(map(str, chunk)), page_size=len(chunk))]
+        logger.debug("Looked up %d subject(s): %d found", len(ids), len(found))
+        return found
+
+    @_translated()
+    def subject_set_page(self, username: str, password: str, subject_set_id: int, page: int, page_size: int) -> SubjectPage:
+        """One page of a subject set's subjects, and how many there are."""
+        with self._connected(username, password):
+            paginator = Subject.where(subject_set_id=subject_set_id, page=page, page_size=page_size)
+            # This page's own subjects only — iterating the paginator would go
+            # on fetching the next pages.
+            subjects = [_subject_dict(paginator.object_class(raw, etag=paginator.etag)) for raw in paginator.object_list]
+            meta = paginator.meta or {}
+        return {
+            "subjects": subjects, "page": int(meta.get("page") or page),
+            "page_count": int(meta.get("page_count") or 1), "count": int(meta.get("count") or len(subjects)),
+        }
+
+    def write_retryable(self, exc: BaseException) -> bool:
+        if isinstance(exc, errors.ZooniverseRefused):
+            return not any(kw in str(exc).lower() for kw in _PERMANENT_KEYWORDS)
+        return isinstance(exc, errors.ZooniverseNetworkFailed)
+
+================================================================================
+FILE: wildintel_zooniverse/shared/__init__.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+"""What every part of the app may use: where its files go, its log, its version and the desktop it runs on."""
+
+================================================================================
+FILE: wildintel_zooniverse/shared/desktop.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+"""The desktop the app runs on: the OS's native "choose a folder" dialog for the web UI's "Browse…" button, and
+opening a folder in its file manager.
+
+This is a local desktop app whose backend and frontend always run on the
+same machine — the browser tab it shows itself in is just how the UI is
+drawn (see web.app_entry) — so the backend can pop a native dialog on that
+machine's own display. Rather than bundling a GUI toolkit (the PyInstaller
+spec deliberately excludes tkinter, which is also awkward to bundle
+cross-platform), this shells out to whatever dialog tool the platform
+already ships with."""
+from __future__ import annotations
+
+import platform
+import shutil
+import subprocess
+from pathlib import Path
+
+
+class FolderPickerUnavailable(RuntimeError):
+    """No native folder dialog could be found or run on this machine."""
+
+
+def _pick_linux(title: str) -> str | None:
+    if shutil.which("zenity"):
+        cmd = ["zenity", "--file-selection", "--directory", f"--title={title}"]
+    elif shutil.which("kdialog"):
+        cmd = ["kdialog", "--getexistingdirectory", ".", f"--title={title}"]
+    else:
+        raise FolderPickerUnavailable("No folder dialog tool found — install zenity (GNOME) or kdialog (KDE).")
+    # A non-zero exit means the dialog was cancelled (also true if it
+    # couldn't even open, e.g. no display — nothing to pick either way).
+    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    return result.stdout.strip() or None if result.returncode == 0 else None
+
+
+def _pick_macos(title: str) -> str | None:
+    script = f'POSIX path of (choose folder with prompt "{title}")'
+    result = subprocess.run(["osascript", "-e", script], capture_output=True, text=True, check=False)
+    return result.stdout.strip() or None if result.returncode == 0 else None
+
+
+def _pick_windows(title: str) -> str | None:
+    script = (
+        "Add-Type -AssemblyName System.Windows.Forms | Out-Null; "
+        "$f = New-Object System.Windows.Forms.FolderBrowserDialog; "
+        f"$f.Description = '{title}'; "
+        "if ($f.ShowDialog() -eq 'OK') { Write-Output $f.SelectedPath }"
+    )
+    result = subprocess.run(["powershell", "-NoProfile", "-Command", script], capture_output=True, text=True, check=False)
+    if result.returncode != 0:
+        raise FolderPickerUnavailable(result.stderr.strip() or "Could not open the folder dialog.")
+    return result.stdout.strip() or None
+
+
+def pick_folder(title: str = "Select a folder") -> str | None:
+    """The folder the user picked, or None if the dialog was cancelled.
+
+    Raises:
+        FolderPickerUnavailable: no native dialog tool is available on this
+            platform/machine — the caller should let the user type the path
+            instead.
+    """
+    system = platform.system()
+    if system == "Linux":
+        return _pick_linux(title)
+    if system == "Darwin":
+        return _pick_macos(title)
+    if system == "Windows":
+        return _pick_windows(title)
+    raise FolderPickerUnavailable(f"No folder dialog support for {system}.")
+
+
+def open_folder(path: Path) -> None:
+    """Opens `path` in the OS's file manager. This is a local, single-user
+    tool: the backend runs on the same machine as the browser using it."""
+    if not path.is_dir():
+        raise FileNotFoundError(f"{path} is not a directory.")
+    system = platform.system()
+    command = ["open", str(path)] if system == "Darwin" else ["explorer", str(path)] if system == "Windows" else ["xdg-open", str(path)]
+    subprocess.Popen(command, start_new_session=True)
+
+================================================================================
+FILE: wildintel_zooniverse/shared/documents.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+"""JSON with no fixed shape: a subject's metadata as someone left it, a file of a backup, a settings file as read. What
+has a shape of its own has a record in its module's domain (``domain/records.py``)."""
+from __future__ import annotations
+
+Document = dict[str, object]
+
+================================================================================
+FILE: wildintel_zooniverse/shared/folders.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+"""Where the app keeps its files. Read these as attributes of the module (``folders.get_reports_dir()``), never import the
+names, so they can be pointed elsewhere."""
+from __future__ import annotations
+
+from pathlib import Path
+
+import platformdirs
+
+APP_NAME = "wildintel-zooniverse"
+DEFAULT_CONFIG_FILE = Path(platformdirs.user_config_dir(APP_NAME)) / "settings.toml"
+# More settings files besides the default one: every .toml in CONFIGS_DIR. ACTIVE_CONFIG_POINTER names the one in use.
+CONFIGS_DIR = DEFAULT_CONFIG_FILE.parent / "configs"
+ACTIVE_CONFIG_POINTER = DEFAULT_CONFIG_FILE.parent / "active-config"
+
+
+def get_app_documents_dir() -> Path:
+    return Path(platformdirs.user_documents_dir()) / APP_NAME
+
+
+def get_logs_dir() -> Path:
+    """Next to settings.toml (see logging_setup)."""
+    return DEFAULT_CONFIG_FILE.parent / "logs"
+
+
+def get_sessions_dir() -> Path:
+    """Where in-progress and interrupted wizard runs persist (modules.sessions)."""
+    return get_app_documents_dir() / "sessions"
+
+
+def get_reports_dir() -> Path:
+    """Where the reports of the runs are kept (modules.reports)."""
+    return get_app_documents_dir() / "reports"
+
+
+def get_packages_dir() -> Path:
+    """Where the Camtrap DP packages downloaded from an address are kept unpacked (modules.camtrapdp)."""
+    return get_app_documents_dir() / "packages"
+
+================================================================================
+FILE: wildintel_zooniverse/shared/http_errors.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+"""Which errors of a download over HTTP (httpx) may go away: for the adapters that download."""
+from __future__ import annotations
+
+import httpx
+
+
+def download_retryable(exc: BaseException) -> bool:
+    """Network failures and server-side errors — never a 4xx (a missing
+    file stays missing)."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        return exc.response.status_code >= 500 or exc.response.status_code == 429
+    return isinstance(exc, httpx.TransportError)
+
+================================================================================
+FILE: wildintel_zooniverse/shared/id_lists.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+"""A whitelist and a blacklist of ids — Trapper media ids for an upload,
+Zooniverse subject ids for the utilities — as wildintel-tools' --media /
+--exclude-media and --white-list / --black-list: with a whitelist, only its
+ids; never the blacklist's, even when they're in the whitelist."""
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from typing import cast
+
+from wildintel_zooniverse.shared.media import MediaId
+
+
+@dataclass(frozen=True)
+class IdLists:
+    # Only these — None: no whitelist.
+    include: frozenset[int] | None = None
+    exclude: frozenset[int] = frozenset()
+
+    def __post_init__(self) -> None:
+        # whatever iterables it is made with, what it holds are sets
+        if self.include is not None:
+            object.__setattr__(self, "include", frozenset(self.include))
+        object.__setattr__(self, "exclude", frozenset(self.exclude))
+
+    @classmethod
+    def of(cls, include: Iterable[int] | None, exclude: Iterable[int] | None = None) -> IdLists:
+        return cls(
+            include=frozenset(include) if include is not None else None,
+            exclude=frozenset(exclude or ()),
+        )
+
+    @classmethod
+    def from_manifest(cls, data: Mapping[str, object] | None) -> IdLists:
+        data = data or {}
+        return cls.of(cast("list[int] | None", data.get("include")), cast("list[int]", data.get("exclude") or []))
+
+    @property
+    def active(self) -> bool:
+        return self.include is not None or bool(self.exclude)
+
+    def keeps(self, item_id: MediaId) -> bool:
+        return (self.include is None or item_id in self.include) and item_id not in self.exclude
+
+================================================================================
+FILE: wildintel_zooniverse/shared/logging_setup.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+"""The app's logging: to the console and to a rotating log file next to
+settings.toml (folders.get_logs_dir()), at the level the settings page sets
+(GENERAL.log_level) — changed on the fly when it's saved (apply_level).
+
+WILDINTEL_ZOONIVERSE_WEB_LOG_LEVEL, when set, wins over the settings page:
+handy for a one-off debugging session without touching settings.toml.
+
+At DEBUG, the app logs each step of its work (each image downloaded and
+uploaded, each Trapper and Zooniverse query, full tracebacks of errors);
+the libraries' own byte-level chatter (httpcore, urllib3…) stays at INFO."""
+from __future__ import annotations
+
+import logging
+import os
+import sys
+from logging.handlers import RotatingFileHandler
+from collections.abc import Callable
+from pathlib import Path
+
+from wildintel_zooniverse.shared import folders
+
+LEVELS = ("ERROR", "WARNING", "INFO", "DEBUG")
+LOG_FORMAT = "%(asctime)s  %(levelname)-8s  %(threadName)-18s  %(name)s  %(message)s"
+MAX_BYTES = 5 * 1024 * 1024
+BACKUP_COUNT = 5
+ENV_LEVEL = "WILDINTEL_ZOONIVERSE_WEB_LOG_LEVEL"
+
+# Too chatty below INFO even when debugging the app.
+_NOISY = ("httpcore", "urllib3", "multipart", "python_multipart", "watchfiles", "asyncio", "PIL")
+# uvicorn's own loggers don't propagate to the root one: they get the
+# file handler themselves.
+_UVICORN = ("uvicorn", "uvicorn.access")
+
+_MARK = "_wildintel_zooniverse"
+
+
+def log_file() -> Path:
+    return folders.get_logs_dir() / "wildintel-zooniverse.log"
+
+
+def env_override() -> str | None:
+    """WILDINTEL_ZOONIVERSE_WEB_LOG_LEVEL's level, if it's set to one."""
+    env = os.environ.get(ENV_LEVEL, "").strip().upper()
+    return env if env in LEVELS else None
+
+
+# Gives the level the settings say: the wiring sets it (entrypoints.wiring.settings), as this module knows no settings.
+_saved_level: Callable[[], str] = lambda: "INFO"
+
+
+def use_saved_level(saved_level: Callable[[], str]) -> None:
+    global _saved_level
+    _saved_level = saved_level
+
+
+def effective_level() -> str:
+    """The environment's level if set, else the settings page's."""
+    if (env := env_override()) is not None:
+        return env
+    try:
+        return _saved_level()
+    except Exception:  # an unreadable settings.toml mustn't stop logging
+        return "INFO"
+
+
+class _HealthCheckFilter(logging.Filter):
+    """Drops the access log's /api/health lines — the frontend polls it every
+    10 s — unless debugging."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if logging.getLogger().isEnabledFor(logging.DEBUG):
+            return True
+        args = record.args if isinstance(record.args, tuple) else ()
+        return not (len(args) >= 3 and str(args[2]).startswith("/api/health"))
+
+
+def _ours(handler: logging.Handler) -> bool:
+    return getattr(handler, _MARK, False)
+
+
+def _mark(handler: logging.Handler) -> logging.Handler:
+    setattr(handler, _MARK, True)
+    handler.setFormatter(logging.Formatter(LOG_FORMAT, datefmt="%Y-%m-%d %H:%M:%S"))
+    return handler
+
+
+def configure(level: str | None = None, *, console_level: str | None = None) -> None:
+    """Sets the handlers up — once, however many times it's called — and the
+    level. console_level, if given, raises the console's own threshold (the
+    command-line app shows only warnings unless --verbose; its log file
+    still gets everything at the level set)."""
+    root = logging.getLogger()
+    # panoptes-client calls logging.basicConfig() on import: its plain
+    # console handler would print every line a second time, unformatted.
+    for handler in list(root.handlers):
+        if type(handler) is logging.StreamHandler and not _ours(handler):
+            root.removeHandler(handler)
+    if not any(_ours(h) for h in root.handlers):
+        console = _mark(logging.StreamHandler(sys.stderr))
+        console._wildintel_console = True  # type: ignore[attr-defined]
+        root.addHandler(console)
+        try:
+            log_file().parent.mkdir(parents=True, exist_ok=True)
+            file_handler = _mark(RotatingFileHandler(log_file(), maxBytes=MAX_BYTES, backupCount=BACKUP_COUNT,
+                                                     encoding="utf-8", delay=True))
+        except OSError as exc:  # a read-only config folder: console only
+            logging.getLogger(__name__).warning("Can't write the log file %s: %s", log_file(), exc)
+        else:
+            root.addHandler(file_handler)
+            for name in _UVICORN:
+                uvicorn_logger = logging.getLogger(name)
+                if not uvicorn_logger.propagate:
+                    uvicorn_logger.addHandler(file_handler)
+        logging.getLogger("uvicorn.access").addFilter(_HealthCheckFilter())
+    for handler in root.handlers:
+        if getattr(handler, "_wildintel_console", False):
+            handler.setLevel(console_level.upper() if console_level else logging.NOTSET)
+    apply_level(level or effective_level())
+
+
+def apply_level(level: str) -> None:
+    """Changes the level on the fly (the settings page's Save)."""
+    level = level.upper() if level.upper() in LEVELS else "INFO"
+    logging.getLogger().setLevel(level)
+    for name in _NOISY:
+        logging.getLogger(name).setLevel(max(logging.getLevelName(level), logging.INFO))
+    logging.getLogger(__name__).info("Log level: %s — log file: %s", level, log_file())
+
+
+def debugging() -> bool:
+    """Whether to log full tracebacks — logger.warning(..., exc_info=debugging())."""
+    return logging.getLogger().isEnabledFor(logging.DEBUG)
+
+
+def clear_log() -> int:
+    """Deletes the log file and its rotated copies — closing the file first
+    (Windows can't delete an open file); it's reopened on the next line
+    logged. Returns how many files were deleted."""
+    for handler in logging.getLogger().handlers:
+        if _ours(handler) and isinstance(handler, RotatingFileHandler):
+            handler.acquire()
+            try:
+                handler.close()
+            finally:
+                handler.release()
+    path = log_file()
+    deleted = 0
+    for candidate in [path, *(path.with_name(f"{path.name}.{i}") for i in range(1, BACKUP_COUNT + 1))]:
+        try:
+            candidate.unlink()
+            deleted += 1
+        except FileNotFoundError:
+            pass
+    logging.getLogger(__name__).info("Log cleared (%d file(s) deleted)", deleted)
+    return deleted
+
+================================================================================
+FILE: wildintel_zooniverse/shared/media.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+"""How an image is identified: Trapper's ids are numbers, a Camtrap DP package's can be any text."""
+from __future__ import annotations
+
+MediaId = int | str
+
+================================================================================
+FILE: wildintel_zooniverse/shared/retry.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+"""Retries shared by uploads and downloads — tenacity, as wildintel-tools
+uses: exponential backoff, and a way to stop waiting when the user presses
+Stop."""
+from __future__ import annotations
+
+import logging
+import threading
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from tenacity import (
+    Retrying, before_sleep_log, retry_if_exception, sleep_using_event, stop_after_attempt, stop_when_event_set, wait_exponential,
+)
+
+logger = logging.getLogger(__name__)
+
+
+class Stopped(Exception):
+    """The run was stopped before this step could (re)start."""
+
+
+@dataclass(frozen=True)
+class RetryPolicy:
+    attempts: int
+    # Exponential backoff between attempts, in seconds: min_wait, twice
+    # that, four times... up to max_wait.
+    min_wait: float
+    max_wait: float
+
+    @classmethod
+    def from_delay(cls, attempts: int, delay: float) -> RetryPolicy:
+        return cls(attempts=attempts, min_wait=delay, max_wait=delay * 16)
+
+    def call(self, fn: Callable, *args, retry_if: Callable[[BaseException], bool], cancel: threading.Event):
+        """fn(*args), retried while retry_if says the error may go away. Once
+        `cancel` is set (the run was stopped), a wait between attempts ends
+        at once and no further attempt starts — Stopped is raised instead."""
+        def attempt():
+            if cancel.is_set():
+                raise Stopped("Stopped.")
+            return fn(*args)
+
+        return self._retrying(retry_if, cancel)(attempt)
+
+    def _retrying(self, retry_if: Callable[[BaseException], bool], cancel: threading.Event) -> Retrying:
+        return Retrying(
+            reraise=True,
+            stop=stop_after_attempt(self.attempts) | stop_when_event_set(cancel),
+            wait=wait_exponential(multiplier=self.min_wait, min=self.min_wait, max=self.max_wait),
+            retry=retry_if_exception(retry_if),
+            sleep=sleep_using_event(cancel),
+            before_sleep=before_sleep_log(logger, logging.WARNING),
+        )
+
+================================================================================
+FILE: wildintel_zooniverse/shared/version.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+"""The running version — the release's own (_version.py, written by the
+release workflow from its tag), else the installed package's, else "dev"."""
+from __future__ import annotations
+
+from importlib.metadata import PackageNotFoundError, version as _pkg_version
+
+
+def current_version() -> str:
+    try:
+        from wildintel_zooniverse._version import __version__
+        return __version__
+    except ImportError:
+        pass
+    try:
+        return _pkg_version("wildintel-zooniverse")
+    except PackageNotFoundError:
+        return "dev"
+
+================================================================================
+FILE: wildintel_zooniverse/web/__init__.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+"""The web server: a FastAPI app with the routers of entrypoints/api, serving the React frontend."""
+
+================================================================================
+FILE: wildintel_zooniverse/web/access.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+"""Who may use the local API (as wildintel-uploader does). It listens on 127.0.0.1 only, but that is not enough:
+
+- **DNS rebinding.** A page of another site whose name is made to resolve to 127.0.0.1 is of the same origin for the browser, and could read
+  every answer — the settings file with the account names in them. Its requests say the name of that site in their ``Host`` header:
+  only those that say a name of this computer (``allowed_hosts``) are answered; the rest get a 400.
+- **Other processes and users of the computer.** When the app is started (``web.app_entry``) it makes a token, and opens the browser at
+  ``/?token=…``: that first load is answered with a cookie (``HttpOnly``, ``SameSite=Strict``) and sent on to the address without the token, so
+  it stays neither in the history nor in the address bar. From then on the API answers only who has the cookie — a cookie, and not a header,
+  because the images and the downloads are reached through links the page does not fetch itself. ``/api/health`` stays open, so the page can
+  tell that the server is down. With no token (``wzcli`` in development, the tests) the cookie is not asked for.
+- **Other sites loading what the app serves.** Every answer says ``Cross-Origin-Resource-Policy: same-origin``: the browser doesn't hand it
+  to a page of another origin that embeds it (an image, a script, a download).
+"""
+from __future__ import annotations
+
+import logging
+import re
+import secrets
+from collections.abc import Callable, Iterable
+
+from starlette.datastructures import Headers, MutableHeaders
+from starlette.requests import Request
+from starlette.responses import RedirectResponse
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from wildintel_zooniverse.entrypoints.api import problems
+
+# what is answered without the cookie: whether the server is up
+OPEN_PATHS = frozenset({"/api/health"})
+NOT_OPENED_BY_THE_APP = ("This page was not opened by the app. Close it and open the app again, or open the address the app printed when it "
+                         "started.")
+
+_token: str | None = None
+
+
+def use_token(token: str | None) -> None:
+    """Says the token the API asks for, from now on.
+
+    Args:
+        token: The token; None for none, and the cookie is not asked for.
+    """
+    global _token
+    _token = token
+
+
+def new_token() -> str:
+    """A token, made at random.
+
+    Returns:
+        43 characters that can go in an address.
+    """
+    return secrets.token_urlsafe(32)
+
+
+def current_token() -> str | None:
+    """Returns:
+        The token the API asks for, or None.
+    """
+    return _token
+
+
+def host_of(header: str) -> str:
+    """The name of a ``Host`` header, without its port.
+
+    Args:
+        header: The header: ``localhost:8768``, ``[::1]:8768``…
+
+    Returns:
+        The name, in lower case.
+
+    Examples:
+        >>> host_of("LocalHost:8768"), host_of("[::1]:8768"), host_of("127.0.0.1")
+        ('localhost', '[::1]', '127.0.0.1')
+    """
+    header = header.strip().lower()
+    if header.startswith("["):
+        end = header.find("]")
+        return header[:end + 1] if end != -1 else header
+    return header.rsplit(":", 1)[0] if header.count(":") == 1 else header
+
+
+def cookie_name(port: int | None) -> str:
+    """The name of the cookie, with the port: two instances of the app on two ports keep a cookie each.
+
+    Args:
+        port: The port the app listens on.
+
+    Returns:
+        The name.
+
+    Examples:
+        >>> cookie_name(8768)
+        'wildintel_zooniverse_access_8768'
+    """
+    return f"wildintel_zooniverse_access_{port or 0}"
+
+
+def _same_origin_only(send: Send) -> Send:
+    """``send``, adding ``Cross-Origin-Resource-Policy: same-origin`` to the answer."""
+    async def with_policy(message: Message) -> None:
+        if message["type"] == "http.response.start":
+            MutableHeaders(scope=message)["Cross-Origin-Resource-Policy"] = "same-origin"
+        await send(message)
+    return with_policy
+
+
+class LocalAccess:
+    """The ASGI middleware that answers only this computer's names and, with a token, only who has its cookie.
+
+    Args:
+        app: The app.
+        allowed_hosts: The names a request may say in its ``Host``.
+        token: Gives the token, asked at each request; None for none.
+    """
+
+    def __init__(self, app: ASGIApp, allowed_hosts: Iterable[str], token: Callable[[], str | None] = current_token):
+        self.app = app
+        self.allowed_hosts = frozenset(h.lower() for h in allowed_hosts)
+        self.token = token
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] not in ("http", "websocket"):
+            await self.app(scope, receive, send)
+            return
+        if scope["type"] == "http":
+            send = _same_origin_only(send)
+        if host_of(Headers(scope=scope).get("host", "")) not in self.allowed_hosts:
+            await problems.answer(problems.problem(400, kind=problems.WRONG_HOST, detail="Invalid host header.", instance=scope.get("path")))(scope, receive, send)
+            return
+        token = self.token()
+        if token is None or scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        request = Request(scope)
+        name = cookie_name((scope.get("server") or (None, None))[1])
+        given = request.query_params.get("token")
+        if given is not None and request.method == "GET" and secrets.compare_digest(given, token):
+            # the first load: the cookie, and the same address without the token
+            query = request.url.remove_query_params("token").query
+            answer = RedirectResponse(request.url.path + (f"?{query}" if query else ""), status_code=303)
+            answer.set_cookie(name, token, httponly=True, samesite="strict", path="/")
+            await answer(scope, receive, send)
+            return
+        path = scope["path"]
+        if path.startswith("/api/") and path not in OPEN_PATHS and not secrets.compare_digest(request.cookies.get(name, ""), token):
+            await problems.answer(problems.problem(401, kind=problems.NOT_OPENED_BY_THE_APP, detail=NOT_OPENED_BY_THE_APP, instance=path))(scope, receive, send)
+            return
+        await self.app(scope, receive, send)
+
+
+class HideToken(logging.Filter):
+    """Hides the token in what the log writes (the address of the first load, in uvicorn's access log)."""
+
+    _TOKEN = re.compile(r"(token=)[^\s&\"']+")
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        """Args:
+            record: What is written.
+
+        Returns:
+            True: the record is written, the token hidden.
+        """
+        if record.args:
+            record.args = tuple(self._TOKEN.sub(r"\1…", a) if isinstance(a, str) else a for a in record.args)  # type: ignore[union-attr]
+        record.msg = self._TOKEN.sub(r"\1…", str(record.msg))
+        return True
+
+================================================================================
+FILE: wildintel_zooniverse/web/app_entry.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+"""Entry point when running as a bundled executable (PyInstaller): with no
+arguments, the web app; with any, the command-line app — one executable for
+both (`wildintel-zooniverse import --help`)."""
+import socket
+import sys
+import threading
+import time
+import webbrowser
+
+import uvicorn
+
+PORT_SCAN_SPAN = 100
+
+
+def _find_free_port(start: int, end: int) -> int:
+    for port in range(start, end + 1):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                s.bind(("127.0.0.1", port))
+                return port
+            except OSError:
+                continue
+    raise RuntimeError(f"No free port between {start} and {end}")
+
+
+def _open_browser(url: str) -> None:
+    time.sleep(1.8)
+    webbrowser.open(url)
+
+
+def _serve() -> None:
+    # Imported here: the web app sets up the log for itself — the
+    # command-line app, its own way.
+    import logging
+
+    from wildintel_zooniverse.web import access
+    from wildintel_zooniverse.web.main import app
+    from wildintel_zooniverse.web.settings import settings
+
+    port = _find_free_port(settings.port, settings.port + PORT_SCAN_SPAN - 1)
+    # The API answers only the browser the app opens (see web.access): the token goes in the address it opens, once.
+    token = access.new_token()
+    access.use_token(token)
+    logging.getLogger("uvicorn.access").addFilter(access.HideToken())
+    url = f"http://127.0.0.1:{port}/?token={token}"
+    print(f"Server on http://127.0.0.1:{port} — open it at {url}", flush=True)
+    threading.Thread(target=_open_browser, args=(url,), daemon=True).start()
+    # log_config=None: uvicorn's loggers go through the app's own handlers
+    # (console + log file, see logging_setup), at its level.
+    uvicorn.run(app, host="127.0.0.1", port=port, log_config=None, log_level=None)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:]:
+        from wildintel_zooniverse.entrypoints.cli.app import run
+
+        run()
+    else:
+        _serve()
+
+================================================================================
+FILE: wildintel_zooniverse/web/main.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+"""
+WildINTEL Zooniverse — FastAPI backend entry point.
+
+Creates the app, registers middleware and routers, mounts the built frontend.
+"""
+import sys
+from pathlib import Path
+
+from dishka.integrations.fastapi import setup_dishka
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+from wildintel_zooniverse.entrypoints.api import (
+    app_settings, backup, camtrapdp, export, health, metadata, problems, reports, sessions, trapper, upload, validation, zooniverse,
+)
+from wildintel_zooniverse.entrypoints.wiring.container import app_container
+from wildintel_zooniverse.web.access import LocalAccess
+from wildintel_zooniverse.web.settings import configure_logging, settings
+
+configure_logging()
+
+app = FastAPI(title="WildINTEL Zooniverse API", responses=problems.RESPONSES)
+# Every error as a problem detail (RFC 9457): see entrypoints/api/problems.py.
+problems.install(app)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+# Added last, so it runs first: only this computer's names, and — when the app was started with a token — only who has its cookie.
+app.add_middleware(LocalAccess, allowed_hosts=settings.allowed_hosts)
+
+for _router in [
+    health.router, trapper.router, zooniverse.router, sessions.router, upload.router, app_settings.router,
+    validation.router, metadata.router, export.router, reports.router, backup.router, camtrapdp.router,
+]:
+    app.include_router(_router)
+
+# The modules, given to the routers that ask for them as FromDishka[...] (see entrypoints/wiring).
+setup_dishka(app_container(), app)
+
+
+def _static_dir() -> Path | None:
+    if getattr(sys, "frozen", False):
+        candidate = Path(sys._MEIPASS) / "static"  # type: ignore[attr-defined]
+    else:
+        # src/wildintel_zooniverse/web/main.py → the repository's frontend/dist
+        candidate = Path(__file__).resolve().parents[3] / "frontend" / "dist"
+    return candidate if candidate.exists() else None
+
+
+_sd = _static_dir()
+if _sd is not None:
+    app.mount("/", StaticFiles(directory=str(_sd), html=True), name="static")
+
+================================================================================
+FILE: wildintel_zooniverse/web/settings.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+"""
+Server settings for the WildINTEL Zooniverse web backend (not to be confused
+with the app's own settings.toml, modules.settings).
+
+Priority order (highest to lowest):
+  1. Environment variables                 WILDINTEL_ZOONIVERSE_WEB_PORT=9000 uvicorn main:app
+  2. ~/.config/wildintel_zooniverse_web/.env
+  3. <directory of this module>/.env
+
+Example .env
+------------
+WILDINTEL_ZOONIVERSE_WEB_PORT=8768
+WILDINTEL_ZOONIVERSE_WEB_LOG_LEVEL=INFO
+"""
+import logging
+from pathlib import Path
+
+from platformdirs import user_config_dir
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _env_files() -> tuple[Path, ...]:
+    """Ascending priority: later files win."""
+    return (
+        Path(__file__).parent / ".env",
+        Path(user_config_dir("wildintel_zooniverse_web")) / ".env",
+    )
+
+
+class ServerSettings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=_env_files(),
+        env_prefix="WILDINTEL_ZOONIVERSE_WEB_",
+        env_file_encoding="utf-8",
+        env_ignore_empty=True,
+    )
+
+    # One above wildintel-publisher's own defaults (8767/5174), so both
+    # apps can run side by side.
+    port: int = 8768
+    log_level: str = "INFO"
+    cors_origins: list[str] = [
+        "http://localhost:5175",
+        "http://localhost",
+        "http://localhost:8768",
+    ]
+    # The names a request may say in its Host header (see web.access): this computer's, whatever the port.
+    allowed_hosts: list[str] = ["127.0.0.1", "localhost", "[::1]"]
+
+    @field_validator("log_level")
+    @classmethod
+    def _valid_log_level(cls, v: str) -> str:
+        level = v.upper()
+        if level not in ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"):
+            raise ValueError(f"Invalid log level: {v!r}")
+        return level
+
+
+settings = ServerSettings()
+
+
+def configure_logging() -> None:
+    """Console + log file, at the settings page's level (see logging_setup).
+    `log_level` here is only uvicorn's own, in development (wzcli)."""
+    from wildintel_zooniverse.entrypoints.wiring.container import connect_logging
+    from wildintel_zooniverse.shared import logging_setup
+
+    connect_logging()
+    logging_setup.configure()
+
+================================================================================
+FILE: wildintel_zooniverse/wzcli.py
+================================================================================
+# SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project: https://github.com/wildintelproject/wildintel-zooniverse
+"""
+WildINTEL Zooniverse — CLI de gestión.
+
+Se llama wzcli (y no cli) porque wildintel-trapper-sdk, instalado en el mismo
+entorno, ya trae su propio módulo y comando "cli".
+
+Uso (o, equivalente, `uv run wildintel-zooniverse …`):
+    uv run wzcli dev [--backend-port 8768] [--frontend-port 5175]
+    uv run wzcli backend serve [dev|prod|debug] [--port 8768]
+    uv run wzcli backend test [-v] [-k filtro]
+    uv run wzcli frontend dev|build|preview|test|lint
+    uv run wzcli docs serve|build|screenshots
+    uv run wzcli package build [--format auto|appimage|windows|macos] [--version 0.1.0]
+"""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+from enum import Enum
+from pathlib import Path
+from typing import Optional
+
+import typer
+from rich.console import Console
+from rich.panel import Panel
+
+from wildintel_zooniverse.web.settings import settings
+
+# ── Constantes ────────────────────────────────────────────────────────────────
+
+# src/wildintel_zooniverse/wzcli.py → the repository's root.
+ROOT_DIR      = Path(__file__).resolve().parents[2]
+PACKAGE_DIR   = ROOT_DIR / "src" / "wildintel_zooniverse"
+BUILD_DIR     = ROOT_DIR / "build"
+FRONTEND_DIR  = ROOT_DIR / "frontend"
+DIST_DIR      = ROOT_DIR / "dist"
+MKDOCS_CFG    = ROOT_DIR / "mkdocs.yml"
+SPEC_FILE     = ROOT_DIR / "wildintel-zooniverse.spec"
+VERSION_FILE  = PACKAGE_DIR / "_version.py"
+ICON          = ROOT_DIR / "docs" / "img" / "WildINTEL_onlyCircle_25.png"
+APP_NAME      = "wildintel-zooniverse"
+FRONTEND_PORT = 5175
+# El clon local de wildintel-trapper-sdk (ver [tool.uv.sources] en
+# pyproject.toml) — vigilado también en modo dev, para que editarlo recargue
+# el backend en vez de seguir ejecutando el código viejo.
+SDK_DIR       = ROOT_DIR.parent / "wildintel-trapper-sdk" / "src"
+
+console = Console()
+app     = typer.Typer(help="WildINTEL Zooniverse — herramienta de gestión.")
+
+
+# ── Enums ─────────────────────────────────────────────────────────────────────
+
+class ServeMode(str, Enum):
+    dev   = "dev"
+    prod  = "prod"
+    debug = "debug"
+
+
+class PackageFormat(str, Enum):
+    auto     = "auto"
+    appimage = "appimage"
+    windows  = "windows"
+    macos    = "macos"
+
+
+# ── Helpers ───────────────────────────────────────────────────────────────────
+
+def _run(*args: str, cwd: Path | None = None, env: dict | None = None) -> None:
+    result = subprocess.run(list(args), cwd=cwd, env=env)
+    if result.returncode != 0:
+        raise typer.Exit(result.returncode)
+
+
+def _require(tool: str, hint: str) -> None:
+    if shutil.which(tool) is None:
+        console.print(f"[red]✘  '{tool}' no encontrado.[/red]  {hint}")
+        raise typer.Exit(1)
+
+
+def _ensure_frontend_deps() -> None:
+    """Ejecuta `npm install` si falta frontend/node_modules, para que un
+    'vite: not found' no dependa de haber leído el README."""
+    if (FRONTEND_DIR / "node_modules").is_dir():
+        return
+    console.print("[yellow]No existe frontend/node_modules — instalando dependencias (npm install)...[/yellow]")
+    _run("npm", "install", cwd=FRONTEND_DIR)
+
+
+def _npm(*args: str) -> None:
+    _require("npm", "Instala Node.js desde https://nodejs.org/ (v18+)")
+    _ensure_frontend_deps()
+    _run("npm", *args, cwd=FRONTEND_DIR)
+
+
+def _uvicorn_args(port: int, *, reload: bool) -> list[str]:
+    args = ["uvicorn", "wildintel_zooniverse.web.main:app", "--port", str(port)]
+    if reload:
+        reload_dirs = ["--reload-dir", str(PACKAGE_DIR)] + (["--reload-dir", str(SDK_DIR)] if SDK_DIR.is_dir() else [])
+        return [*args, "--reload", *reload_dirs, "--log-level", settings.log_level.lower()]
+    return [*args, "--log-level", "warning", "--workers", "2"]
+
+
+# ── docs (manuales de usuario y desarrollador) ───────────────────────────────
+
+docs_app = typer.Typer(help="Genera o sirve los manuales de usuario y desarrollador.")
+app.add_typer(docs_app, name="docs")
+
+
+@docs_app.command("serve")
+def docs_serve(
+    port: int = typer.Option(8080, "--port", "-p", help="Puerto del servidor de documentación."),
+) -> None:
+    """Sirve los manuales en local con recarga automática (http://127.0.0.1:<port>)."""
+    console.print(f"[green]Documentación en http://127.0.0.1:{port}[/green]\n")
+    _run("mkdocs", "serve", "--config-file", str(MKDOCS_CFG), "--dev-addr", f"127.0.0.1:{port}", cwd=ROOT_DIR)
+
+
+@docs_app.command("build")
+def docs_build(
+    strict: bool = typer.Option(True, "--strict/--no-strict", help="Falla con avisos (enlaces rotos...), como en CI."),
+) -> None:
+    """Genera el sitio estático de los manuales en site/."""
+    console.print("[green]Generando manuales...[/green]")
+    _run("mkdocs", "build", "--config-file", str(MKDOCS_CFG), *(["--strict"] if strict else []), cwd=ROOT_DIR)
+    console.print(f"[green]✔  Sitio generado en {ROOT_DIR / 'site'}[/green]")
+
+
+@docs_app.command("screenshots")
+def docs_screenshots(
+    names: Optional[list[str]] = typer.Argument(None, help="Solo estas capturas (p. ej. welcome export); por defecto, todas."),
+    build: bool = typer.Option(True, "--build/--no-build", help="Compilar antes el frontend."),
+) -> None:
+    """Regenera las capturas del manual web (docs/img/screenshots/) con datos de ejemplo —
+    el backend simulado en la página: sin Trapper, sin Zooniverse, sin cuentas reales."""
+    if build:
+        _npm("run", "build")
+    _run(sys.executable, str(ROOT_DIR / "tools" / "screenshots" / "capture.py"), *(names or []), cwd=ROOT_DIR)
+
+
+# ── backend ───────────────────────────────────────────────────────────────────
+
+backend_app = typer.Typer(help="Gestiona el backend FastAPI.")
+app.add_typer(backend_app, name="backend")
+
+
+@backend_app.command("serve")
+def backend_serve(
+    mode: ServeMode = typer.Argument(ServeMode.dev, help="Modo de ejecución."),
+    port: int       = typer.Option(None, "--port", "-p", help="Puerto (por defecto: WILDINTEL_ZOONIVERSE_WEB_PORT o 8768)."),
+) -> None:
+    """Arranca el servidor FastAPI en el modo indicado."""
+    effective_port = port or settings.port
+    console.print(Panel(
+        f"[bold]Modo:[/bold] {mode.value}   [bold]Puerto:[/bold] {effective_port}",
+        title="WildINTEL Zooniverse — backend",
+    ))
+
+    if mode == ServeMode.debug:
+        _require("debugpy", "Instala las dependencias de desarrollo: uv sync --group dev")
+        console.print(f"  API:      http://localhost:{effective_port}")
+        console.print(f"  Swagger:  http://localhost:{effective_port}/docs")
+        console.print("  Debugger: localhost:5678\n")
+        _run(
+            sys.executable, "-m", "debugpy", "--listen", "5678",
+            "-m", "uvicorn", "wildintel_zooniverse.web.main:app", "--port", str(effective_port),
+            "--log-level", "debug",
+            cwd=ROOT_DIR,
+        )
+        return
+
+    console.print(f"  API:     http://localhost:{effective_port}")
+    console.print(f"  Swagger: http://localhost:{effective_port}/docs\n")
+    _run(*_uvicorn_args(effective_port, reload=mode == ServeMode.dev), cwd=ROOT_DIR)
+
+
+@backend_app.command("test")
+def backend_test(
+    verbose: bool       = typer.Option(False, "--verbose", "-v", help="Salida detallada (-v de pytest)."),
+    keyword: str | None = typer.Option(None, "--keyword", "-k", help="Filtro de tests por nombre (-k de pytest)."),
+) -> None:
+    """Ejecuta los tests del backend con pytest."""
+    console.print(Panel("backend/tests/unit", title="WildINTEL Zooniverse — backend tests"))
+    cmd = [sys.executable, "-m", "pytest"]
+    if verbose:
+        cmd.append("-v")
+    if keyword:
+        cmd.extend(["-k", keyword])
+    _run(*cmd, cwd=ROOT_DIR)
+
+
+# ── frontend ──────────────────────────────────────────────────────────────────
+
+frontend_app = typer.Typer(help="Gestiona el frontend React (npm).")
+app.add_typer(frontend_app, name="frontend")
+
+
+@frontend_app.command("dev")
+def frontend_dev(
+    port: int = typer.Option(FRONTEND_PORT, "--port", "-p", help="Puerto del servidor de desarrollo."),
+) -> None:
+    """Arranca el servidor de desarrollo Vite (hot-reload)."""
+    console.print(Panel(f"[bold]Frontend:[/bold] http://localhost:{port}", title="WildINTEL Zooniverse — frontend dev"))
+    _npm("run", "dev", "--", "--port", str(port))
+
+
+@frontend_app.command("build")
+def frontend_build() -> None:
+    """Compila el frontend para producción → frontend/dist/."""
+    console.print("[green]Compilando frontend...[/green]")
+    _npm("run", "build")
+    console.print(f"[green]✔  Build en {FRONTEND_DIR / 'dist'}[/green]")
+
+
+@frontend_app.command("preview")
+def frontend_preview(
+    port: int = typer.Option(4175, "--port", "-p", help="Puerto del servidor de preview."),
+) -> None:
+    """Sirve el build de producción localmente."""
+    console.print(Panel(f"[bold]Preview:[/bold] http://localhost:{port}", title="WildINTEL Zooniverse — frontend preview"))
+    _npm("run", "preview", "--", "--port", str(port))
+
+
+@frontend_app.command("test")
+def frontend_test() -> None:
+    """Ejecuta los tests del frontend (Vitest)."""
+    console.print(Panel("Ejecutando tests del frontend...", title="WildINTEL Zooniverse — frontend tests"))
+    _npm("run", "test")
+
+
+@frontend_app.command("lint")
+def frontend_lint() -> None:
+    """Ejecuta oxlint sobre el código fuente."""
+    console.print("[green]Linting...[/green]")
+    _npm("run", "lint")
+
+
+# ── dev (backend + frontend juntos) ──────────────────────────────────────────
+
+@app.command()
+def dev(
+    backend_port:  int = typer.Option(None, "--backend-port", "-b", help="Puerto del backend (por defecto: WILDINTEL_ZOONIVERSE_WEB_PORT o 8768)."),
+    frontend_port: int = typer.Option(FRONTEND_PORT, "--frontend-port", "-f", help="Puerto del frontend Vite."),
+) -> None:
+    """Arranca backend y frontend simultáneamente en modo desarrollo."""
+    _require("npm", "Instala Node.js desde https://nodejs.org/ (v18+)")
+    _ensure_frontend_deps()
+    effective_port = backend_port or settings.port
+
+    console.print(Panel(
+        f"  [bold]Backend:[/bold]  http://localhost:{effective_port}\n"
+        f"  [bold]Frontend:[/bold] http://localhost:{frontend_port}\n"
+        f"  [bold]API docs:[/bold] http://localhost:{effective_port}/docs\n\n"
+        f"  Ctrl+C para detener ambos procesos.",
+        title="WildINTEL Zooniverse — dev",
+    ))
+
+    backend_proc = subprocess.Popen(
+        _uvicorn_args(effective_port, reload=True), cwd=ROOT_DIR,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    frontend_proc = subprocess.Popen(
+        ["npm", "run", "dev", "--", "--port", str(frontend_port)], cwd=FRONTEND_DIR,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+
+    def _stream(proc: subprocess.Popen, label: str, color: str) -> None:
+        assert proc.stdout is not None  # piped above
+        for raw in iter(proc.stdout.readline, b""):
+            line = raw.decode(errors="replace").rstrip()
+            if line:
+                console.print(f"[{color}][{label}][/{color}] {line}")
+
+    for proc, label, color in ((backend_proc, "backend", "cyan"), (frontend_proc, "frontend", "green")):
+        threading.Thread(target=_stream, args=(proc, label, color), daemon=True).start()
+
+    try:
+        backend_proc.wait()
+        frontend_proc.wait()
+    except KeyboardInterrupt:
+        console.print("\n[yellow]Deteniendo...[/yellow]")
+        for proc in (backend_proc, frontend_proc):
+            proc.terminate()
+        for proc in (backend_proc, frontend_proc):
+            proc.wait()
+        console.print("[yellow]✔  Parado.[/yellow]")
+
+
+# ── package ───────────────────────────────────────────────────────────────────
+
+package_app = typer.Typer(help="Construye los paquetes de distribución (.AppImage / .exe / .dmg).")
+app.add_typer(package_app, name="package")
+
+# Cada formato se construye en su propio sistema: PyInstaller no hace
+# compilación cruzada (en CI, cada uno en su runner — ver release.yml).
+_NATIVE = {"linux": PackageFormat.appimage, "win32": PackageFormat.windows, "darwin": PackageFormat.macos}
+
+
+def _get_version(version: str | None) -> str:
+    if version:
+        return version
+    result = subprocess.run(
+        ["git", "describe", "--tags", "--exact-match"], capture_output=True, text=True, cwd=ROOT_DIR,
+    )
+    if result.returncode == 0:
+        return result.stdout.strip().lstrip("v")
+    return "0.0.0-dev"
+
+
+def _pyinstaller(version: str, *, onedir: bool) -> Path:
+    """Compila el frontend y el ejecutable, con la versión en _version.py
+    (que luego se borra: no se versiona). Devuelve lo generado."""
+    _npm("run", "build")
+    VERSION_FILE.write_text(f'__version__ = "{version}"\n', encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if k != "WZ_ONEDIR"}
+    if onedir:
+        env["WZ_ONEDIR"] = "1"
+    try:
+        _run(sys.executable, "-m", "PyInstaller", str(SPEC_FILE), "--noconfirm",
+             "--distpath", str(BUILD_DIR / "dist"), "--workpath", str(BUILD_DIR / "work"),
+             cwd=ROOT_DIR, env=env)
+    finally:
+        VERSION_FILE.unlink(missing_ok=True)
+    return BUILD_DIR / "dist" / (APP_NAME + (".exe" if sys.platform == "win32" and not onedir else ""))
+
+
+def _report(path: Path) -> None:
+    console.print(f"[green]✔  {path}  ({path.stat().st_size // (1024 * 1024)} MB)[/green]")
+
+
+def _build_appimage(version: str) -> None:
+    _require("appimagetool", "Descárgalo de https://github.com/AppImage/appimagetool/releases y ponlo en el PATH.")
+    built = _pyinstaller(version, onedir=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        app_dir = Path(tmp) / "AppDir"
+        shutil.copytree(built, app_dir / APP_NAME)
+        (app_dir / "AppRun").write_text(f'#!/bin/sh\nexec "$(dirname "$0")/{APP_NAME}/{APP_NAME}" "$@"\n')
+        (app_dir / "AppRun").chmod(0o755)
+        (app_dir / f"{APP_NAME}.desktop").write_text(
+            f"[Desktop Entry]\nType=Application\nName=WildINTEL Zooniverse\n"
+            f"Exec={APP_NAME}\nIcon={APP_NAME}\nTerminal=true\nCategories=Science;\n"
+        )
+        shutil.copy(ICON, app_dir / f"{APP_NAME}.png")
+        out = DIST_DIR / f"{APP_NAME}-{version}-linux-x86_64.AppImage"
+        _run("appimagetool", str(app_dir), str(out), env={**os.environ, "ARCH": "x86_64"})
+    _report(out)
+
+
+def _build_windows(version: str) -> None:
+    built = _pyinstaller(version, onedir=False)
+    out = DIST_DIR / f"{APP_NAME}-{version}-windows-x64.exe"
+    shutil.copy(built, out)
+    _report(out)
+
+
+def _build_macos(version: str) -> None:
+    _require("hdiutil", "hdiutil solo existe en macOS.")
+    built = _pyinstaller(version, onedir=False)
+    with tempfile.TemporaryDirectory() as tmp:
+        shutil.copy(built, Path(tmp) / APP_NAME)
+        out = DIST_DIR / f"{APP_NAME}-{version}-macos-arm64.dmg"
+        _run("hdiutil", "create", "-volname", f"WildINTEL Zooniverse {version}", "-srcfolder", tmp,
+             "-ov", "-format", "UDZO", str(out))
+    _report(out)
+
+
+@package_app.command("build")
+def package_build(
+    fmt: PackageFormat = typer.Option(PackageFormat.auto, "--format", "-f",
+                                      help="Formato: auto (el de este sistema), appimage, windows o macos."),
+    version: str | None = typer.Option(None, "--version", "-v",
+                                       help="Versión (por defecto: el tag de git, o 0.0.0-dev)."),
+) -> None:
+    """Construye el paquete de este sistema en dist/ — igual que la release."""
+    native = _NATIVE.get(sys.platform)
+    target = native if fmt == PackageFormat.auto else fmt
+    if target is None or target != native:
+        console.print(f"[red]✘  {fmt.value} no se puede construir en este sistema ({sys.platform}).[/red]  "
+                      "Cada paquete se construye en su propio sistema — o en GitHub, con release.yml.")
+        raise typer.Exit(1)
+
+    v = _get_version(version)
+    console.print(Panel(f"[bold]Versión:[/bold] {v}   [bold]Formato:[/bold] {target.value}",
+                        title="WildINTEL Zooniverse — package"))
+    DIST_DIR.mkdir(parents=True, exist_ok=True)
+    {PackageFormat.appimage: _build_appimage, PackageFormat.windows: _build_windows,
+     PackageFormat.macos: _build_macos}[target](v)
+
+
+# ── entry point ───────────────────────────────────────────────────────────────
+
+if __name__ == "__main__":
+    app()
+

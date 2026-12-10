@@ -13,6 +13,7 @@ cross-platform), this shells out to whatever dialog tool the platform
 already ships with."""
 from __future__ import annotations
 
+import os
 import platform
 import shutil
 import subprocess
@@ -37,8 +38,11 @@ def _pick_linux(title: str) -> str | None:
 
 
 def _pick_macos(title: str) -> str | None:
-    script = f'POSIX path of (choose folder with prompt "{title}")'
-    result = subprocess.run(["osascript", "-e", script], capture_output=True, text=True, check=False)
+    # The title goes in as an argument of the script, not into its text: a quote in it cannot end the string it is in.
+    script = ["on run argv", "POSIX path of (choose folder with prompt (item 1 of argv))", "end run"]
+    result = subprocess.run(
+        ["osascript", *(part for line in script for part in ("-e", line)), title], capture_output=True, text=True, check=False,
+    )
     return result.stdout.strip() or None if result.returncode == 0 else None
 
 
@@ -46,10 +50,13 @@ def _pick_windows(title: str) -> str | None:
     script = (
         "Add-Type -AssemblyName System.Windows.Forms | Out-Null; "
         "$f = New-Object System.Windows.Forms.FolderBrowserDialog; "
-        f"$f.Description = '{title}'; "
+        "$f.Description = $env:WILDINTEL_DIALOG_TITLE; "  # the title is a variable, not part of the script's text
         "if ($f.ShowDialog() -eq 'OK') { Write-Output $f.SelectedPath }"
     )
-    result = subprocess.run(["powershell", "-NoProfile", "-Command", script], capture_output=True, text=True, check=False)
+    result = subprocess.run(
+        ["powershell", "-NoProfile", "-Command", script], capture_output=True, text=True, check=False,
+        env={**os.environ, "WILDINTEL_DIALOG_TITLE": title},
+    )
     if result.returncode != 0:
         raise FolderPickerUnavailable(result.stderr.strip() or "Could not open the folder dialog.")
     return result.stdout.strip() or None

@@ -40,7 +40,7 @@ class ZooniverseUseCases(ZooniverseService):
         return resolved  # type: ignore[return-value]
 
     def save_credentials(self, username: str, password: str) -> None:
-        settings = self._settings.load()
+        settings = self._settings.load_saved()
         settings.ZOONIVERSE.user_name = username
         settings.ZOONIVERSE.user_password = password
         self._settings.save(settings)

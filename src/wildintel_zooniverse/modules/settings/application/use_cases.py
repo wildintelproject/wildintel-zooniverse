@@ -20,20 +20,26 @@ class SettingsUseCases(SettingsService):
     def load(self, config_file: Path | None = None) -> Settings:
         return self._files.read(config_file or self.active_config_file())
 
+    def load_saved(self, config_file: Path | None = None) -> Settings:
+        return self._files.read(config_file or self.active_config_file(), environment=False)
+
     def save(self, settings: Settings, config_file: Path | None = None) -> None:
         self._files.write(config_file or self.active_config_file(), settings)
 
     def replace(self, settings: Settings) -> None:
-        rules.keep_what_is_saved(settings, self.load(), self.secret_fields())
+        # The page shows what the environment's variables say; a field it sends back as it was shown is not the user's change.
+        saved = self.load_saved()
+        rules.keep_what_is_in_the_file(settings, self.load(), saved)
+        rules.keep_what_is_saved(settings, saved, self.secret_fields())
         self.save(settings)
 
     def set_show_welcome(self, show: bool) -> None:
-        settings = self.load()
+        settings = self.load_saved()
         settings.GENERAL.show_welcome = show
         self.save(settings)
 
     def set_default_research_project(self, pk: int | None) -> None:
-        settings = self.load()
+        settings = self.load_saved()
         settings.TRAPPER.default_research_project = pk
         self.save(settings)
 

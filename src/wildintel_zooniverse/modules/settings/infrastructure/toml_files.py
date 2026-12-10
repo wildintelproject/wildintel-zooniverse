@@ -5,6 +5,7 @@
 the environment overrides a setting) and validated with the schema."""
 from __future__ import annotations
 
+import tomllib
 from collections.abc import Callable, Mapping
 from dataclasses import asdict
 from pathlib import Path
@@ -51,9 +52,14 @@ class TomlSettingsFiles(SettingsFiles):
         pointer.parent.mkdir(parents=True, exist_ok=True)
         pointer.write_text(config_id, encoding="utf-8")
 
-    def read(self, path: Path) -> Settings:
+    def read(self, path: Path, *, environment: bool = True) -> Settings:
         if not path.exists():
             self.write(path, Settings())
+        if not environment:
+            try:
+                return self.from_data(tomllib.loads(path.read_text(encoding="utf-8")))
+            except tomllib.TOMLDecodeError as exc:
+                raise InvalidSettings([{"loc": (path.name,), "msg": str(exc)}]) from exc
         read = Dynaconf(settings_files=[str(path)], envvar_prefix="WILDINTEL_ZOONIVERSE")
         return self.from_data(read.to_dict())
 

@@ -25,7 +25,7 @@ class KeptConfigsOfABackup(Kept):
     def all(self) -> dict[str, Document]:
         secrets = self._settings.secret_fields()
         return {
-            info.id: cast(Document, rules.config_for_a_backup(self._settings.to_data(self._settings.load(Path(info.path))), secrets))
+            info.id: cast(Document, rules.config_for_a_backup(self._settings.to_data(self._settings.load_saved(Path(info.path))), secrets))
             for info in self._settings.list_configs() if Path(info.path).is_file()
         }
 
@@ -50,7 +50,7 @@ class KeptConfigsOfABackup(Kept):
                 path.write_bytes(before)
 
         try:
-            current = self._settings.load(path) if before is not None else self._settings.defaults()
+            current = self._settings.load_saved(path) if before is not None else self._settings.defaults()
             merged = rules.config_restored(self._settings.to_data(current), cast(SettingsData, content), self._settings.secret_fields())
             self._settings.save(self._settings.from_data(merged), path)
         except Exception:

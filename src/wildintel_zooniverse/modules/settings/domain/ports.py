@@ -22,12 +22,18 @@ class SettingsService(ABC):
         """The settings of a file, the active config's by default. A file that isn't there is written with the defaults."""
 
     @abstractmethod
+    def load_saved(self, config_file: Path | None = None) -> Settings:
+        """What a file holds, without the environment's WILDINTEL_ZOONIVERSE_* variables: what is to be changed and saved
+        again starts from this — `load` would write those variables into the file."""
+
+    @abstractmethod
     def save(self, settings: Settings, config_file: Path | None = None) -> None:
         """Writes them, into the active config by default."""
 
     @abstractmethod
     def replace(self, settings: Settings) -> None:
-        """Saves what the settings page sends: its blank secrets are filled with the saved ones, in place."""
+        """Saves what the settings page sends: its blank secrets are filled with the saved ones, in place. What the page
+        shows of an environment variable is not saved, unless it was changed there."""
 
     @abstractmethod
     def set_show_welcome(self, show: bool) -> None:
@@ -102,8 +108,9 @@ class SettingsFiles(ABC):
         """Keeps which config is in use."""
 
     @abstractmethod
-    def read(self, path: Path) -> Settings:
-        """The settings of a file, validated; written with the defaults first if it isn't there."""
+    def read(self, path: Path, *, environment: bool = True) -> Settings:
+        """The settings of a file, validated; written with the defaults first if it isn't there. With `environment`
+        (the default) the environment's variables override what the file says; without it, it is the file alone."""
 
     @abstractmethod
     def write(self, path: Path, settings: Settings) -> None:

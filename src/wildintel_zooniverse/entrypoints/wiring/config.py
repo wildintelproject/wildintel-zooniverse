@@ -15,6 +15,10 @@ def load_settings(config_file: Path | None = None) -> Settings:
     return settings_service().load(config_file)
 
 
+def load_saved_settings(config_file: Path | None = None) -> Settings:
+    return settings_service().load_saved(config_file)
+
+
 def save_settings(settings: Settings, config_file: Path | None = None) -> None:
     settings_service().save(settings, config_file)
 
