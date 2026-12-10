@@ -61,6 +61,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   out, as before. Unclassified images can contain people or vehicles, and they are uploaded.
 
 #### Changed
+- **Settings › Trapper is now Data sources**, in the same layout as Citizen Science: a tab for each platform — Trapper, the only one for now — with its in-use dot, and the server, the account, the default research project and the downloads in a card.
 - **Settings › Zooniverse is now Citizen Science**, laid out like wildintel-uploader's Uploader: a line on what it is, a tab for each platform — Zooniverse, the only one for now — with a dot for it being in use, and the account, the default project, the transfers and the classifications export in a card, each with its title.
 - **Settings › Backup in wildintel-uploader's style**: two cards to choose from — *Make a backup* and *Restore a backup* —, the reports as a switch, a box that lists what the backup will hold, and the restoration with its summary of what was added, replaced and kept.
 - **Settings › Config** in wildintel-uploader's style: a warning about the plain-text passwords, *Your configs* with their count and a **New config** button, the active one marked *In use* and the others with **Use this one**, and no Save button (a config acts at once).

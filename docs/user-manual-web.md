@@ -125,7 +125,7 @@ or package is uploaded.
 | Choosing the deployments, and the research project when there is a default one | Step 2 — Images |
 | Media lists | Step 3 — Filters |
 | Skip images already in the subject set | Step 5 — Review and upload |
-| Parallel downloads and uploads, attempts and retry delays | Settings → Trapper and Citizen Science |
+| Parallel downloads and uploads, attempts and retry delays | Settings → Data sources and Citizen Science |
 | Activity log | Settings → General |
 | Backup and Config | Settings |
 
@@ -139,7 +139,9 @@ The **Activity log** card *(expert)*:
 | Level | How much the app writes to its log: **Error**, **Warning**, **Info** (the default) or **Debug** — everything: each image downloaded and uploaded, each Trapper and Zooniverse query, full error tracebacks. Applied as soon as it's saved. |
 | Log file | Where the log is — see [below](#7-where-the-app-keeps-its-files). **Download log** saves a copy, to attach to a bug report; **Clear log** deletes it and its older copies, after confirming — logging goes on into a new one. |
 
-### Trapper
+### Data sources
+
+The platforms the images and the observations come from, and where the classifications go back to, as tabs with a dot that says it is in use. Trapper is the only one for now.
 
 | Setting | What it is |
 |---|---|
