@@ -74,6 +74,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   out, as before. Unclassified images can contain people or vehicles, and they are uploaded.
 
 #### Changed
+- **Retrieve classifications in normal mode has three steps**: the Options step, which only said that the result goes into Trapper, is gone, and Trapper goes straight to Review and export. Expert mode keeps its four.
+- **The parts of the Trapper step inside Retrieve classifications have no circle**: the step already has its number, so its parts are plain subheadings with a tick once chosen, not circles inside a circle.
 - A report's events are taken in by a table of handlers, one for each kind, instead of a method found by its name: a kind without one cannot be made, and `mypy` and a test see it.
 - **Settings › Sequences in the same layout** as Data sources and Citizen Science: its settings in a card, each block with its title and what it is for.
 - **Settings › Trapper is now Data sources**, in the same layout as Citizen Science: a tab for each platform — Trapper, the only one for now — with its in-use dot, and the server, the account, the default research project and the downloads in a card.

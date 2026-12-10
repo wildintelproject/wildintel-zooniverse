@@ -365,17 +365,29 @@ describe('ExportClassificationsPage', () => {
     )
   })
 
-  it('in normal mode only imports into Trapper: no options, no extra files', async () => {
+  it('in normal mode there is no Options step: Trapper goes straight to the review, and the result goes into Trapper', async () => {
     const run = controlledExport()
     mockedApi.importToTrapper.mockResolvedValue()
-    // the steps before are the same in both modes: the mode changes once the review is reached
-    const page = (mode: 'normal' | 'expert') => <PreferencesContext.Provider value={preferencesWith({ mode })}><ExportClassificationsPage onBack={vi.fn()} /></PreferencesContext.Provider>
-    const { rerender } = render(page('expert'))
-    await reachSummary()
-    rerender(page('normal'))
+    render(<PreferencesContext.Provider value={preferencesWith({ mode: 'normal' })}><ExportClassificationsPage onBack={vi.fn()} /></PreferencesContext.Provider>)
+    // three steps, not four
+    expect(screen.queryByText('Options')).not.toBeInTheDocument()
+    await chooseWorkflow()
+    await toTrapper()
+    // in normal mode the collection is the last thing chosen: its deployments all go
+    await userEvent.type(await screen.findByLabelText('Research project'), 'Doñana')
+    await userEvent.click(await screen.findByRole('option', { name: 'DONA — Doñana' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Pick Main CP' }))
+    await userEvent.click(await screen.findByRole('button', { name: /Pick R0033/ }))
+    await waitFor(() => expect(screen.getByRole('button', { name: /continue to review/i })).toBeEnabled())
+    expect(screen.queryByRole('button', { name: /continue to export/i })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /continue to review/i }))
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
-    expect(screen.getByText('It goes into Trapper when the export finishes')).toBeInTheDocument()
-    await startExport()
+    expect(screen.getByRole('heading', { name: 'Review and export' })).toBeInTheDocument()
+    // back goes to the Trapper step, not to a step that is not there
+    await userEvent.click(screen.getAllByRole('button', { name: /back/i }).at(-1)!) // the review's, the last one
+    expect(screen.getByRole('button', { name: /continue to review/i })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /continue to review/i }))
+    await userEvent.click(screen.getByRole('button', { name: /export classifications/i }))
     expect(mockedApi.exportClassifications).toHaveBeenCalledWith(
       expect.anything(), 29186, expect.anything(),
       { regenerate: false, saveZooAnnotations: false, saveRawExport: false },

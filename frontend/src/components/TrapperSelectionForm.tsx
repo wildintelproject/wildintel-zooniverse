@@ -249,6 +249,8 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
   const nCollection = nClassification + 1
   const nDeployments = nCollection + 1
   const num = (n: number) => (numbered ? n : undefined)
+  // What a part's content is moved right by, to sit under the text of its head: there is no circle without a number.
+  const indent = numbered ? 'pl-11' : ''
 
   return (
     <div>
@@ -323,7 +325,7 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
           <div className="mb-6">
             <SectionHead n={num(nResearch)} title="Research project" done={Boolean(researchProject)} htmlFor="trapper-research-project" description="The Trapper project the images belong to; everything below is chosen inside it."
               summary={closed.research ? <span className="font-mono">{researchProject!.acronym && researchProject!.acronym !== researchProject!.name ? `${researchProject!.acronym} — ${researchProject!.name}` : researchProject!.name}</span> : undefined} onEdit={() => setReopened('research')} />
-            <div className={closed.research ? 'hidden' : 'pl-11'}>
+            <div className={closed.research ? 'hidden' : indent}>
             <Combobox
               id="trapper-research-project" disabled={researchProjects.items.length === 0} loading={researchProjects.loading}
               options={researchProjects.items.map((p) => ({ value: String(p.pk), label: p.acronym && p.acronym !== p.name ? `${p.acronym} — ${p.name}` : p.name }))}
@@ -349,7 +351,7 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
               n={num(nClassification)} title="Classification project" done={Boolean(classificationProject)}
               description={<>The project of <strong className="font-mono text-zinc-700 dark:text-zinc-200">{researchProject!.acronym || researchProject!.name}</strong> in which the images were classified; the collections to choose from are its own.</>}
             summary={closed.classification ? <span className="font-mono">{classificationProject!.name}</span> : undefined} onEdit={() => setReopened('classification')} />
-            <div className={closed.classification ? 'hidden' : 'pl-11'}>
+            <div className={closed.classification ? 'hidden' : indent}>
             {classificationProjects.loading && <p className={hintClass}>Loading classification projects…</p>}
             {!classificationProjects.loading && !classificationProjects.error && classificationProjects.items.length === 0 && <p className={hintClass}>No classification projects found</p>}
             {classificationProjects.items.length > 0 && (
@@ -392,7 +394,7 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
               n={num(nCollection)} title="Collection" done={Boolean(collection)}
               description={<>The collection of <strong className="font-mono text-zinc-700 dark:text-zinc-200">{classificationProject!.name}</strong> whose images are used; its deployments are chosen next.</>}
             summary={closed.collection ? <span className="font-mono">{collection!.name}</span> : undefined} onEdit={() => setReopened('collection')} />
-            <div className={closed.collection ? 'hidden' : 'pl-11'}>
+            <div className={closed.collection ? 'hidden' : indent}>
             {collections.loading && <p className={hintClass}>Loading collections…</p>}
             {!collections.loading && !collections.error && collections.items.length === 0 && <p className={hintClass}>No collections found</p>}
             {collections.items.length > 0 && (

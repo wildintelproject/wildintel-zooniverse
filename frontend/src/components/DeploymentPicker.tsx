@@ -56,7 +56,7 @@ export default function DeploymentPicker({ n = 1, collectionName, items, chosen,
         n={n} title="Deployments" done={chosen.size > 0}
         description={collectionName ? <>The deployments of <strong className="font-mono text-zinc-700 dark:text-zinc-200">{collectionName}</strong> whose images are used; all are chosen to begin with.</> : 'The deployments whose images are used; all are chosen to begin with.'}
       />
-      <div className="pl-11">
+      <div className={n === undefined ? undefined : 'pl-11'}>
       {loading && (
         <p className="text-sm text-zinc-500 dark:text-zinc-400 flex items-center gap-2">
           <span className="w-4 h-4 border border-zinc-400 border-t-transparent rounded-full animate-spin" /> Loading deployments…
