@@ -109,10 +109,10 @@ class TrapperUseCases(TrapperService):
     def preview_stream(
         self, url: str, username: str, password: str, selection: TrapperSelection, criteria: UploadCriteria,
         *, detail: bool = False, task_id: str | None = None,
-    ) -> Iterator[DeploymentSummary]:
+    ) -> Generator[DeploymentSummary, None, None]:
         selections = self.selections_stream(url, username, password, selection, criteria, detail=detail, task_id=task_id)
 
-        def summaries() -> Iterator[DeploymentSummary]:
+        def summaries() -> Generator[DeploymentSummary, None, None]:
             for s in selections:
                 summary = s.summary()
                 if detail:

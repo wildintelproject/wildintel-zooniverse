@@ -46,7 +46,9 @@ def open_export_folder(exports: FromDishka[ClassificationsExportService], req: O
     OS's file manager (a local tool: the backend runs on the user's machine).
     Nothing outside the export folder can be opened."""
     root = exports.default_output_dir().resolve()
-    target = Path(req.path).expanduser().resolve() if req and req.path else root
+    # A relative path is the export folder's own, not the server's working directory's.
+    asked = Path(req.path).expanduser() if req and req.path else None
+    target = ((asked if asked.is_absolute() else root / asked).resolve() if asked else root)
     if not target.is_relative_to(root):
         raise HTTPException(400, f"{target} isn't inside the export folder {root}.")
     try:

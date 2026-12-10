@@ -97,6 +97,8 @@ def upload_preview(req: UploadPreviewRequest, trapper: FromDishka[TrapperService
             logger.warning("Trapper call failed: %s", exc, exc_info=debugging())
             yield problems.stream_error(exc, status_and_words(exc)[1])
             return
+        finally:
+            summaries.close()  # a client that leaves midway stops the counting now, not when the generator is collected
         yield json.dumps({"type": "done"}) + "\n"
 
     return StreamingResponse(lines(), media_type="application/x-ndjson")

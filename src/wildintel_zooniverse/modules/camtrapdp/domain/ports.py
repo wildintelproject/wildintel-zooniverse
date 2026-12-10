@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
 
 from wildintel_zooniverse.modules.camtrapdp.domain.package import CamtrapSelection, Package, PackageSource
 from wildintel_zooniverse.modules.camtrapdp.domain.records import PackageSummary
@@ -30,7 +30,7 @@ class CamtrapService(ABC):
         """What the criteria keep of each deployment of the selection. The package is read right away (errors raise here)."""
 
     @abstractmethod
-    def preview_stream(self, selection: CamtrapSelection, criteria: UploadCriteria, *, detail: bool = False) -> Iterator[DeploymentSummary]:
+    def preview_stream(self, selection: CamtrapSelection, criteria: UploadCriteria, *, detail: bool = False) -> Generator[DeploymentSummary, None, None]:
         """The counts of the same, and with `detail` every sequence."""
 
 

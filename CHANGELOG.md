@@ -48,6 +48,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   or move them to another computer, and restoring one. Passwords are never in it.
 
 #### Fixed
+- **Retrieve classifications reads the choices from the annotations' structure**, not from their text: an answer with a closing brace or a nested value used to end in a `SyntaxError` and stop the whole export. A choice without answers gets none instead of borrowing the next one's.
+- **A classifications export with a file but no address** is asked again with a clear message, instead of an `AssertionError`.
+- **Opening an export's folder with a relative path** looks inside the export folder, not in the server's working directory.
+- The default research project accepts a body without `pk` (as none); the previews close their counting when the client leaves.
 - **Environment variables are no longer written into `settings.toml`**: a `WILDINTEL_ZOONIVERSE_*` variable (a password, say) overrides a setting when it is read, but saving anything from the settings page, the credentials of a connection test, the welcome page switch, `config set` or restoring a backup copied it into the file. What is saved now starts from the file alone.
 - **The title of the folder dialog** is passed to the macOS and Windows dialogs as an argument and a variable, not written into their scripts.
 - **No browser dialog when leaving a task**: the app's name and the Menu step of the path go where they say, as in wildintel-uploader, with no "Leave this task?" box. What an upload saved can still be resumed from the first page.

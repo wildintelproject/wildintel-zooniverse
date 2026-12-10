@@ -203,6 +203,39 @@ def test_upload_preview_reports_a_trapper_failure_midway_as_its_last_line(fake_t
     assert lines[-1]["detail"] == "boom"
 
 
+def test_a_preview_stops_its_counting_when_the_client_leaves_midway(fake_trapper, monkeypatch):
+    """The server closes the response's lines when the client leaves: the counting behind them stops with it."""
+    import asyncio
+
+    from wildintel_zooniverse.entrypoints.api import trapper as router
+    from wildintel_zooniverse.entrypoints.api.api_schemas import UploadPreviewRequest
+
+    closed = []
+
+    def counting():
+        try:
+            for n in range(100):
+                yield {"deployment_id": f"D{n}"}
+        finally:
+            closed.append(True)
+
+    class Trapper:
+        def preview_stream(self, *args, **kwargs):
+            return counting()
+
+    monkeypatch.setattr(router, "resolve", lambda trapper, req: ("https://t.example.org", "u", "p"))
+    request = UploadPreviewRequest(**CREDS, selection=PREVIEW_SELECTION, criteria={})
+    response = router.upload_preview(request, Trapper())  # type: ignore[arg-type]
+
+    async def leave_after_one_line() -> None:
+        lines = response.body_iterator
+        await anext(lines)
+        await lines.aclose()  # what the server does when the client is gone
+
+    asyncio.run(leave_after_one_line())
+    assert closed == [True]
+
+
 def test_upload_preview_with_a_task_id_only_fetches_a_deployment_once(fake_trapper):
     fake_trapper.client.classification_media.where_project_media.side_effect = lambda *a, **k: iter([
         _media(1, "R0033-DONA_0001_A", 0), _media(2, "R0033-DONA_0001_A", 1),

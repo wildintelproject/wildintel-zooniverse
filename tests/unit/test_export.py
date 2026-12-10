@@ -300,6 +300,23 @@ def test_the_export_folder_can_be_opened(tmp_path: Path, monkeypatch):
     assert opened == [tmp_path]
 
 
+def test_a_relative_path_is_inside_the_export_folder_not_the_servers_working_directory(tmp_path: Path, monkeypatch):
+    from wildintel_zooniverse.entrypoints.wiring.container import export_service
+    from wildintel_zooniverse.entrypoints.api import export as router
+
+    (tmp_path / "wf1_run").mkdir()
+    opened = []
+    monkeypatch.setattr(export_service(), "default_output_dir", lambda: tmp_path)
+    monkeypatch.setattr(router, "open_folder", opened.append)
+    monkeypatch.chdir(tmp_path.parent)  # a working directory that is not the export folder
+
+    response = _client().post("/api/export/open-folder", json={"path": "wf1_run"})
+
+    assert response.status_code == 200
+    assert opened == [(tmp_path / "wf1_run").resolve()]
+    assert _client().post("/api/export/open-folder", json={"path": "../elsewhere"}).status_code == 400
+
+
 def test_a_missing_export_folder_is_reported(tmp_path: Path, monkeypatch):
     from wildintel_zooniverse.entrypoints.wiring.container import export_service
 

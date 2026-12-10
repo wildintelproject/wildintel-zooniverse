@@ -254,3 +254,6 @@ def test_the_default_research_project_can_be_set_without_touching_the_rest():
     assert client.put("/api/settings/default-research-project", json={"pk": None}).json() == {"default_research_project": None}
     assert config.load_settings().TRAPPER.default_research_project is None
     assert client.put("/api/settings/default-research-project", json={"pk": 0}).status_code == 422
+    # left out, it is none too: the field has a default, as the 'null' it also takes
+    client.put("/api/settings/default-research-project", json={"pk": 7})
+    assert client.put("/api/settings/default-research-project", json={}).json() == {"default_research_project": None}
