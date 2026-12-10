@@ -224,7 +224,7 @@ const MODES: { value: 'normal' | 'expert'; label: string; hint: string }[] = [
 
 const SECTIONS: { id: SectionId; label: string; icon: () => ReactNode }[] = [
   { id: 'general', label: 'General', icon: SlidersIcon },
-  { id: 'trapper', label: 'Trapper', icon: CameraIcon },
+  { id: 'trapper', label: 'Data sources', icon: CameraIcon },
   { id: 'zooniverse', label: 'Citizen Science', icon: GlobeIcon },
   { id: 'sequences', label: 'Sequences', icon: LayersIcon },
   { id: 'backup', label: 'Backup', icon: DownloadIcon },
@@ -801,11 +801,20 @@ export default function SettingsPage({ onClose }: Props) {
         )}
 
         {draft && saved && section === 'trapper' && (
-          <div className="divide-y divide-zinc-200/60 dark:divide-zinc-800/60">
-            <Row label="Server" description="The Trapper instance images are fetched from.">
+          <div className="space-y-5 pt-5">
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">The platforms the images and the observations come from, and where the classifications go back to. Pick one to set it up. Trapper is the only one for now; others may come in a future version.</p>
+            <div role="tablist" aria-label="Data sources" className="flex flex-wrap gap-2">
+              <button type="button" role="tab" aria-selected="true"
+                      className="inline-flex h-10 items-center gap-2 rounded-lg border border-blue-500 bg-blue-50 px-4 text-sm font-medium text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
+                Trapper
+                <span aria-hidden="true" title="Used" className="h-2 w-2 rounded-full bg-emerald-500" />
+              </button>
+            </div>
+            <SettingsCard>
+            <CardBlock title="Server" description="The Trapper instance images are fetched from.">
               <TextBox label="URL" value={draft.trapperUrl} onChange={(v) => set('trapperUrl', v)} placeholder="https://trapper.example.org" mono />
-            </Row>
-            <Row label="Account" description={passwordHint(saved.TRAPPER.has_password)}>
+            </CardBlock>
+            <CardBlock title="Account" description={passwordHint(saved.TRAPPER.has_password)}>
               <TextBox label="Username" value={draft.trapperUser} onChange={(v) => set('trapperUser', v)} />
               <TextBox label="Password" type="password" value={draft.trapperPassword} onChange={(v) => set('trapperPassword', v)} />
               <TestConnectionButton
@@ -820,20 +829,21 @@ export default function SettingsPage({ onClose }: Props) {
                   return `Connected — ${n} research project${n === 1 ? '' : 's'} visible.`
                 }}
               />
-            </Row>
-            <Row label="Default research project" description="The wizard chooses it by itself, from the account above.">
+            </CardBlock>
+            <CardBlock title="Default research project" description="The wizard chooses it by itself, from the account above.">
               <DefaultProjectPicker
                 label="Research project" value={draft.defaultResearchProject} onChange={(v) => set('defaultResearchProject', v)}
                 hint="Chosen when an image selection starts; you can still pick another."
                 load={async () => (await api.trapperResearchProjects({ url: '', username: '', password: '' })).results
                   .map((p) => ({ value: String(p.pk), label: p.acronym && p.acronym !== p.name ? `${p.acronym} — ${p.name}` : p.name }))}
               />
-            </Row>
-            {expert && <Row label="Downloads" description="How an upload downloads each image from Trapper. Each retry waits twice as long as the one before.">
+            </CardBlock>
+            {expert && <CardBlock title="Downloads" description="How an upload downloads each image from Trapper. Each retry waits twice as long as the one before.">
               <NumberBox label="Parallel downloads" value={draft.downloadWorkers} limits={LIMITS.workers} onChange={text('downloadWorkers')} unit="at once" />
               <NumberBox label="Attempts per download" value={draft.downloadAttempts} limits={LIMITS.attempts} onChange={text('downloadAttempts')} unit="including the first" />
               <NumberBox label="Seconds between retries" value={draft.downloadDelay} limits={LIMITS.delay} onChange={text('downloadDelay')} unit="before the first retry" />
-            </Row>}
+            </CardBlock>}
+            </SettingsCard>
           </div>
         )}
 

@@ -38,9 +38,9 @@ describe('SettingsPage', () => {
     render(<SettingsPage onClose={vi.fn()} />)
     expect(await screen.findByRole('radio', { name: /^Info/ })).toBeChecked()
     expect(screen.getByRole('button', { name: 'General' })).toHaveAttribute('aria-current', 'page')
-    await section('Trapper')
+    await section('Data sources')
     expect(screen.getByLabelText('URL')).toHaveValue('https://trapper.example.org')
-    expect(screen.getByRole('button', { name: 'Trapper' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('button', { name: 'Data sources' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByLabelText('Parallel downloads')).toHaveValue('4')
     expect(screen.getByLabelText('Password')).toHaveValue('')
     expect(screen.getByText(/a password is saved — leave it blank to keep it/i)).toBeInTheDocument()
@@ -59,7 +59,7 @@ describe('SettingsPage', () => {
   it('saves every section at once, a blank password keeping the saved one', async () => {
     render(<SettingsPage onClose={vi.fn()} />)
     await screen.findByRole('radiogroup', { name: 'Level' })
-    await section('Trapper')
+    await section('Data sources')
     const workers = screen.getByLabelText('Parallel downloads')
     await userEvent.clear(workers)
     await userEvent.type(workers, '8')
@@ -92,7 +92,7 @@ describe('SettingsPage', () => {
   it('marks an invalid value, and its section in the sidebar, and cannot save', async () => {
     render(<SettingsPage onClose={vi.fn()} />)
     await screen.findByRole('radiogroup', { name: 'Level' })
-    await section('Trapper')
+    await section('Data sources')
     const attempts = screen.getByLabelText('Attempts per download')
     await userEvent.clear(attempts)
     await userEvent.type(attempts, '0')
@@ -251,7 +251,7 @@ describe('SettingsPage', () => {
   it('tests the Trapper connection with what is typed, without saving it', async () => {
     mockedApi.trapperTestConnection.mockResolvedValue({ ok: true, research_projects_count: 3 })
     render(<SettingsPage onClose={vi.fn()} />)
-    await section('Trapper')
+    await section('Data sources')
 
     await userEvent.type(await screen.findByLabelText('Password'), 's3cret')
     await userEvent.click(screen.getByRole('button', { name: 'Test connection' }))
@@ -266,7 +266,7 @@ describe('SettingsPage', () => {
   it('says why the Trapper connection failed, and forgets it once a value changes', async () => {
     mockedApi.trapperTestConnection.mockRejectedValue(new Error('Incorrect Trapper username or password.'))
     render(<SettingsPage onClose={vi.fn()} />)
-    await section('Trapper')
+    await section('Data sources')
 
     await userEvent.click(await screen.findByRole('button', { name: 'Test connection' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Incorrect Trapper username or password.')
@@ -312,7 +312,7 @@ describe('SettingsPage', () => {
     expect(mockedApi.saveSettings.mock.calls[0][0].GENERAL.mode).toBe('normal')
     await waitFor(() => expect(screen.queryByRole('radiogroup', { name: 'Level' })).not.toBeInTheDocument())
     for (const name of ['Backup', 'Reports', 'Config']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
-    await section('Trapper')
+    await section('Data sources')
     expect(screen.queryByLabelText('Parallel downloads')).not.toBeInTheDocument()
     expect(screen.getByLabelText('URL')).toBeInTheDocument()
     await section('Citizen Science')
@@ -322,7 +322,7 @@ describe('SettingsPage', () => {
   it('chooses the default research project and Zooniverse project from the saved accounts', async () => {
     render(<SettingsPage onClose={vi.fn()} />)
     await screen.findByRole('radiogroup', { name: 'Mode' })
-    await section('Trapper')
+    await section('Data sources')
     await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Research project' }), '12')
     await section('Citizen Science')
     await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Zooniverse project' }), '345')
@@ -337,7 +337,7 @@ describe('SettingsPage', () => {
     mockedApi.trapperResearchProjects.mockRejectedValue(new Error('Could not connect to the Trapper server'))
     render(<SettingsPage onClose={vi.fn()} />)
     await screen.findByRole('radiogroup', { name: 'Mode' })
-    await section('Trapper')
+    await section('Data sources')
     expect(await screen.findByText(/save the account first/i)).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Research project' })).toHaveValue('99')
   })
