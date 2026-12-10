@@ -29,7 +29,7 @@ from pathlib import Path
 from wildintel_zooniverse.modules.classifications.domain.records import Row
 from wildintel_zooniverse.modules.classifications.domain.models import Opinions
 from wildintel_zooniverse.modules.zooniverse.domain.records import ClassificationsExport
-from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection, TrapperSource
 from wildintel_zooniverse.modules.classifications.domain.models import ClassificationInfo
 from wildintel_zooniverse.modules.zooniverse.domain.subjects import media_id_of
 
@@ -40,15 +40,6 @@ ZOO_CSV_FIELDS = ["subject_id", "k_majority", "scientific_name", "answers"]
 SAMPLE_SIZE = 200
 
 SKIP_REASONS = ("not_in_trapper", "no_media_id", "no_valid_classifications", "no_decision")
-
-
-@dataclass
-class TrapperSource:
-    """Where in Trapper the media of the export are."""
-    url: str
-    username: str
-    password: str
-    selection: TrapperSelection
 
 
 def parse_subject_ids(value: str | None) -> list[int]:

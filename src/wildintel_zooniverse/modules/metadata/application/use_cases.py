@@ -27,7 +27,8 @@ from collections.abc import Generator, Mapping
 from concurrent.futures import ThreadPoolExecutor
 
 from wildintel_zooniverse.modules.metadata.domain.records import MetadataEvent, SubjectChanged, SubjectStatus
-from wildintel_zooniverse.modules.metadata.domain.changes import TrapperSource, UpdateSettings, changes_for, expected_metadata
+from wildintel_zooniverse.modules.metadata.domain.changes import UpdateSettings, changes_for, expected_metadata
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSource
 from wildintel_zooniverse.modules.metadata.domain.ports import MetadataService
 from wildintel_zooniverse.modules.settings.domain.ports import SettingsService
 from wildintel_zooniverse.modules.trapper.domain.ports import TrapperService

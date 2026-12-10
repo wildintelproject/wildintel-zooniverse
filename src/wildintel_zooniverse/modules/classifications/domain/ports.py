@@ -12,7 +12,7 @@ from typing import TextIO
 
 from wildintel_zooniverse.modules.classifications.domain.records import ExportEvent, Row, WrittenFile
 from wildintel_zooniverse.modules.zooniverse.domain.records import ClassificationsExport
-from wildintel_zooniverse.modules.classifications.domain.export import TrapperSource
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSource
 
 
 class ClassificationsExportService(ABC):

@@ -103,7 +103,9 @@ def _uvicorn_args(port: int, *, reload: bool) -> list[str]:
     if reload:
         reload_dirs = ["--reload-dir", str(PACKAGE_DIR)] + (["--reload-dir", str(SDK_DIR)] if SDK_DIR.is_dir() else [])
         return [*args, "--reload", *reload_dirs, "--log-level", settings.log_level.lower()]
-    return [*args, "--log-level", "warning", "--workers", "2"]
+    # One process: the app keeps its state in memory (the access token of the app that opens it, what a validation listed), which
+    # a second worker would not share.
+    return [*args, "--log-level", "warning"]
 
 
 # ── docs (manuales de usuario y desarrollador) ───────────────────────────────

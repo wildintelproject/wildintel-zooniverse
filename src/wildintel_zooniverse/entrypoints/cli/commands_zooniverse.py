@@ -22,12 +22,11 @@ from wildintel_zooniverse.modules.validation.domain.records import Report, Valid
 from wildintel_zooniverse.modules.zooniverse.domain.records import DownloadDone, DownloadEvent
 from wildintel_zooniverse.entrypoints.wiring.container import metadata_api
 from wildintel_zooniverse.entrypoints.wiring.container import validation_api
-from wildintel_zooniverse.modules.metadata.domain.changes import TrapperSource as MetadataSource
 from wildintel_zooniverse.modules.validation.domain.report import TrapperComparison
 from wildintel_zooniverse.entrypoints.wiring.container import downloads_api
 from wildintel_zooniverse.entrypoints.wiring.container import trapper_api
 from wildintel_zooniverse.entrypoints.wiring.container import export_service
-from wildintel_zooniverse.modules.classifications.domain.export import TrapperSource
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSource
 from wildintel_zooniverse.entrypoints.cli.common import (
     TrapperLogin, call, console, fail, id_list, output_path, pk_list, resolve_selection, trapper_credentials,
     write_json, zooniverse_credentials,
@@ -236,7 +235,7 @@ def update_metadata(
     if not dry_run and not yes and not typer.confirm(f"This changes the metadata of subject set {subject_set}'s subjects. Go on?"):
         raise typer.Exit()
     events = call(lambda: metadata_api().update_stream(
-        zoo, subject_set, MetadataSource(*trapper, selection), dry_run=dry_run,
+        zoo, subject_set, TrapperSource(*trapper, selection), dry_run=dry_run,
         subjects=_subject_lists(white_list, black_list),
     ))
     changes: list[SubjectChanged] = []

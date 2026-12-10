@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from wildintel_zooniverse.modules.reports.domain.records import Report
@@ -21,7 +21,7 @@ class ReportFiles(KeptReports):
     def keep(self, report: Report) -> str:
         root = self._folder()
         root.mkdir(parents=True, exist_ok=True)
-        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")  # UTC, like the report's own dates: the ids sort by time even when the clocks change
         report_id, n = f"{stamp}_{report['kind']}", 1
         # The id is reserved by making its file, which fails if it is there: two reports ending in the same second can't take the same one.
         while True:

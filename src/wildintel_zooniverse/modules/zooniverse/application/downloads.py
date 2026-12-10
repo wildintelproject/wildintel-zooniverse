@@ -37,6 +37,10 @@ class DownloadSettings:
     retry: RetryPolicy
 
 
+# Subjects submitted and not yet finished, for each worker, before the listing waits for them.
+QUEUED_PER_WORKER = 4
+
+
 class _Downloader:
     """Downloads subjects on a thread pool; each submitted one ends up as
     exactly one "subject" event in `events` (after a "step" event if it's
@@ -130,6 +134,10 @@ class SubjectDownloadUseCases(SubjectDownloadsService):
                                 yield {"type": "subject", "subject_set_id": subject_set["id"], "subject_id": subject["id"],
                                        "file_name": subject["file_name"], "status": "filtered_out"}
                                 continue
+                            # Not more waiting than the workers can use: the listing is faster than the downloads, and a
+                            # subject set of a hundred thousand would otherwise be queued whole.
+                            while pending >= settings.workers * QUEUED_PER_WORKER:
+                                yield settle(downloader.events.get())
                             downloader.submit(subject_set["id"], subject, folder)
                             pending += 1
                             # What finished meanwhile, while the listing goes on.

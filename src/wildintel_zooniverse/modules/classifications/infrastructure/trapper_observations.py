@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from wildintel_zooniverse.modules.classifications.domain.export import TrapperSource
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSource
 from wildintel_zooniverse.modules.classifications.domain.ports import TrapperObservations
 from wildintel_zooniverse.modules.trapper.domain.ports import TrapperService
 
