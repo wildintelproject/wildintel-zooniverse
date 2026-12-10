@@ -40,7 +40,7 @@ def test_defaults_are_wildintel_tools_own_and_never_show_a_password():
     assert data["TRAPPER"] == {"base_url": None, "user_name": None, "has_password": False, "default_research_project": None,
                                "download_workers": 4, "download_attempts": 5, "download_retry_delay": 15}
     assert data["ZOONIVERSE"] == {"user_name": None, "has_password": False, "default_project": None,
-                                  "upload_workers": 4, "upload_attempts": 5, "upload_retry_delay": 30,
+                                  "default_workflow": None, "upload_workers": 4, "upload_attempts": 5, "upload_retry_delay": 30,
                                   "export_classified_by": "zooniverse@wildintel-project.org",
                                   "export_max_file_size_mb": 1.5, "export_import_timeout": 600, "export_output_dir": None}
     assert data["SEQUENCES"] == {"max_interval": 90, "images_per_sequence": 5, "only_classified": False,
@@ -227,15 +227,18 @@ def test_the_mode_and_the_default_projects_are_saved_and_checked():
     body = {**_body(), "GENERAL": {"mode": "expert"}}
     body["TRAPPER"]["default_research_project"] = 12
     body["ZOONIVERSE"]["default_project"] = 345
+    body["ZOONIVERSE"]["default_workflow"] = 29186
     saved = client.put("/api/settings", json=body).json()
 
     assert saved["GENERAL"]["mode"] == "expert"
     assert (saved["TRAPPER"]["default_research_project"], saved["ZOONIVERSE"]["default_project"]) == (12, 345)
+    assert saved["ZOONIVERSE"]["default_workflow"] == 29186
+    assert client.get("/api/settings").json()["ZOONIVERSE"]["default_workflow"] == 29186
     assert client.get("/api/settings").json()["TRAPPER"]["default_research_project"] == 12
 
     body["TRAPPER"]["default_research_project"] = None
     assert client.put("/api/settings", json=body).json()["TRAPPER"]["default_research_project"] is None
-    for bad in ({"GENERAL": {"mode": "advanced"}}, {"TRAPPER": {"default_research_project": 0}}, {"ZOONIVERSE": {"default_project": -1}}):
+    for bad in ({"GENERAL": {"mode": "advanced"}}, {"TRAPPER": {"default_research_project": 0}}, {"ZOONIVERSE": {"default_project": -1}}, {"ZOONIVERSE": {"default_workflow": 0}}):
         wrong = {**body, **{k: {**body[k], **v} for k, v in bad.items()}}
         assert client.put("/api/settings", json=wrong).status_code == 422
 

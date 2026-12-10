@@ -17,6 +17,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## Upcoming release
 
 #### Added
+- **Default Zooniverse workflow** in Settings › Citizen Science, next to the default project: Retrieve classifications starts with the project and the workflow chosen. The Utilities that pick a project start with the default project chosen too. A default the account (or the project) no longer has is ignored, and the form is left to be filled as before.
 - **`wildintel-zooniverse dump-source`** writes the app's source code — what hangs from `src/wildintel_zooniverse` — to a text file, or, with `--split`, to files of at most 250 KB (`--max-kb`).
 - **The path starts at the Menu**, not at Home: the task menu has its own one-step path, every other page hangs from it, and its first step goes back to the menu (#84).
 - **Reports dashboard**: every upload, import of classifications and utility with its report — cards by state, search and filter by kind, and a row that opens to the report, to download (CSV/JSON) or delete (#74).

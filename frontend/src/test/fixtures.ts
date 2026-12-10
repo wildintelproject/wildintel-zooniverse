@@ -61,7 +61,7 @@ export const APP_SETTINGS: AppSettings = {
     download_workers: 4, download_attempts: 5, download_retry_delay: 15,
   },
   ZOONIVERSE: {
-    user_name: null, has_password: false, default_project: null, upload_workers: 4, upload_attempts: 5, upload_retry_delay: 30,
+    user_name: null, has_password: false, default_project: null, default_workflow: null, upload_workers: 4, upload_attempts: 5, upload_retry_delay: 30,
     export_classified_by: 'zooniverse@wildintel-project.org', export_max_file_size_mb: 1.5, export_import_timeout: 600, export_output_dir: null,
   },
   SEQUENCES: DEFAULT_CRITERIA,

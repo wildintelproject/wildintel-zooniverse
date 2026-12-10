@@ -114,6 +114,7 @@ interface Draft {
   zooPassword: string
   /** An id, or blank: none. */
   defaultZooniverseProject: string
+  defaultZooniverseWorkflow: string
   uploadWorkers: string
   uploadAttempts: string
   uploadDelay: string
@@ -147,6 +148,7 @@ function toDraft(s: AppSettings): Draft {
     zooUser: s.ZOONIVERSE.user_name ?? '',
     zooPassword: '',
     defaultZooniverseProject: String(s.ZOONIVERSE.default_project ?? ''),
+    defaultZooniverseWorkflow: String(s.ZOONIVERSE.default_workflow ?? ''),
     uploadWorkers: String(s.ZOONIVERSE.upload_workers),
     uploadAttempts: String(s.ZOONIVERSE.upload_attempts),
     uploadDelay: String(s.ZOONIVERSE.upload_retry_delay),
@@ -200,6 +202,7 @@ function toUpdate(d: Draft): AppSettingsUpdate | null {
     ZOONIVERSE: {
       user_name: d.zooUser.trim() || null, user_password: d.zooPassword,
       default_project: Number(d.defaultZooniverseProject) || null,
+      default_workflow: d.defaultZooniverseProject ? Number(d.defaultZooniverseWorkflow) || null : null,
       upload_workers: n('uploadWorkers'), upload_attempts: n('uploadAttempts'), upload_retry_delay: n('uploadDelay'),
       export_classified_by: d.exportClassifiedBy.trim(), export_max_file_size_mb: n('exportMaxSizeMb'),
       export_import_timeout: n('exportImportTimeout'),
@@ -568,24 +571,28 @@ function ConfigsEditor({ onSwitched, onError }: { onSwitched: () => void; onErro
 }
 
 /** Chooses one of the account's projects as the default, from the list the saved account gives. */
-function DefaultProjectPicker({ label, value, onChange, load, hint }: {
+function DefaultProjectPicker({ label, value, onChange, load, hint, reloadKey = '', disabled = false }: {
   label: string
   value: string
   onChange: (value: string) => void
   load: () => Promise<{ value: string; label: string }[]>
   hint: string
+  /** When it changes, the options are loaded again (the workflows of another project). */
+  reloadKey?: string
+  disabled?: boolean
 }) {
   const [state, setState] = useState<{ status: 'loading' | 'ok' | 'error'; options: { value: string; label: string }[]; message?: string }>(
     { status: 'loading', options: [] },
   )
   useEffect(() => {
     let cancelled = false
+    setState({ status: 'loading', options: [] })
     load()
       .then((options) => { if (!cancelled) setState({ status: 'ok', options }) })
       .catch((e) => { if (!cancelled) setState({ status: 'error', options: [], message: e instanceof Error ? e.message : 'Could not load them.' }) })
     return () => { cancelled = true }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the section opens
-  }, [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when the section opens, and when its key changes
+  }, [reloadKey])
   // A saved default the list doesn't have (not reachable now) is kept, so saving doesn't lose it.
   const options = value && !state.options.some((o) => o.value === value)
     ? [...state.options, { value, label: `#${value}` }] : state.options
@@ -593,7 +600,7 @@ function DefaultProjectPicker({ label, value, onChange, load, hint }: {
     <div>
       <BoxField label={label}>
         <select
-          className={boxInput} value={value} aria-label={label} disabled={state.status === 'loading'}
+          className={boxInput} value={value} aria-label={label} disabled={disabled || state.status === 'loading'}
           onChange={(e) => onChange(e.target.value)}
         >
           <option value="">{state.status === 'loading' ? 'Loading…' : 'None — choose each time'}</option>
@@ -858,12 +865,24 @@ export default function SettingsPage({ onClose }: Props) {
                 }}
               />
             </CardBlock>
-            <CardBlock title="Default project" description="The wizard chooses it by itself, from the account above.">
+            <CardBlock title="Default project and workflow" description="Every form that asks for them starts with these, from the account above.">
               <DefaultProjectPicker
-                label="Zooniverse project" value={draft.defaultZooniverseProject} onChange={(v) => set('defaultZooniverseProject', v)}
-                hint="Chosen on the Zooniverse step; you can still pick another."
+                label="Zooniverse project" value={draft.defaultZooniverseProject}
+                onChange={(v) => { set('defaultZooniverseProject', v); set('defaultZooniverseWorkflow', '') }}
+                hint="Chosen on the Zooniverse step and wherever a project is asked for; you can still pick another."
                 load={async () => (await api.zooniverseProjects({ username: '', password: '' })).results
                   .map((p) => ({ value: String(p.id), label: p.display_name }))}
+              />
+              <DefaultProjectPicker
+                label="Zooniverse workflow" value={draft.defaultZooniverseWorkflow} onChange={(v) => set('defaultZooniverseWorkflow', v)}
+                disabled={!draft.defaultZooniverseProject} reloadKey={draft.defaultZooniverseProject}
+                hint={draft.defaultZooniverseProject
+                  ? 'One of that project’s workflows: Retrieve classifications starts with it.'
+                  : 'Choose a project first: a workflow belongs to one.'}
+                load={async () => draft.defaultZooniverseProject
+                  ? (await api.zooniverseWorkflows({ username: '', password: '' }, Number(draft.defaultZooniverseProject))).results
+                    .map((w) => ({ value: String(w.id), label: `${w.display_name} (#${w.id})` }))
+                  : []}
               />
             </CardBlock>
             {expert && <CardBlock title="Transfers" description="How images are uploaded to Zooniverse — and downloaded from it by Download subject sets (Utils). Each retry waits twice as long as the one before.">
