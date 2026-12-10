@@ -61,6 +61,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   out, as before. Unclassified images can contain people or vehicles, and they are uploaded.
 
 #### Changed
+- **Settings › Backup in wildintel-uploader's style**: two cards to choose from — *Make a backup* and *Restore a backup* —, the reports as a switch, a box that lists what the backup will hold, and the restoration with its summary of what was added, replaced and kept.
 - **Settings › Config** in wildintel-uploader's style: a warning about the plain-text passwords, *Your configs* with their count and a **New config** button, the active one marked *In use* and the others with **Use this one**, and no Save button (a config acts at once).
 - **Retrieve classifications** shows the bar of its steps — Zooniverse, Trapper, Options, Review and export — like the upload task, and the parts of its Trapper step are no longer numbered inside the step's own number.
 - **Upload images**: each step opens with the title of a page (the same format as the others) instead of a plain heading, the sources are cards with line icons instead of emojis, and *Back* has its arrow in the wizard, in Utilities and in Initial setup (#92).

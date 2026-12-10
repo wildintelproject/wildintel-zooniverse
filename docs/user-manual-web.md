@@ -170,12 +170,15 @@ are; in expert mode each upload can still change its own.
 
 ### Backup *(expert)*
 
-**Settings → Backup** makes a `.zip` with your configs — and, if you ask for them, the reports —, to keep what the
-app knows or to move it to another computer. Passwords, images and unfinished runs are never in it.
+**Settings → Backup** first asks what you want to do, with two cards: **Make a backup** and **Restore a backup**.
 
-To restore one, choose the file: the app shows what it holds and what is already here, and nothing is written until
-you press **Restore**. It adds what is missing; it replaces only if you tick **Replace what is already here too**.
-Your passwords and folders are kept either way.
+**Make a backup** gives a `.zip` with your configs — and, if you turn on **Include the reports**, the reports —, to keep
+what the app knows or to move it to another computer. A box, *It will hold*, lists what goes in. Passwords, images and
+unfinished runs are never in it.
+
+**Restore a backup**: press **Choose the backup…** and the app shows when it was made, what it holds and what is already
+here. Nothing is written until you press **Restore**. It adds what is missing; it replaces only if you turn on **Replace
+what is already here too** (and confirm). Your passwords and folders are kept either way.
 
 ## 4. Uploading images to Zooniverse
 

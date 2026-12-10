@@ -31,18 +31,34 @@ beforeEach(() => {
 
 afterEach(() => vi.restoreAllMocks())
 
+const choose = (name: string) => userEvent.click(screen.getByRole('radio', { name }))
+
 describe('BackupPanel', () => {
+  it('first asks what to do, with two cards', async () => {
+    render(<BackupPanel onRestored={vi.fn()} />)
+    expect(screen.getByRole('radio', { name: 'Make a backup' })).toHaveAttribute('aria-checked', 'false')
+    expect(screen.queryByRole('link', { name: 'Download backup' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Backup file')).not.toBeInTheDocument()
+    await choose('Restore a backup')
+    expect(screen.getByRole('radio', { name: 'Restore a backup' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByLabelText('Backup file')).toBeInTheDocument()
+  })
+
   it('downloads with or without the reports', async () => {
     render(<BackupPanel onRestored={vi.fn()} />)
+    await choose('Make a backup')
+    expect(screen.queryByText('The reports')).not.toBeInTheDocument()
     const link = screen.getByRole('link', { name: 'Download backup' })
     expect(link).toHaveAttribute('href', '/api/backup/download?reports=false')
     await userEvent.click(screen.getByLabelText(/include the reports/i))
     expect(link).toHaveAttribute('href', '/api/backup/download?reports=true')
+    expect(screen.getByText('The reports')).toBeInTheDocument()
   })
 
   it('shows what a backup holds before restoring it', async () => {
     const onRestored = vi.fn()
     render(<BackupPanel onRestored={onRestored} />)
+    await choose('Restore a backup')
     await userEvent.upload(screen.getByLabelText('Backup file'), file)
 
     expect(await screen.findByText(/: 1, 1 already here/)).toBeInTheDocument()
@@ -57,6 +73,7 @@ describe('BackupPanel', () => {
   it('replaces only once confirmed', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     render(<BackupPanel onRestored={vi.fn()} />)
+    await choose('Restore a backup')
     await userEvent.upload(screen.getByLabelText('Backup file'), file)
     await userEvent.click(await screen.findByLabelText('Replace what is already here too'))
     await userEvent.click(screen.getByRole('button', { name: 'Restore' }))
@@ -70,6 +87,7 @@ describe('BackupPanel', () => {
   it('says why a file cannot be restored', async () => {
     mockedApi.readBackup.mockRejectedValue(new Error('That file is not a backup, or it is damaged.'))
     render(<BackupPanel onRestored={vi.fn()} />)
+    await choose('Restore a backup')
     await userEvent.upload(screen.getByLabelText('Backup file'), file)
     expect(await screen.findByRole('alert')).toHaveTextContent('not a backup')
   })
