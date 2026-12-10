@@ -125,7 +125,7 @@ or package is uploaded.
 | Choosing the deployments, and the research project when there is a default one | Step 2 — Images |
 | Media lists | Step 3 — Filters |
 | Skip images already in the subject set | Step 5 — Review and upload |
-| Parallel downloads and uploads, attempts and retry delays | Settings → Trapper and Zooniverse |
+| Parallel downloads and uploads, attempts and retry delays | Settings → Trapper and Citizen Science |
 | Activity log | Settings → General |
 | Backup and Config | Settings |
 
@@ -149,7 +149,9 @@ The **Activity log** card *(expert)*:
 | Attempts per download *(expert)* | Including the first try (5). |
 | Seconds between retries *(expert)* | Before the first retry — each next one waits twice as long (15). |
 
-### Zooniverse
+### Citizen Science
+
+The platforms the images are uploaded to, as tabs with a dot that says it is in use. Zooniverse is the only one for now.
 
 | Setting | What it is |
 |---|---|
