@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
 from functools import partial
 
 from wildintel_zooniverse.modules.camtrapdp.domain import images
@@ -57,10 +57,10 @@ class CamtrapUseCases(CamtrapService):
 
         return selections()
 
-    def preview_stream(self, selection: CamtrapSelection, criteria: UploadCriteria, *, detail: bool = False) -> Iterator[DeploymentSummary]:
+    def preview_stream(self, selection: CamtrapSelection, criteria: UploadCriteria, *, detail: bool = False) -> Generator[DeploymentSummary, None, None]:
         selections = self.selections_stream(selection, criteria, detail=detail)
 
-        def summaries() -> Iterator[DeploymentSummary]:
+        def summaries() -> Generator[DeploymentSummary, None, None]:
             for chosen in selections:
                 summary = chosen.summary()
                 if detail:

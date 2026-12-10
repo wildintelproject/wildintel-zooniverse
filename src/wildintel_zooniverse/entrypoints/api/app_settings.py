@@ -65,7 +65,7 @@ def set_show_welcome(req: ShowWelcomeRequest, settings: FromDishka[SettingsServi
 
 
 class DefaultResearchProjectRequest(BaseModel):
-    pk: int | None = Field(gt=0)
+    pk: int | None = Field(default=None, gt=0)
 
 
 @router.put("/default-research-project")

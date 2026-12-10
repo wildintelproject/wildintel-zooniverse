@@ -19,6 +19,8 @@ from wildintel_zooniverse.modules.classifications.domain.ports import (
     ClassificationsExportService, Downloads, ExportFiles, TrapperObservations, ZooniverseExports,
 )
 from wildintel_zooniverse.modules.settings.domain.ports import SettingsService
+from wildintel_zooniverse.modules.zooniverse.domain.errors import ZooniverseNetworkFailed
+from wildintel_zooniverse.modules.zooniverse.domain.records import ClassificationsExport
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +37,15 @@ EXPORT_MAX_POLL_ERRORS = 5
 # Progress events every this many export rows / subjects.
 ROWS_EVERY = 5000
 SUBJECTS_EVERY = 500
+
+
+def _address_of(export: ClassificationsExport) -> str:
+    """Where an export that has its file is downloaded from. Zooniverse saying there is a file and giving no address is an
+    answer to ask again, not something to stop the program for."""
+    url = export["url"]
+    if not url:
+        raise ZooniverseNetworkFailed("Zooniverse says the classifications export is ready but gave no address for it — try again.")
+    return url
 
 
 class ClassificationsExportUseCases(ClassificationsExportService):
@@ -76,8 +87,7 @@ class ClassificationsExportUseCases(ClassificationsExportService):
             if not (regenerate or current is None) and rules.has_file(current):
                 # Zooniverse's "state" isn't trusted: a file there is the export.
                 yield {"type": "export", "state": "ready", "updated_at": rules.file_date_of(current)}
-                assert current["url"] is not None  # has_file
-                yield current["url"]
+                yield _address_of(current)
                 return
 
             previous = current
@@ -112,8 +122,7 @@ class ClassificationsExportUseCases(ClassificationsExportService):
                 if cancel.wait(EXPORT_POLL_S):
                     return
             yield {"type": "export", "state": "ready", "updated_at": rules.file_date_of(current)}
-            assert current["url"] is not None  # has_file
-            yield current["url"]
+            yield _address_of(current)
 
         def events() -> Generator[ExportEvent, None, None]:
             url = None
@@ -135,7 +144,8 @@ class ClassificationsExportUseCases(ClassificationsExportService):
                 raw = self._files.open_text(raw_path)
             completed = False
             try:
-                assert url is not None  # export_url ends with it, unless stopped
+                if url is None:
+                    return  # export_url ends with it, unless it was stopped while waiting
                 with self._downloads.lines(url) as (total, received):
 
                     def lines() -> Iterator[str]:

@@ -6,9 +6,7 @@ gets the workflow's own mapping of Zooniverse choices to Trapper names
 (mappings.py)."""
 from __future__ import annotations
 
-import ast
 import logging
-import re
 from collections.abc import Mapping
 from statistics import multimode
 
@@ -44,9 +42,23 @@ class AnnotationsExtractor:
     def trapper_name(self, choice: str) -> str:
         return self.zoo_to_trapper.get(choice, "unknown")
 
-    def extract_matches(self, annotations_str: str) -> list:
-        pattern = r"'choice':\s*'([^']+)'.*?'answers':\s*(\{[^}]*\})"
-        return re.findall(pattern, annotations_str)
+    @classmethod
+    def extract_matches(cls, annotations: object) -> list[tuple[str, dict]]:
+        """Every choice with its answers — (choice, answers) — in the order they are in the annotations. They are read from
+        the structure, not from its text: an answer with a brace or a nested value cannot cut it short."""
+        found: list[tuple[str, dict]] = []
+        if isinstance(annotations, Mapping):
+            choice = annotations.get("choice")
+            if isinstance(choice, str) and choice:
+                answers = annotations.get("answers")
+                found.append((choice, dict(answers) if isinstance(answers, Mapping) else {}))
+            for key, value in annotations.items():
+                if key not in ("choice", "answers"):
+                    found.extend(cls.extract_matches(value))
+        elif isinstance(annotations, (list, tuple)):
+            for item in annotations:
+                found.extend(cls.extract_matches(item))
+        return found
 
     @staticmethod
     def user_of(classification: ClassificationInfo) -> str | None:
@@ -67,7 +79,7 @@ class AnnotationsExtractor:
         sid = None
         seen_users = set()
         for classification in classifications:
-            matches = self.extract_matches(str(classification.annotations))
+            matches = self.extract_matches(classification.annotations)
             if len(matches) == 0 or len(matches) > self.k_max:
                 logger.debug("Discarding a classification of %s: %s matches (k_max=%s)",
                              classification.sid, len(matches), self.k_max)
@@ -84,7 +96,7 @@ class AnnotationsExtractor:
                 seen_users.add(user)
             k_list.append(len(matches))
             sid = classification.sid
-            choices.extend((name, ast.literal_eval(answers)) for name, (_, answers) in zip(names, matches))
+            choices.extend((name, answers) for name, (_, answers) in zip(names, matches))
         if not k_list:
             return []
         k_majority = max(m for m in multimode(k_list) if m <= self.k_max)

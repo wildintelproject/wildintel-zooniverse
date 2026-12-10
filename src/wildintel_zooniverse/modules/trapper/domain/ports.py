@@ -64,7 +64,7 @@ class TrapperService(ABC):
     def preview_stream(
         self, url: str, username: str, password: str, selection: TrapperSelection, criteria: UploadCriteria,
         *, detail: bool = False, task_id: str | None = None,
-    ) -> Iterator[DeploymentSummary]:
+    ) -> Generator[DeploymentSummary, None, None]:
         """How many images of each deployment the criteria keep; with detail, also its sequences."""
 
     @abstractmethod
