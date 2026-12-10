@@ -245,20 +245,6 @@ function GroupCard({ title, description, children }: { title: string; descriptio
   )
 }
 
-/** One setting: its name and what it does on the left, its controls on the
- * right — stacked on narrow screens. */
-function Row({ label, description, children }: { label: string; description?: ReactNode; children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-1 md:grid-cols-[13rem_1fr] gap-x-10 gap-y-3 py-5">
-      <div className="md:text-right">
-        <div className="text-base text-zinc-800 dark:text-zinc-200">{label}</div>
-        {description && <p className={`${hintClass} mt-1 leading-relaxed`}>{description}</p>}
-      </div>
-      <div className="space-y-3 min-w-0">{children}</div>
-    </div>
-  )
-}
-
 /** A card of settings: its blocks one under the other, each with its title and what it is for — as wildintel-uploader's. */
 function SettingsCard({ children }: { children: ReactNode }) {
   return <div className="divide-y divide-zinc-200 dark:divide-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 px-6">{children}</div>
@@ -901,24 +887,26 @@ export default function SettingsPage({ onClose }: Props) {
         )}
 
         {draft && saved && section === 'sequences' && (
-          <div className="divide-y divide-zinc-200/60 dark:divide-zinc-800/60">
-            <p className={`${hintClass} pb-3`}>
+          <div className="space-y-5 pt-5">
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">
               What a new run&rsquo;s filters start from. In normal mode they are used as they are, with no Filters step; in expert mode each run can still change its own there.
             </p>
-            <Row label="Sequences" description="A longer gap between two consecutive images starts a new sequence. A few evenly spaced images of each are kept, first and last included.">
+            <SettingsCard>
+            <CardBlock title="Sequences" description="A longer gap between two consecutive images starts a new sequence. A few evenly spaced images of each are kept, first and last included.">
               <NumberBox label="Max. gap within a sequence" value={draft.maxInterval} limits={LIMITS.positive} onChange={text('maxInterval')} unit="seconds" />
               <NumberBox label="Images per sequence" value={draft.imagesPerSequence} limits={LIMITS.positive} onChange={text('imagesPerSequence')} />
-            </Row>
-            <Row label="Images" description={'Skip images with no observation, or only "unclassified" ones. Off, they take part in the sequences and can be uploaded.'}>
+            </CardBlock>
+            <CardBlock title="Images" description={'Skip images with no observation, or only "unclassified" ones. Off, they take part in the sequences and can be uploaded.'}>
               <CheckOption label="Only classified images" checked={draft.onlyClassified} onChange={flag('onlyClassified')} />
-            </Row>
-            <Row label="Middle sequences" description="A deployment's first and last sequences (setting up and collecting the camera) keep them.">
+            </CardBlock>
+            <CardBlock title="Middle sequences" description="A deployment's first and last sequences (setting up and collecting the camera) keep them.">
               <CheckOption label="Remove humans" checked={draft.removeHumans} onChange={flag('removeHumans')} />
               <CheckOption label="Remove vehicles" checked={draft.removeVehicles} onChange={flag('removeVehicles')} />
-            </Row>
-            <Row label="Empty sequences" description="A sequence left with more than one image, all of them classified &ldquo;empty&rdquo;, is reduced to its second image.">
+            </CardBlock>
+            <CardBlock title="Empty sequences" description="A sequence left with more than one image, all of them classified &ldquo;empty&rdquo;, is reduced to its second image.">
               <CheckOption label="Collapse empty sequences" checked={draft.collapseEmpty} onChange={flag('collapseEmpty')} />
-            </Row>
+            </CardBlock>
+            </SettingsCard>
           </div>
         )}
 
