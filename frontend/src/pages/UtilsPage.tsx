@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Project: https://github.com/wildintelproject/wildintel-zooniverse
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { PageTitle } from '../components/PageBar'
 import BackButton from '../components/BackButton'
 import { UtilityCard } from '../components/TaskCard'
@@ -40,18 +40,12 @@ const UTILITIES: { value: Util; title: string; description: string; icon: ReactN
 
 interface Props {
   onBack: () => void
-  /** Tells whether a utility is open: the list of them has nothing to lose, a utility may. */
-  onBusyChange?: (busy: boolean) => void
 }
 
 /** The utilities besides uploading and retrieving classifications — each
  * shown in place of the list once chosen. */
-export default function UtilsPage({ onBack, onBusyChange }: Props) {
+export default function UtilsPage({ onBack }: Props) {
   const [util, setUtil] = useState<Util | null>(null)
-  useEffect(() => {
-    onBusyChange?.(util !== null)
-    return () => onBusyChange?.(false)
-  }, [util, onBusyChange])
   const chosen = UTILITIES.find((o) => o.value === util)
   usePageTrail({
     title: chosen?.title ?? 'Utilities', parents: chosen ? ['Utilities'] : [], icon: chosen?.icon ?? TRAIL_ICONS.utils,

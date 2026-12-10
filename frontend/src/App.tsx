@@ -36,7 +36,6 @@ export default function App() {
   // hidden) — so a wizard run, or an upload in progress, isn't lost.
   const [settingsOpen, setSettingsOpen] = useState(false)
   // Whether the wizard has something under way — leaving it asks first.
-  const [wizardBusy, setWizardBusy] = useState(false)
   // Whether the welcome page is turned off (GENERAL.show_welcome); null until the settings have been read.
   const [welcomeOff, setWelcomeOff] = useState<boolean | null>(null)
   // No account saved at all: the app has not been set up yet, and opens on the initial setup (until it is done or skipped).
@@ -99,11 +98,9 @@ export default function App() {
   // otherwise the welcome. Leaving a wizard that's under way asks first;
   // what it saved can be resumed from the first page.
   function handleHome() {
-    if (started && wizardBusy && !window.confirm('Leave this task and go to the first page? What is already saved can be resumed from there.')) return
     setSettingsOpen(false)
     setStarted(false)
     setResumeSession(null)
-    setWizardBusy(false)
     setRun((r) => r + 1)
     // Without the welcome page the wizard would show at once: wait for the list.
     if (welcomeOff) setUnfinishedSessions(null)
@@ -113,10 +110,8 @@ export default function App() {
   // The path's first step: back to the task menu. Leaving a run under way asks first, as the first page does.
   function handleMenu() {
     if (!started) { handleHome(); return }
-    if (wizardBusy && !window.confirm('Leave this task and go to the menu? What is already saved can be resumed from the first page.')) return
     setSettingsOpen(false)
     setResumeSession(null)
-    setWizardBusy(false)
     setRun((r) => r + 1)
   }
 
@@ -151,7 +146,7 @@ export default function App() {
           {needsSetup && !setupSkipped && !started
             ? <SetupWizardPage onDone={() => setNeedsSetup(false)} onSkip={() => setSetupSkipped(true)} />
             : started
-            ? <WizardPage key={run} resumeSession={resumeSession ?? undefined} onProgressChange={setWizardBusy} />
+            ? <WizardPage key={run} resumeSession={resumeSession ?? undefined} />
             : showResumeScreen
               ? (
                 <ResumeSessionsPage

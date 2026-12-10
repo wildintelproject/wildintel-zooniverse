@@ -17,7 +17,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## Upcoming release
 
 #### Added
-- **The path starts at the Menu**, not at Home: the task menu has its own one-step path, every other page hangs from it, and its first step goes back to the menu — asking first if a run is under way (#84).
+- **The path starts at the Menu**, not at Home: the task menu has its own one-step path, every other page hangs from it, and its first step goes back to the menu (#84).
 - **Reports dashboard**: every upload, import of classifications and utility with its report — cards by state, search and filter by kind, and a row that opens to the report, to download (CSV/JSON) or delete (#74).
 - **Report of each image upload** (`upload` kind): a row per image (media id, deployment, file, status, step and detail), kept when the run ends — also a dry run, a stopped or a failed one. The result of the run offers it as a manifest (.csv). First step of the reports dashboard (#74).
 - **The upload panel and its result as wildintel-uploader's**: a message band with its status and the skip option as a
@@ -47,7 +47,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   or move them to another computer, and restoring one. Passwords are never in it.
 
 #### Fixed
-- **No warning when leaving the list of utilities**: going to the Menu from Utilities asked "Leave this task?" though nothing was under way. It asks only inside a utility.
+- **No browser dialog when leaving a task**: the app's name and the Menu step of the path go where they say, as in wildintel-uploader, with no "Leave this task?" box. What an upload saved can still be resumed from the first page.
 - Comparing a subject set with Trapper lists its subjects again when the subject set has changed since its own validation (#120); two reports made in the same second no longer take the same id (#121); `IdLists` always holds sets (#122).
 - The link to the report of an upload (**Download the manifest**) shows again: the page stopped reading the stream at its `done` line and never got the one that says the report.
 - The command line takes only ASCII digits as ids: `1²` made it fail and `٣` was read as 3.
