@@ -35,7 +35,7 @@ The app has no mapping nor voter for it. The detail lists the workflows it can e
 
 ## Trapper refused the account { #trapper-not-authorized }
 
-Check the username and password in **Settings → Trapper**.
+Check the username and password in **Settings → Data sources**.
 
 ## Trapper doesn't allow it { #trapper-forbidden }
 
