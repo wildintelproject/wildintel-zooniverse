@@ -24,7 +24,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import PurePath
 from collections.abc import Callable
-from typing import Any, cast
+from typing import cast
 
 from wildintel_zooniverse.modules.classifications.domain.records import ExportEvent
 from wildintel_zooniverse.modules.metadata.domain.records import MetadataEvent
@@ -64,7 +64,7 @@ class Recorder:
 
     def __init__(self, kind: str, parameters: Document) -> None:
         # What takes in the events of each kind: every kind of KINDS has its handler, and one that has none cannot be made.
-        handlers: dict[str, Callable[[Any], None]] = {
+        handlers: dict[str, Callable[..., None]] = {
             "upload": self._feed_upload, "update_metadata": self._feed_update_metadata, "validation": self._feed_validation,
             "download_subject_sets": self._feed_download_subject_sets, "export_classifications": self._feed_export_classifications,
         }
