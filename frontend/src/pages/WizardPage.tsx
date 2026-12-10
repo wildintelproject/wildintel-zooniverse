@@ -116,7 +116,9 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
   const [exportOpen, setExportOpen] = useState(false)
 
   // Past the task choice, or in a screen of its own: leaving would lose it (a saved session can be resumed).
-  const inProgress = step > 0 || utilsOpen || exportOpen
+  // Only inside a utility, not on the list of them: that has nothing to lose.
+  const [utilBusy, setUtilBusy] = useState(false)
+  const inProgress = step > 0 || utilBusy || exportOpen
   // Where the header says we are; the utilities say it themselves.
   const onMenu = !utilsOpen && !exportOpen && step === 0
   usePageTrail({
@@ -254,7 +256,7 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
 
   return (
     <div className={PAGE_CLASS}>
-      {utilsOpen && <UtilsPage onBack={() => setUtilsOpen(false)} />}
+      {utilsOpen && <UtilsPage onBack={() => setUtilsOpen(false)} onBusyChange={setUtilBusy} />}
       {exportOpen && <ExportClassificationsPage onBack={() => setExportOpen(false)} />}
       <div className={utilsOpen || exportOpen ? 'hidden' : ''}>
         {/* Step indicator — not on the first screen: nothing has started yet */}

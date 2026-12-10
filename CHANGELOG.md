@@ -47,6 +47,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   or move them to another computer, and restoring one. Passwords are never in it.
 
 #### Fixed
+- **No warning when leaving the list of utilities**: going to the Menu from Utilities asked "Leave this task?" though nothing was under way. It asks only inside a utility.
 - Comparing a subject set with Trapper lists its subjects again when the subject set has changed since its own validation (#120); two reports made in the same second no longer take the same id (#121); `IdLists` always holds sets (#122).
 - The link to the report of an upload (**Download the manifest**) shows again: the page stopped reading the stream at its `done` line and never got the one that says the report.
 - The command line takes only ASCII digits as ids: `1²` made it fail and `٣` was read as 3.

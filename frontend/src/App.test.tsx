@@ -45,4 +45,21 @@ describe('App', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Skip for now' }))
     expect(await screen.findByRole('button', { name: /get started/i })).toBeInTheDocument()
   })
+
+  it('does not ask before leaving the list of utilities, but does inside one', async () => {
+    mockedApi.getSettings.mockResolvedValue({ ...APP_SETTINGS, GENERAL: { ...APP_SETTINGS.GENERAL, show_welcome: false } })
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: /utilities/i }))
+    expect(await screen.findByRole('heading', { name: 'Utilities' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Menu' }))
+    expect(confirm).not.toHaveBeenCalled()
+    expect(await screen.findByText(/what do you want to do/i)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: /utilities/i }))
+    await userEvent.click(await screen.findByRole('button', { name: /initial setup/i }))
+    await userEvent.click(screen.getByRole('button', { name: 'Menu' }))
+    expect(confirm).toHaveBeenCalledTimes(1)
+    confirm.mockRestore()
+  })
 })
