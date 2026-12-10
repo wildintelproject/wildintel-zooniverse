@@ -79,8 +79,8 @@ then the two tasks. Close it with its cross, the background or <kbd>Esc</kbd>.
 
 ![The Quick guide](img/screenshots/quick-guide.png){ loading=lazy }
 
-The top bar has the app's name — click it to go back to the first page (it asks first if something
-is under way; what was saved can be resumed from there) — **? Help** — this documentation, in a new
+The top bar has the app's name — click it to go back to the first page (what was saved can be
+resumed from there) — **? Help** — this documentation, in a new
 browser tab — the **⚙️ settings** button, and the light/dark mode switch.
 
 ## 3. Settings

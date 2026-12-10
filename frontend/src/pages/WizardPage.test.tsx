@@ -130,14 +130,11 @@ describe('WizardPage', () => {
     expect(screen.getByText('What do you want to do?').closest('.hidden')).toBeNull()
   })
 
-  it('says when it has something under way, and shows no step indicator on the task choice', async () => {
-    const onProgressChange = vi.fn()
-    render(<WizardPage onProgressChange={onProgressChange} />)
-    expect(onProgressChange).toHaveBeenLastCalledWith(false)
+  it('shows no step indicator on the task choice', async () => {
+    render(<WizardPage />)
     expect(screen.queryByText('Filters')).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: /upload images to zooniverse/i }))
-    expect(onProgressChange).toHaveBeenLastCalledWith(true)
     // The indicator starts at Source — the task choice isn't one of its steps.
     expect(screen.getByText('Source')).toBeInTheDocument()
     expect(screen.queryByText('Task')).not.toBeInTheDocument()

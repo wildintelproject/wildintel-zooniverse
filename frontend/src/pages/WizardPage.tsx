@@ -59,8 +59,6 @@ interface Props {
   /** A session left unfinished by an earlier run (see ResumeSessionsPage) —
    * the wizard lands on the step after the one it had reached. */
   resumeSession?: SessionSummary
-  /** Whether there is something under way that going to the first page would leave. */
-  onProgressChange?: (active: boolean) => void
 }
 
 /** What the media lists say, in a line. */
@@ -72,7 +70,7 @@ function mediaListsSummary(lists: { include: number[] | null; exclude: number[] 
   return parts.length ? parts.join(' · ') : 'No list: every image that passes the filters'
 }
 
-export default function WizardPage({ resumeSession, onProgressChange }: Props) {
+export default function WizardPage({ resumeSession }: Props) {
   const expert = useExpert()
   // The Filters step is for experts: in normal mode the settings' criteria apply.
   const visibleSteps = [1, 2, 3, 4, 5].filter((n) => expert || n !== 3)
@@ -115,10 +113,6 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
   // Likewise the Retrieve classifications task — a page of its own.
   const [exportOpen, setExportOpen] = useState(false)
 
-  // Past the task choice, or in a screen of its own: leaving would lose it (a saved session can be resumed).
-  // Only inside a utility, not on the list of them: that has nothing to lose.
-  const [utilBusy, setUtilBusy] = useState(false)
-  const inProgress = step > 0 || utilBusy || exportOpen
   // Where the header says we are; the utilities say it themselves.
   const onMenu = !utilsOpen && !exportOpen && step === 0
   usePageTrail({
@@ -129,7 +123,6 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
   })
   // The menu is the first step of every path, and the only one of its own.
   useTrail(onMenu ? [{ label: 'Menu', icon: TRAIL_ICONS.menu }] : null)
-  useEffect(() => { onProgressChange?.(inProgress) }, [inProgress, onProgressChange])
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -256,7 +249,7 @@ export default function WizardPage({ resumeSession, onProgressChange }: Props) {
 
   return (
     <div className={PAGE_CLASS}>
-      {utilsOpen && <UtilsPage onBack={() => setUtilsOpen(false)} onBusyChange={setUtilBusy} />}
+      {utilsOpen && <UtilsPage onBack={() => setUtilsOpen(false)} />}
       {exportOpen && <ExportClassificationsPage onBack={() => setExportOpen(false)} />}
       <div className={utilsOpen || exportOpen ? 'hidden' : ''}>
         {/* Step indicator — not on the first screen: nothing has started yet */}
