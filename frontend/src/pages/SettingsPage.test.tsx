@@ -45,7 +45,7 @@ describe('SettingsPage', () => {
     expect(screen.getByLabelText('Password')).toHaveValue('')
     expect(screen.getByText(/a password is saved — leave it blank to keep it/i)).toBeInTheDocument()
 
-    await section('Zooniverse')
+    await section('Citizen Science')
     expect(screen.queryByLabelText('URL')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Attempts per upload')).toHaveValue('5')
     expect(screen.getByText(/no password saved yet/i)).toBeInTheDocument()
@@ -63,7 +63,7 @@ describe('SettingsPage', () => {
     const workers = screen.getByLabelText('Parallel downloads')
     await userEvent.clear(workers)
     await userEvent.type(workers, '8')
-    await section('Zooniverse')
+    await section('Citizen Science')
     await userEvent.type(screen.getByLabelText('Username'), 'bob')
     await userEvent.type(screen.getByLabelText('Password'), 'pw')
     await userEvent.type(screen.getByLabelText('Folder'), '  ~/exports  ')
@@ -84,7 +84,7 @@ describe('SettingsPage', () => {
       SEQUENCES: { ...APP_SETTINGS.SEQUENCES, remove_middle_vehicles: true },
     })
     expect(await screen.findByText('Settings saved.')).toBeInTheDocument()
-    await section('Zooniverse')
+    await section('Citizen Science')
     // The password isn't kept in the form once saved.
     expect(screen.getByLabelText('Password')).toHaveValue('')
   })
@@ -278,7 +278,7 @@ describe('SettingsPage', () => {
   it('tests the Zooniverse connection with what is typed, without saving it', async () => {
     mockedApi.zooniverseTestConnection.mockResolvedValue({ ok: true, login: 'alice', display_name: 'Alice Smith' })
     render(<SettingsPage onClose={vi.fn()} />)
-    await section('Zooniverse')
+    await section('Citizen Science')
 
     await userEvent.type(await screen.findByLabelText('Password'), 's3cret')
     await userEvent.click(screen.getByRole('button', { name: 'Test connection' }))
@@ -315,7 +315,7 @@ describe('SettingsPage', () => {
     await section('Trapper')
     expect(screen.queryByLabelText('Parallel downloads')).not.toBeInTheDocument()
     expect(screen.getByLabelText('URL')).toBeInTheDocument()
-    await section('Zooniverse')
+    await section('Citizen Science')
     expect(screen.queryByLabelText('Parallel uploads')).not.toBeInTheDocument()
   })
 
@@ -324,7 +324,7 @@ describe('SettingsPage', () => {
     await screen.findByRole('radiogroup', { name: 'Mode' })
     await section('Trapper')
     await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Research project' }), '12')
-    await section('Zooniverse')
+    await section('Citizen Science')
     await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Zooniverse project' }), '345')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 

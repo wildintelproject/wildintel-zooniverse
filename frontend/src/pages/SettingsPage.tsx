@@ -225,7 +225,7 @@ const MODES: { value: 'normal' | 'expert'; label: string; hint: string }[] = [
 const SECTIONS: { id: SectionId; label: string; icon: () => ReactNode }[] = [
   { id: 'general', label: 'General', icon: SlidersIcon },
   { id: 'trapper', label: 'Trapper', icon: CameraIcon },
-  { id: 'zooniverse', label: 'Zooniverse', icon: GlobeIcon },
+  { id: 'zooniverse', label: 'Citizen Science', icon: GlobeIcon },
   { id: 'sequences', label: 'Sequences', icon: LayersIcon },
   { id: 'backup', label: 'Backup', icon: DownloadIcon },
   { id: 'reports', label: 'Reports', icon: ReportsIcon },
@@ -256,6 +256,21 @@ function Row({ label, description, children }: { label: string; description?: Re
       </div>
       <div className="space-y-3 min-w-0">{children}</div>
     </div>
+  )
+}
+
+/** A card of settings: its blocks one under the other, each with its title and what it is for — as wildintel-uploader's. */
+function SettingsCard({ children }: { children: ReactNode }) {
+  return <div className="divide-y divide-zinc-200 dark:divide-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 px-6">{children}</div>
+}
+
+function CardBlock({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="py-5" aria-label={title}>
+      <h6 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{title}</h6>
+      {description && <p className={`${hintClass} mt-1 max-w-prose leading-relaxed`}>{description}</p>}
+      <div className="mt-4 max-w-2xl space-y-3">{children}</div>
+    </section>
   )
 }
 
@@ -823,8 +838,17 @@ export default function SettingsPage({ onClose }: Props) {
         )}
 
         {draft && saved && section === 'zooniverse' && (
-          <div className="divide-y divide-zinc-200/60 dark:divide-zinc-800/60">
-            <Row label="Account" description={passwordHint(saved.ZOONIVERSE.has_password)}>
+          <div className="space-y-5 pt-5">
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">The citizen-science platforms the images can be uploaded to. Pick one to set it up. Zooniverse is the only one for now; others may come in a future version.</p>
+            <div role="tablist" aria-label="Citizen-science platforms" className="flex flex-wrap gap-2">
+              <button type="button" role="tab" aria-selected="true"
+                      className="inline-flex h-10 items-center gap-2 rounded-lg border border-blue-500 bg-blue-50 px-4 text-sm font-medium text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
+                Zooniverse
+                <span aria-hidden="true" title="Used" className="h-2 w-2 rounded-full bg-emerald-500" />
+              </button>
+            </div>
+            <SettingsCard>
+            <CardBlock title="Account" description={passwordHint(saved.ZOONIVERSE.has_password)}>
               <TextBox label="Username" value={draft.zooUser} onChange={(v) => set('zooUser', v)} />
               <TextBox label="Password" type="password" value={draft.zooPassword} onChange={(v) => set('zooPassword', v)} />
               <TestConnectionButton
@@ -837,21 +861,21 @@ export default function SettingsPage({ onClose }: Props) {
                   return `Connected as ${result.display_name || result.login}.`
                 }}
               />
-            </Row>
-            <Row label="Default project" description="The wizard chooses it by itself, from the account above.">
+            </CardBlock>
+            <CardBlock title="Default project" description="The wizard chooses it by itself, from the account above.">
               <DefaultProjectPicker
                 label="Zooniverse project" value={draft.defaultZooniverseProject} onChange={(v) => set('defaultZooniverseProject', v)}
                 hint="Chosen on the Zooniverse step; you can still pick another."
                 load={async () => (await api.zooniverseProjects({ username: '', password: '' })).results
                   .map((p) => ({ value: String(p.id), label: p.display_name }))}
               />
-            </Row>
-            {expert && <Row label="Transfers" description="How images are uploaded to Zooniverse — and downloaded from it by Download subject sets (Utils). Each retry waits twice as long as the one before.">
+            </CardBlock>
+            {expert && <CardBlock title="Transfers" description="How images are uploaded to Zooniverse — and downloaded from it by Download subject sets (Utils). Each retry waits twice as long as the one before.">
               <NumberBox label="Parallel uploads" value={draft.uploadWorkers} limits={LIMITS.workers} onChange={text('uploadWorkers')} unit="at once — downloads too" />
               <NumberBox label="Attempts per upload" value={draft.uploadAttempts} limits={LIMITS.attempts} onChange={text('uploadAttempts')} unit="including the first — per download too" />
               <NumberBox label="Seconds between retries" value={draft.uploadDelay} limits={LIMITS.delay} onChange={text('uploadDelay')} unit="before the first retry" />
-            </Row>}
-            <Row label="Classifications export" description="The CSV of observations Retrieve classifications writes for Trapper's import.">
+            </CardBlock>}
+            <CardBlock title="Classifications export" description="The CSV of observations Retrieve classifications writes for Trapper's import.">
               <TextBox label="Folder" mono value={draft.exportOutputDir} placeholder="Blank: “exports” in the app’s documents folder" onChange={(v) => set('exportOutputDir', v)} />
               <BoxField label="Classified by" error={draft.exportClassifiedBy.trim() ? null : 'Who the observations are classified by, in Trapper.'}>
                 <input
@@ -861,7 +885,8 @@ export default function SettingsPage({ onClose }: Props) {
               </BoxField>
               <NumberBox label="Largest CSV" value={draft.exportMaxSizeMb} limits={LIMITS.fileSizeMb} onChange={text('exportMaxSizeMb')} unit="MB — bigger exports are split" />
               <NumberBox label="Import timeout" value={draft.exportImportTimeout} limits={LIMITS.importTimeout} onChange={text('exportImportTimeout')} unit="seconds Trapper has to import each CSV" />
-            </Row>
+            </CardBlock>
+            </SettingsCard>
           </div>
         )}
 
