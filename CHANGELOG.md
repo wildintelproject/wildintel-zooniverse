@@ -48,6 +48,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   or move them to another computer, and restoring one. Passwords are never in it.
 
 #### Fixed
+- **Environment variables are no longer written into `settings.toml`**: a `WILDINTEL_ZOONIVERSE_*` variable (a password, say) overrides a setting when it is read, but saving anything from the settings page, the credentials of a connection test, the welcome page switch, `config set` or restoring a backup copied it into the file. What is saved now starts from the file alone.
+- **The title of the folder dialog** is passed to the macOS and Windows dialogs as an argument and a variable, not written into their scripts.
 - **No browser dialog when leaving a task**: the app's name and the Menu step of the path go where they say, as in wildintel-uploader, with no "Leave this task?" box. What an upload saved can still be resumed from the first page.
 - Comparing a subject set with Trapper lists its subjects again when the subject set has changed since its own validation (#120); two reports made in the same second no longer take the same id (#121); `IdLists` always holds sets (#122).
 - The link to the report of an upload (**Download the manifest**) shows again: the page stopped reading the stream at its `done` line and never got the one that says the report.

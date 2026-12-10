@@ -1,11 +1,13 @@
 # settings — settings.toml and its configs
 
 The app's settings, in TOML files of the user's config folder: the default one, any extra config, and which one is in
-use. A `WILDINTEL_ZOONIVERSE_*` variable of the environment overrides a setting.
+use. A `WILDINTEL_ZOONIVERSE_*` variable of the environment overrides a setting — when it is read (`load`), never when it
+is saved: what is changed and written again starts from `load_saved`, the file alone, so a variable (a password, say) is
+not copied into `settings.toml`.
 
 ## Its contract
 
-`SettingsService` (`domain/ports.py`): `load`, `save`, `replace`, `set_show_welcome`, `set_default_research_project`, `defaults`, `from_data`,
+`SettingsService` (`domain/ports.py`): `load`, `load_saved`, `save`, `replace`, `set_show_welcome`, `set_default_research_project`, `defaults`, `from_data`,
 `to_data`, `secret_fields`, `active_config_id`, `active_config_file`, `list_configs`, `create_config`,
 `set_active_config`, `config_file_for`, `config_path`.
 

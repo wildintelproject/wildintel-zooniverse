@@ -55,6 +55,18 @@ def test_macos_uses_osascript():
     assert run.call_args[0][0][0] == "osascript"
 
 
+EVIL = "x\" & (do shell script \"touch /tmp/pwned\") & \"y' ; Remove-Item -Recurse C:\\"
+
+
+def test_macos_title_is_an_argument_never_part_of_the_script():
+    with patch("wildintel_zooniverse.shared.desktop.platform.system", return_value="Darwin"), \
+         patch("wildintel_zooniverse.shared.desktop.subprocess.run", return_value=_run(0, "/Users/me/x\n")) as run:
+        fp.pick_folder(EVIL)
+    command = run.call_args[0][0]
+    assert command[-1] == EVIL                              # the last argument: osascript gives it to the script as argv
+    assert all(EVIL not in part for part in command[:-1])   # and it is in none of the script's lines
+
+
 def test_macos_cancelling_returns_none():
     with patch("wildintel_zooniverse.shared.desktop.platform.system", return_value="Darwin"), \
          patch("wildintel_zooniverse.shared.desktop.subprocess.run", return_value=_run(1)):
@@ -68,6 +80,14 @@ def test_windows_uses_powershell():
          patch("wildintel_zooniverse.shared.desktop.subprocess.run", return_value=_run(0, "C:\\me\\DONA_01\r\n")) as run:
         assert fp.pick_folder("Pick one") == "C:\\me\\DONA_01"
     assert run.call_args[0][0][0] == "powershell"
+
+
+def test_windows_title_is_a_variable_never_part_of_the_script():
+    with patch("wildintel_zooniverse.shared.desktop.platform.system", return_value="Windows"), \
+         patch("wildintel_zooniverse.shared.desktop.subprocess.run", return_value=_run(0, "C:\\me\n")) as run:
+        fp.pick_folder(EVIL)
+    assert all(EVIL not in part for part in run.call_args[0][0])
+    assert run.call_args[1]["env"]["WILDINTEL_DIALOG_TITLE"] == EVIL
 
 
 def test_windows_failure_raises():

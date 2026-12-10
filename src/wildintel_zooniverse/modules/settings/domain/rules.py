@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
+from dataclasses import fields
 
 from wildintel_zooniverse.modules.settings.domain.models import Settings
 
@@ -53,6 +54,17 @@ def keep_what_is_saved(new: Settings, saved: Settings, secrets: dict[str, list[s
         for name in BLANK_IS_NONE:
             if hasattr(new_section, name) and not getattr(new_section, name):
                 setattr(new_section, name, None)
+
+
+def keep_what_is_in_the_file(new: Settings, shown: Settings, saved: Settings) -> None:
+    """Before saving what the settings page sends: a field sent back exactly as it was shown (`shown`: the settings with
+    the environment's variables) was not changed by the user, so what the file has (`saved`) stays — an environment
+    variable is never written into it. `new` is changed in place."""
+    for section in fields(new):
+        new_section, shown_section, saved_section = (getattr(x, section.name) for x in (new, shown, saved))
+        for field in fields(new_section):
+            if getattr(new_section, field.name) == getattr(shown_section, field.name):
+                setattr(new_section, field.name, getattr(saved_section, field.name))
 
 
 class InvalidSettings(ValueError):

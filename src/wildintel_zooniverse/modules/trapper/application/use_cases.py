@@ -44,7 +44,7 @@ class TrapperUseCases(TrapperService):
         return resolved  # type: ignore[return-value]
 
     def save_credentials(self, url: str, username: str, password: str) -> None:
-        settings = self._settings.load()
+        settings = self._settings.load_saved()
         settings.TRAPPER.base_url = url
         settings.TRAPPER.user_name = username
         settings.TRAPPER.user_password = password

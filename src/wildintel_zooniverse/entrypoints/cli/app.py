@@ -108,7 +108,7 @@ def config_set(
 ) -> None:
     """Change one setting."""
     section, _, field = key.partition(".")
-    settings = config.load_settings()
+    settings = config.load_saved_settings()
     data = asdict(settings)
     if section not in data or field not in data[section]:
         raise fail(f"No setting {key}. See: wildintel-zooniverse config show")
