@@ -674,6 +674,27 @@ For each subject it shows the Trapper image it is, the subject sets it's in and 
 `--metadata` adds all its metadata. Ids that don't exist, or aren't visible to you, are listed
 apart.
 
+### dump-source
+
+<div class="termy">
+
+```console
+$ wildintel-zooniverse dump-source --split -o source.txt
+✔ source-001.txt — 249.8 KB
+✔ source-002.txt — 245.9 KB
+✔ source-003.txt — 98.9 KB
+```
+
+</div>
+
+Writes the app's source code — what hangs from `src/wildintel_zooniverse`, one file after another, each
+under a `FILE: wildintel_zooniverse/…` heading — to a text file (`-o`, `source.txt` by default). It is for
+reading the code whole, or for handing it to something that takes files of a limited size.
+
+With `--split` it goes into files of at most 250 KB (`--max-kb` changes the size), named
+`source-001.txt`, `source-002.txt`…. A source file goes whole into a part when it fits; one bigger than
+the limit is cut at line ends. Compiled files and binaries are left out.
+
 ## 8. Id lists
 
 Options that take ids — `--media`, `--exclude-media`, `--white-list`, `--black-list` and the
