@@ -12,7 +12,7 @@ import Combobox from '../components/Combobox'
 import FieldLabel from '../components/FieldLabel'
 import TrapperImportPanel from '../components/TrapperImportPanel'
 import { formatAgo, formatBytes, formatDateTime, formatDuration } from '../lib/format'
-import { useExpert } from '../lib/preferences'
+import { useExpert, usePreferences } from '../lib/preferences'
 import { PlanCard, selectionRows, type Row } from '../components/RunSummary'
 import TrapperSelectionForm from '../components/TrapperSelectionForm'
 import Step from '../components/WizardStep'
@@ -323,6 +323,7 @@ function ExportClassifications({ onBack, onAgain }: Props & { onAgain: () => voi
   )
   // Normal mode doesn't ask which export to use: the available one, or a new one when there is none.
   const expert = useExpert()
+  const { defaultZooniverseWorkflow } = usePreferences()
   const [regenerate, setRegenerate] = useState(false)
   const [selection, setSelection] = useState<TrapperSelection | null>(null)
   const [saveZooAsked, setSaveZoo] = useState(true)
@@ -363,9 +364,15 @@ function ExportClassifications({ onBack, onAgain }: Props & { onAgain: () => voi
     let cancelled = false
     setWorkflows({ items: [], loading: true, error: null })
     api.zooniverseWorkflows(creds, projectId)
-      .then(({ results }) => { if (!cancelled) setWorkflows({ items: results, loading: false, error: null }) })
+      .then(({ results }) => {
+        if (cancelled) return
+        setWorkflows({ items: results, loading: false, error: null })
+        // The workflow of the settings, if it is one of this project's: the form starts with it chosen.
+        if (defaultZooniverseWorkflow && results.some((w) => w.id === defaultZooniverseWorkflow)) setWorkflowId(String(defaultZooniverseWorkflow))
+      })
       .catch((e) => { if (!cancelled) setWorkflows({ items: [], loading: false, error: e instanceof Error ? e.message : 'Could not load them.' }) })
     return () => { cancelled = true }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- when the project changes, not when the default does
   }, [projectId, creds])
 
   // The chosen workflow's latest export.

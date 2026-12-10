@@ -11,7 +11,7 @@ import { APP_SETTINGS } from '../test/fixtures'
 vi.mock('../api', () => ({
   api: {
     getSettings: vi.fn(), saveSettings: vi.fn(), clearLog: vi.fn(),
-    trapperResearchProjects: vi.fn(), zooniverseProjects: vi.fn(), checkForUpdate: vi.fn(), checkVersion: vi.fn(), trapperTestConnection: vi.fn(), zooniverseTestConnection: vi.fn(), configs: vi.fn(), addConfig: vi.fn(), activateConfig: vi.fn(), openConfigFolder: vi.fn(), listReports: vi.fn(),
+    trapperResearchProjects: vi.fn(), zooniverseProjects: vi.fn(), zooniverseWorkflows: vi.fn(), checkForUpdate: vi.fn(), checkVersion: vi.fn(), trapperTestConnection: vi.fn(), zooniverseTestConnection: vi.fn(), configs: vi.fn(), addConfig: vi.fn(), activateConfig: vi.fn(), openConfigFolder: vi.fn(), listReports: vi.fn(),
   },
 }))
 
@@ -23,6 +23,10 @@ beforeEach(() => {
   mockedApi.checkVersion.mockResolvedValue({ current: '0.1.0' })
   mockedApi.trapperResearchProjects.mockResolvedValue({ results: [{ pk: 12, name: 'Doñana', acronym: 'DON' }, { pk: 13, name: 'Sierra Nevada' }] })
   mockedApi.zooniverseProjects.mockResolvedValue({ results: [{ id: 345, display_name: 'Doñana camera traps', slug: 'u/dona' }] })
+  mockedApi.zooniverseWorkflows.mockResolvedValue({ results: [
+    { id: 29186, display_name: 'Doñana National Park', active: true, exportable: true },
+    { id: 5, display_name: 'Old test workflow', active: false, exportable: false },
+  ] })
   mockedApi.saveSettings.mockImplementation(async (update) => ({
     GENERAL: { ...APP_SETTINGS.GENERAL, ...update.GENERAL },
     TRAPPER: { ...APP_SETTINGS.TRAPPER, ...update.TRAPPER },
@@ -78,7 +82,7 @@ describe('SettingsPage', () => {
         download_workers: 8, download_attempts: 5, download_retry_delay: 15,
       },
       ZOONIVERSE: {
-        user_name: 'bob', user_password: 'pw', default_project: null, upload_workers: 4, upload_attempts: 5, upload_retry_delay: 30,
+        user_name: 'bob', user_password: 'pw', default_project: null, default_workflow: null, upload_workers: 4, upload_attempts: 5, upload_retry_delay: 30,
         export_classified_by: 'zooniverse@wildintel-project.org', export_max_file_size_mb: 1.5, export_import_timeout: 600, export_output_dir: '~/exports',
       },
       SEQUENCES: { ...APP_SETTINGS.SEQUENCES, remove_middle_vehicles: true },
@@ -330,6 +334,28 @@ describe('SettingsPage', () => {
 
     const update = mockedApi.saveSettings.mock.calls[0][0]
     expect([update.TRAPPER.default_research_project, update.ZOONIVERSE.default_project]).toEqual([12, 345])
+  })
+
+  it('chooses a default workflow of the default project, and clears it when the project changes', async () => {
+    render(<SettingsPage onClose={vi.fn()} />)
+    await screen.findByRole('radiogroup', { name: 'Mode' })
+    await section('Citizen Science')
+    // a workflow belongs to a project: without one it cannot be chosen
+    expect(await screen.findByRole('combobox', { name: 'Zooniverse workflow' })).toBeDisabled()
+    expect(screen.getByText(/choose a project first/i)).toBeInTheDocument()
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Zooniverse project' }), '345')
+    const workflow = screen.getByRole('combobox', { name: 'Zooniverse workflow' })
+    await waitFor(() => expect(workflow).toBeEnabled())
+    expect(mockedApi.zooniverseWorkflows).toHaveBeenCalledWith({ username: '', password: '' }, 345)
+    await userEvent.selectOptions(workflow, '29186')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(mockedApi.saveSettings.mock.calls[0][0].ZOONIVERSE).toMatchObject({ default_project: 345, default_workflow: 29186 })
+
+    // no project, no workflow
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Zooniverse project' }), '')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(mockedApi.saveSettings.mock.calls[1][0].ZOONIVERSE).toMatchObject({ default_project: null, default_workflow: null })
   })
 
   it('keeps a saved default project the account no longer lists, and says when the list could not load', async () => {

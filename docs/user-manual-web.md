@@ -158,7 +158,8 @@ The platforms the images are uploaded to, as tabs with a dot that says it is in 
 | Setting | What it is |
 |---|---|
 | Username, password | The Zooniverse account — as for Trapper. |
-| Default project | The project the wizard chooses by itself on the Zooniverse step, from the account's list. You can still pick another. |
+| Default project | The project every form that asks for a Zooniverse project starts with — the Zooniverse step of Upload images, Retrieve classifications and the Utilities that pick a project — from the account's list. You can still pick another. |
+| Default workflow | One of the default project's workflows: Retrieve classifications starts with it chosen. Choosing another project clears it, because a workflow belongs to one project. |
 | Parallel uploads *(expert)* | Images uploaded to Zooniverse at once (4). Also used by Download subject sets and Update metadata. |
 | Attempts per upload *(expert)* | Including the first try (5). |
 | Seconds between retries *(expert)* | Before the first retry (30). |

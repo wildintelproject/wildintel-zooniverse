@@ -330,6 +330,9 @@ class ZooniverseSettingsBody(BaseModel):
     default_project: Optional[int] = Field(
         default=None, gt=0, description="The project the wizard chooses by itself, by its id. (ZOONIVERSE.default_project)",
     )
+    default_workflow: Optional[int] = Field(
+        default=None, gt=0, description="The workflow of that project the forms choose by themselves, by its id. (ZOONIVERSE.default_workflow)",
+    )
     upload_workers: int = Field(default=4, ge=1, le=32, description="Images uploaded at once. (ZOONIVERSE.upload_workers)")
     upload_attempts: int = Field(default=5, ge=1, le=20, description="Attempts per upload. (ZOONIVERSE.upload_attempts)")
     upload_retry_delay: int = Field(

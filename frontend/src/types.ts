@@ -291,6 +291,7 @@ export interface AppSettings {
     has_password: boolean
     /** The project the wizard picks by itself (its id). */
     default_project: number | null
+    default_workflow: number | null
     upload_workers: number
     upload_attempts: number
     upload_retry_delay: number

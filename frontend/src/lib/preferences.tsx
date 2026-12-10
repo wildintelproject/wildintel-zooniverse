@@ -11,6 +11,8 @@ export interface Preferences {
   defaultResearchProject: number | null
   /** The Zooniverse project the wizard picks, by its id. */
   defaultZooniverseProject: number | null
+  /** The workflow of that project the forms pick, by its id. */
+  defaultZooniverseWorkflow: number | null
   /** Whether a Trapper account is saved, so its projects can be listed. */
   trapperConfigured: boolean
 }
@@ -20,7 +22,7 @@ export type PreferencesValue = Preferences & { reload?: () => void }
 
 /** Without the settings (not read yet, or they failed) every option is shown, as it always was. */
 export const SHOW_EVERYTHING: Preferences = {
-  mode: 'expert', defaultResearchProject: null, defaultZooniverseProject: null, trapperConfigured: false,
+  mode: 'expert', defaultResearchProject: null, defaultZooniverseProject: null, defaultZooniverseWorkflow: null, trapperConfigured: false,
 }
 
 /** Preferences for a test or a story: what is not said is as in SHOW_EVERYTHING. */
@@ -31,6 +33,7 @@ export function preferencesOf(settings: AppSettings): Preferences {
     mode: settings.GENERAL.mode,
     defaultResearchProject: settings.TRAPPER.default_research_project,
     defaultZooniverseProject: settings.ZOONIVERSE.default_project,
+    defaultZooniverseWorkflow: settings.ZOONIVERSE.default_workflow,
     trapperConfigured: Boolean(settings.TRAPPER.base_url && settings.TRAPPER.user_name && settings.TRAPPER.has_password),
   }
 }

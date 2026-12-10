@@ -50,6 +50,8 @@ class ZooniverseSettings:
     user_password: str | None = None
     # the project the wizard chooses by itself, by its id
     default_project: int | None = None
+    # the workflow it chooses, by its id: one of the default project's
+    default_workflow: int | None = None
     upload_workers: int = 4
     upload_attempts: int = 5
     upload_retry_delay: int = 30

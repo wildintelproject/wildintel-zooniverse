@@ -106,6 +106,28 @@ async function reachSummary() {
 }
 
 describe('ExportClassificationsPage', () => {
+  it("starts with the settings' default project and workflow chosen", async () => {
+    render(
+      <PreferencesContext.Provider value={preferencesWith({ defaultZooniverseProject: 30567, defaultZooniverseWorkflow: 29186 })}>
+        <ExportClassificationsPage onBack={vi.fn()} />
+      </PreferencesContext.Provider>,
+    )
+    expect(await screen.findByRole('button', { name: 'Let go of European Camera Trap Project' })).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() => expect(screen.getByLabelText('Workflow')).toHaveDisplayValue(/Doñana National Park \(#29186\)/))
+    expect(await screen.findByRole('radio', { name: /use the available export/i })).toBeChecked()
+  })
+
+  it('leaves the workflow to be chosen when the default is not one of the project’s', async () => {
+    render(
+      <PreferencesContext.Provider value={preferencesWith({ defaultZooniverseProject: 30567, defaultZooniverseWorkflow: 777 })}>
+        <ExportClassificationsPage onBack={vi.fn()} />
+      </PreferencesContext.Provider>,
+    )
+    await screen.findByRole('button', { name: 'Let go of European Camera Trap Project' })
+    await waitFor(() => expect(mockedApi.zooniverseWorkflows).toHaveBeenCalled())
+    expect(screen.getByLabelText('Workflow')).toHaveDisplayValue('')
+  })
+
   it("lists the project's workflows, only those it can vote enabled, and its latest export", async () => {
     render(<ExportClassificationsPage onBack={vi.fn()} />)
     await chooseWorkflow()

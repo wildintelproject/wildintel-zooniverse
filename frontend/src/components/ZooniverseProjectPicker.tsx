@@ -8,6 +8,7 @@ import type { ZooniverseCredentials } from '../api'
 import PickTable, { LabelFrame, PickedTick } from './PickTable'
 import ErrorText from './ErrorText'
 import FieldLabel from './FieldLabel'
+import { usePreferences } from '../lib/preferences'
 import type { ZooniverseProject, ZooniverseSubjectSet } from '../types'
 
 const inputClass = 'w-full px-3 py-2 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono'
@@ -88,6 +89,7 @@ export default function ZooniverseProjectPicker({ title, disabled = false, loadS
   const [projects, setProjects] = useState<ZooniverseProject[]>([])
   const [projectId, setProjectId] = useState('')
   const [subjectSets, setSubjectSets] = useState<ZooniversePick['subjectSets']>({ items: [], loading: false, error: null })
+  const { defaultZooniverseProject } = usePreferences()
 
   // With the saved connection the credentials stay blank — the backend
   // falls back to the configuration's — and the projects load right away.
@@ -100,11 +102,14 @@ export default function ZooniverseProjectPicker({ title, disabled = false, loadS
         if (cancelled) return
         setProjects(results)
         setConn({ status: 'ok', message: '' })
+        // The project of the settings, if the account still has it: the form starts with it chosen.
+        if (defaultZooniverseProject && results.some((p) => p.id === defaultZooniverseProject)) void handleProjectChange(String(defaultZooniverseProject))
       })
       .catch((e) => {
         if (!cancelled) setConn({ status: 'error', message: e instanceof Error ? e.message : 'Could not load your Zooniverse projects.' })
       })
     return () => { cancelled = true }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once: the default is the starting point, not a lock
   }, [useSavedConnection])
 
   useEffect(() => {
