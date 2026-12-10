@@ -204,7 +204,7 @@ dropdown; the classification project, the collection and the deployments are tab
 button at the right of each switches to the table, or to its search field alone), with search, sorting and pages.
 
 1. **Research project**, **Classification project** and **Collection**. In normal mode the research project is the
-   default one, chosen with the selector at the top of the page (or in Settings → Trapper), and is not asked.
+   default one, chosen with the selector at the top of the page (or in Settings → Data sources), and is not asked.
 2. **Deployments** *(expert)* — all of the collection's deployments with images in it, each with how many
    it has there, in a table with search, sortable columns and pages, also as labels or as a search field alone.
    Keep **all**, or choose some with the boxes; the bar over the table picks all, none or the ones that match the
