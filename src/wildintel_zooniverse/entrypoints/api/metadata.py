@@ -19,7 +19,7 @@ from wildintel_zooniverse.entrypoints.api import problems
 from wildintel_zooniverse.entrypoints.api import zooniverse
 from wildintel_zooniverse.entrypoints.api import trapper
 from wildintel_zooniverse.entrypoints.api.api_schemas import UpdateMetadataRequest
-from wildintel_zooniverse.modules.metadata.domain.changes import TrapperSource
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSource
 from wildintel_zooniverse.modules.metadata.domain.ports import MetadataService
 from wildintel_zooniverse.shared.id_lists import IdLists
 from wildintel_zooniverse.shared.logging_setup import debugging

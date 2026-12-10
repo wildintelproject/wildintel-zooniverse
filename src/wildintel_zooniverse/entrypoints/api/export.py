@@ -26,7 +26,7 @@ from wildintel_zooniverse.entrypoints.api import trapper
 from wildintel_zooniverse.shared.desktop import open_folder
 from wildintel_zooniverse.entrypoints.api.api_schemas import ExportClassificationsRequest, ImportToTrapperRequest
 from wildintel_zooniverse.shared.logging_setup import debugging
-from wildintel_zooniverse.modules.classifications.domain.export import TrapperSource
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSource
 from wildintel_zooniverse.modules.classifications.domain.ports import ClassificationsExportService
 from wildintel_zooniverse.modules.reports.domain.ports import ReportsService
 from wildintel_zooniverse.modules.reports.domain.report import Recorder, selection_parameters

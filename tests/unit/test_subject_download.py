@@ -91,6 +91,42 @@ def test_each_subject_set_goes_into_a_folder_of_its_own(fake_zooniverse, tmp_pat
     assert sorted(p.name for p in (tmp_path / "9_Kittehs").iterdir()) == ["201_cat.jpg"]
 
 
+def test_the_listing_waits_for_the_downloads_instead_of_queueing_a_whole_subject_set(fake_zooniverse, monkeypatch, tmp_path: Path):
+    import threading
+    import time
+
+    from wildintel_zooniverse.modules.zooniverse.application.downloads import QUEUED_PER_WORKER
+
+    total = 150
+    listed = 0
+    finished = 0
+    lock = threading.Lock()
+    most_waiting = 0
+
+    def many(username, password, ss_id):
+        nonlocal listed, most_waiting
+        for n in range(total):
+            with lock:
+                listed += 1
+                most_waiting = max(most_waiting, listed - finished)
+            yield {"id": n, "url": f"https://panoptes/{n}.jpeg", "file_name": f"{n}_x.jpg"}
+
+    def slow_fetch(self, url, part):
+        nonlocal finished
+        time.sleep(0.005)
+        part.write_bytes(b"x")
+        with lock:
+            finished += 1
+
+    monkeypatch.setattr(zooniverse_api(), "iter_subjects", many)
+    monkeypatch.setattr(http_images.HttpImageSession, "fetch", slow_fetch)
+    lines = _ndjson(_client().post("/api/zooniverse/download-subject-sets", json={**CREDS, "subject_set_ids": [8], "output_dir": str(tmp_path)}))
+
+    assert sum(1 for line in lines if line["type"] == "subject" and line["status"] == "downloaded") == total
+    workers = 2  # the fixture's
+    assert most_waiting <= workers * QUEUED_PER_WORKER + workers  # the queue, and the ones being downloaded
+
+
 def test_each_download_says_when_it_starts(fake_zooniverse, tmp_path: Path):
     lines = _download(tmp_path, subject_set_ids=[9])
     assert [(e["type"], e.get("status")) for e in lines if e.get("subject_id") == 201] == [

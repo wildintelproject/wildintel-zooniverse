@@ -8,7 +8,8 @@ from abc import ABC, abstractmethod
 from collections.abc import Generator
 
 from wildintel_zooniverse.modules.metadata.domain.records import MetadataEvent
-from wildintel_zooniverse.modules.metadata.domain.changes import TrapperSource, UpdateSettings
+from wildintel_zooniverse.modules.metadata.domain.changes import UpdateSettings
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSource
 from wildintel_zooniverse.shared.id_lists import IdLists
 
 

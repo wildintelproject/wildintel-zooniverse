@@ -37,6 +37,15 @@ class TrapperSelection:
             raise ValueError("A selection needs at least one deployment.")
 
 
+@dataclass
+class TrapperSource:
+    """Where in Trapper the images of an export or of a metadata update are: its address, an account and what is selected."""
+    url: str
+    username: str
+    password: str
+    selection: TrapperSelection
+
+
 @dataclass(frozen=True)
 class UploadCriteria:
     """Which of the selection's images get uploaded (see sampling). The defaults are wildintel-tools' own."""

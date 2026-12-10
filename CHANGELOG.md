@@ -48,6 +48,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   or move them to another computer, and restoring one. Passwords are never in it.
 
 #### Fixed
+- **Download subject sets no longer queues a whole subject set**: the listing waits when the workers have four subjects each waiting, as the upload does, instead of queueing a hundred thousand at once.
+- **Report ids are stamped in UTC**, like the rest of their dates, so they sort by time when the clocks change.
+- `wzcli backend serve prod` starts one process, not two: the app keeps its state in memory.
+- `TrapperSource` (the address, the account and the selection of an export or a metadata update) is defined once, in the Trapper domain, not in two modules.
 - **Retrieve classifications reads the choices from the annotations' structure**, not from their text: an answer with a closing brace or a nested value used to end in a `SyntaxError` and stop the whole export. A choice without answers gets none instead of borrowing the next one's.
 - **A classifications export with a file but no address** is asked again with a clear message, instead of an `AssertionError`.
 - **Opening an export's folder with a relative path** looks inside the export folder, not in the server's working directory.

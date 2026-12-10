@@ -12,6 +12,7 @@ from collections.abc import Callable, Generator, Iterator
 from datetime import datetime
 from pathlib import Path
 
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSource
 from wildintel_zooniverse.modules.classifications.domain.records import ExportEvent, ExportState
 from wildintel_zooniverse.modules.classifications.domain import export as rules
 from wildintel_zooniverse.modules.classifications.domain import registry
@@ -62,7 +63,7 @@ class ClassificationsExportUseCases(ClassificationsExportService):
         return Path(saved).expanduser() if saved else self._documents_dir() / "exports"
 
     def export_stream(
-        self, zooniverse: tuple[str, str], workflow_id: int, trapper: rules.TrapperSource, output_dir: Path, *,
+        self, zooniverse: tuple[str, str], workflow_id: int, trapper: TrapperSource, output_dir: Path, *,
         regenerate: bool = False, save_zoo_annotations: bool = True, save_raw_export: bool = False,
         classified_by: str | None = None, max_file_size_mb: float | None = None,
     ) -> Generator[ExportEvent, None, None]:

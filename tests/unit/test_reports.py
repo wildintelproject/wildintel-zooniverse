@@ -125,3 +125,15 @@ def test_reports_made_in_the_same_second_get_different_ids(tmp_path):
             ids = list(pool.map(lambda i: files.keep({"kind": "upload", "title": f"run {i}", "rows": []}), range(40)))
     assert len(set(ids)) == 40
     assert len(list(tmp_path.glob("*.json"))) == 40
+
+
+def test_a_report_id_is_stamped_in_utc_so_it_sorts_by_time_whatever_the_clock_does(tmp_path):
+    from unittest.mock import patch
+
+    from wildintel_zooniverse.modules.reports.infrastructure.report_files import ReportFiles
+
+    files = ReportFiles(lambda: tmp_path)
+    with patch("wildintel_zooniverse.modules.reports.infrastructure.report_files.datetime") as clock:
+        clock.now.return_value.strftime.return_value = "20261025-013000"
+        files.keep({"kind": "upload", "title": "run", "rows": []})
+    clock.now.assert_called_once_with(timezone.utc)

@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import cast
 
 from wildintel_zooniverse.modules.metadata.domain.records import Change
-from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection, TrapperSource
 from wildintel_zooniverse.modules.zooniverse.domain.subjects import trapper_metadata
 from wildintel_zooniverse.shared.retry import RetryPolicy
 
@@ -33,10 +33,3 @@ class UpdateSettings:
     retry: RetryPolicy
 
 
-@dataclass
-class TrapperSource:
-    """The Trapper images the metadata is rebuilt from."""
-    url: str
-    username: str
-    password: str
-    selection: TrapperSelection
