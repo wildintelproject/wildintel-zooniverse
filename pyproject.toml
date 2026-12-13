@@ -7,7 +7,7 @@ where = ["src"]
 
 [project]
 name = "wildintel-zooniverse"
-version = "0.1.0"
+version = "0.2.0"
 description = "WildINTEL Zooniverse — web and command-line app to upload camera-trap images to Zooniverse and retrieve its classifications"
 readme = "README.md"
 license = "GPL-3.0-or-later"
