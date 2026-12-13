@@ -10,7 +10,7 @@ from pydantic import model_validator, BaseModel, Field, TypeAdapter
 
 from wildintel_zooniverse.modules.camtrapdp.domain import package as camtrap
 from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection as Selection
-from wildintel_zooniverse.modules.trapper.domain.selection import UploadCriteria as Criteria
+from wildintel_zooniverse.shared.sampling import UploadCriteria as Criteria
 from wildintel_zooniverse.modules.upload.domain.destination import ZooniverseDestination as Destination
 
 
@@ -104,7 +104,7 @@ class SaveSelectionRequest(BaseModel):
 
 
 class UploadCriteria(BaseModel):
-    """Which of the selection's images get uploaded — see modules.trapper.domain.sampling.
+    """Which of the selection's images get uploaded — see shared.sampling.
     The defaults are wildintel-tools' own."""
 
     # Seconds between two consecutive images that still keep them in the

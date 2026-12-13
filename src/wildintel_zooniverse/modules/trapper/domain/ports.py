@@ -10,9 +10,9 @@ from collections import Counter
 from collections.abc import Generator, Iterator
 from pathlib import Path
 
-from wildintel_zooniverse.modules.trapper.domain.records import ClassificationProject, CollectionInfo, ConnectionDefaults, ConnectionTest, DeploymentInfo, DeploymentSummary, ImportEvent, ResearchProject
-from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection, UploadCriteria
-from wildintel_zooniverse.modules.trapper.domain.sampling import Candidate, DeploymentSelection
+from wildintel_zooniverse.modules.trapper.domain.records import ClassificationProject, CollectionInfo, ConnectionDefaults, ConnectionTest, DeploymentInfo, ImportEvent, ResearchProject
+from wildintel_zooniverse.shared.sampling import DeploymentSummary, UploadCriteria, Candidate, DeploymentSelection
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection
 
 
 class TrapperService(ABC):

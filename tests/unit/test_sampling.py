@@ -1,11 +1,10 @@
 # SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Project: https://github.com/wildintelproject/wildintel-zooniverse
-"""modules.trapper.domain.sampling — the same image selection wildintel-tools makes."""
+"""shared.sampling — the same image selection wildintel-tools makes."""
 from datetime import datetime, timedelta
 
-from wildintel_zooniverse.modules.trapper.domain.selection import UploadCriteria
-from wildintel_zooniverse.modules.trapper.domain.sampling import Candidate, sample_sequence, select_deployment, split_sequences
+from wildintel_zooniverse.shared.sampling import UploadCriteria, Candidate, sample_sequence, select_deployment, split_sequences
 
 T0 = datetime(2024, 9, 4, 12, 0)
 

@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from wildintel_zooniverse.modules.trapper.domain.sampling import Candidate
+from wildintel_zooniverse.shared.sampling import Candidate
 from wildintel_zooniverse.modules.upload.domain.ports import Transfer, Transfers
 from wildintel_zooniverse.modules.zooniverse.domain.errors import ZooniverseRefused
 from wildintel_zooniverse.modules.zooniverse.domain.ports import ZooniverseService

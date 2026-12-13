@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Literal, NotRequired, TypedDict
 
-from wildintel_zooniverse.modules.trapper.domain.records import DeploymentSummary
+from wildintel_zooniverse.shared.sampling import DeploymentSummary
 from wildintel_zooniverse.shared.documents import Document
 
 

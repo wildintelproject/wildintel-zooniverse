@@ -29,7 +29,8 @@ from dataclasses import dataclass
 
 from wildintel_zooniverse.modules.validation.domain.records import DeploymentCounts, ExpectedImage, MediaSubjects, MetadataIssue, Report
 from wildintel_zooniverse.modules.zooniverse.domain.records import SubjectSetInfo
-from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection, UploadCriteria
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection
+from wildintel_zooniverse.shared.sampling import UploadCriteria
 from wildintel_zooniverse.modules.zooniverse.domain.subjects import trapper_metadata
 
 # wildintel-tools' own.

@@ -44,24 +44,3 @@ class TrapperSource:
     username: str
     password: str
     selection: TrapperSelection
-
-
-@dataclass(frozen=True)
-class UploadCriteria:
-    """Which of the selection's images get uploaded (see sampling). The defaults are wildintel-tools' own."""
-    # seconds between two consecutive images that still keep them in the same sequence
-    max_interval: int = 90
-    # images kept from each sequence: the first ones, one halfway to the last, and the last
-    images_per_sequence: int = 5
-    # only images with an observation other than "unclassified". Off by default: an unclassified image has no
-    # detections (below the approval threshold, or not processed yet), and leaving it out would shorten its sequence
-    only_classified: bool = False
-    # remove images with humans / vehicles from every sequence but a deployment's first and last
-    remove_middle_humans: bool = True
-    remove_middle_vehicles: bool = False
-    # a sequence left with only "empty" images is reduced to its second image — wildintel-tools' own
-    collapse_empty_sequences: bool = False
-
-    def __post_init__(self) -> None:
-        if self.max_interval < 1 or self.images_per_sequence < 1:
-            raise ValueError("The criteria's interval and images per sequence must be at least 1.")

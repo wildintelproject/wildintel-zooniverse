@@ -23,7 +23,8 @@ from wildintel_zooniverse.entrypoints.wiring.container import zooniverse_api
 from wildintel_zooniverse.entrypoints.wiring.container import trapper_api
 from wildintel_zooniverse.entrypoints.wiring import config
 from wildintel_zooniverse.entrypoints.cli.id_parsing import IdKind, parse_ids
-from wildintel_zooniverse.modules.trapper.domain.selection import DeploymentRef, NamedRef, TrapperSelection, UploadCriteria
+from wildintel_zooniverse.modules.trapper.domain.selection import DeploymentRef, NamedRef, TrapperSelection
+from wildintel_zooniverse.shared.sampling import UploadCriteria
 
 
 console = Console()

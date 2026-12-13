@@ -9,9 +9,7 @@ from collections.abc import Generator, Iterator
 
 from wildintel_zooniverse.modules.camtrapdp.domain.package import CamtrapSelection, Package, PackageSource
 from wildintel_zooniverse.modules.camtrapdp.domain.records import PackageSummary
-from wildintel_zooniverse.modules.trapper.domain.records import DeploymentSummary
-from wildintel_zooniverse.modules.trapper.domain.sampling import DeploymentSelection
-from wildintel_zooniverse.modules.trapper.domain.selection import UploadCriteria
+from wildintel_zooniverse.shared.sampling import DeploymentSummary, DeploymentSelection, UploadCriteria
 
 
 class CamtrapService(ABC):

@@ -24,7 +24,7 @@ from typing import Literal
 
 from wildintel_zooniverse.modules.camtrapdp.domain.package import CamtrapSelection
 from wildintel_zooniverse.modules.camtrapdp.domain.ports import CamtrapService
-from wildintel_zooniverse.modules.trapper.domain.sampling import DeploymentSelection
+from wildintel_zooniverse.shared.sampling import DeploymentSelection
 from wildintel_zooniverse.modules.upload.domain.subject import Naming, camtrap_filename, camtrap_media_id_of, camtrap_metadata, subject_metadata, zoo_filename
 from wildintel_zooniverse.shared.media import MediaId
 from wildintel_zooniverse.modules.upload.domain.records import UploadEvent

@@ -11,10 +11,12 @@ from collections.abc import Callable, Generator, Iterator
 from pathlib import Path
 from typing import TypeVar, cast
 
-from wildintel_zooniverse.modules.trapper.domain.records import CachedImage, ClassificationProject, CollectionInfo, ConnectionDefaults, ConnectionTest, DeploymentInfo, DeploymentSummary, ImportEvent, ResearchProject
+from wildintel_zooniverse.modules.trapper.domain.records import CachedImage, ClassificationProject, CollectionInfo, ConnectionDefaults, ConnectionTest, DeploymentInfo, ImportEvent, ResearchProject
+from wildintel_zooniverse.shared.sampling import DeploymentSummary, UploadCriteria
 from wildintel_zooniverse.modules.trapper.domain.errors import ImportTimedOut
-from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection, UploadCriteria
-from wildintel_zooniverse.modules.trapper.domain import imports, sampling
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection
+from wildintel_zooniverse.modules.trapper.domain import cached_images, imports
+from wildintel_zooniverse.shared import sampling
 from wildintel_zooniverse.modules.trapper.domain.ports import (
     ImportFiles, TrapperConnection, TrapperServer, TrapperService,
 )
@@ -82,13 +84,13 @@ class TrapperUseCases(TrapperService):
             cached = self._sessions.cached_deployment(task_id, deployment_pk)
             if cached is not None:
                 logger.debug("Deployment %s: %d images from this session's cache", deployment_pk, len(cached))
-                return [sampling.from_data(cast(CachedImage, c)) for c in cached]
+                return [cached_images.from_data(cast(CachedImage, c)) for c in cached]
         started = time.monotonic()
         images = connection.images(project_pk, link_pk, deployment_pk)
         logger.debug("Deployment %s: %d images fetched from Trapper in %.1f s",
                      deployment_pk, len(images), time.monotonic() - started)
         if task_id:
-            self._sessions.cache_deployment(task_id, deployment_pk, [sampling.to_data(c) for c in images])
+            self._sessions.cache_deployment(task_id, deployment_pk, [cached_images.to_data(c) for c in images])
         return images
 
     def selections_stream(

@@ -1,14 +1,14 @@
 # SPDX-FileCopyrightText: 2026 WildINTEL Project <https://wildintel.eu/>
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Project: https://github.com/wildintelproject/wildintel-zooniverse
-"""The images of a package as the sampling's candidates (modules.trapper.domain.sampling)."""
+"""The images of a package as the sampling's candidates (shared.sampling)."""
 from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Callable
 
 from wildintel_zooniverse.modules.camtrapdp.domain.package import Package, PackageMedia
-from wildintel_zooniverse.modules.trapper.domain.sampling import Candidate
+from wildintel_zooniverse.shared.sampling import Candidate
 
 
 def is_image(media: PackageMedia) -> bool:
