@@ -32,6 +32,27 @@ def log_foreseen(log: logging.Logger, message: str, exc: BaseException) -> None:
         log.warning(message, exc, exc_info=debugging())
 
 
+def refusal(log: logging.Logger, message: str, exc: BaseException) -> HTTPException:
+    """The answer for an error at the start of a call: what is foreseen is warned of and answered; a bug goes up to the
+    handler of the unforeseen, which logs it with the method and the path that failed.
+
+    Args:
+        log: The logger of the router.
+        message: What failed, with one ``%s`` for the error.
+        exc: The error.
+
+    Returns:
+        The answer, for what is foreseen.
+
+    Raises:
+        BaseException: the error itself, when it is a bug.
+    """
+    if not is_foreseen(exc):
+        raise exc
+    log_foreseen(log, message, exc)
+    return http_error(exc)
+
+
 def http_error(exc: BaseException) -> HTTPException:
     """The answer for an error: what is foreseen keeps its status and words (the settings that can't be, a 422 with their
     fields); a bug is a 500 whose traceback is in the log."""
