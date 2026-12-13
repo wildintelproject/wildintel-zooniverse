@@ -169,7 +169,7 @@ wildintel-zooniverse/
 │   │   │   ├── id_parsing.py    # id lists from text, CSVs and reports (the frontend's mediaIds.ts)
 │   │   │   └── render.py        # event streams → rich progress bars
 │   │   └── wiring/              # what puts each module together
-│   ├── shared/                  # folders, log, version, desktop, retries, id lists, sampling
+│   ├── shared/                  # folders, log, version, desktop, retries, id lists, sampling, infrastructure helpers
 │   ├── web/
 │   │   ├── main.py              # FastAPI app: routers + the built frontend as static files
 │   │   ├── app_entry.py         # executable entry point: the web app — or, with arguments, the CLI

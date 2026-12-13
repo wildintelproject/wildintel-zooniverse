@@ -17,7 +17,7 @@ from wildintel_zooniverse.shared.sampling import Candidate
 from wildintel_zooniverse.modules.upload.domain.ports import Transfer, Transfers
 from wildintel_zooniverse.modules.zooniverse.domain.errors import ZooniverseRefused
 from wildintel_zooniverse.modules.zooniverse.domain.ports import ZooniverseService
-from wildintel_zooniverse.shared.http_errors import download_retryable
+from wildintel_zooniverse.shared.infrastructure.http_errors import download_retryable
 from wildintel_zooniverse.shared.logging_setup import debugging
 
 logger = logging.getLogger(__name__)

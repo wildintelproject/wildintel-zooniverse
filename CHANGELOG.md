@@ -74,6 +74,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   out, as before. Unclassified images can contain people or vehicles, and they are uploaded.
 
 #### Changed
+- `http_errors` (the retry rule of the downloads, over `httpx`) moves to `shared/infrastructure/`, which the domain and the use cases may not import — the architecture test says so (#151).
 - The cleaning of Trapper's HTML error pages when an import fails moves from the `trapper` domain to its adapter, which raises `ImportFailed` with one readable line; the message the person sees is the same (#149).
 - The sampling of images and its criteria (`UploadCriteria`, `Candidate`, `DeploymentSelection`, `DeploymentSummary`) live in `shared/sampling.py`, not in the `trapper` module: Camtrap DP samples its images as Trapper's are, and `camtrapdp` no longer depends on `trapper` (#145).
 - The update check (`/api/version/check`) lives in its own module, `updates`: the rules of the releases in its domain, GitHub behind a port and the router only asks for it. Its answer does not change (#142).

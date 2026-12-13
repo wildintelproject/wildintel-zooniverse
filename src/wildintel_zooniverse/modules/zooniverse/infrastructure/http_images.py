@@ -11,7 +11,7 @@ from pathlib import Path
 import httpx
 
 from wildintel_zooniverse.modules.zooniverse.domain.ports import ImageDownloads, ImageSession
-from wildintel_zooniverse.shared.http_errors import download_retryable
+from wildintel_zooniverse.shared.infrastructure.http_errors import download_retryable
 
 
 class HttpImageSession(ImageSession):
