@@ -318,7 +318,7 @@ The full, live reference is FastAPI's own, at `/docs` while the backend runs. In
 | Method | Path | What it does |
 |---|---|---|
 | GET | `/api/health`, `/api/version` | Health check; the running version. |
-| GET | `/api/version/check` | Whether a newer release exists on GitHub (`error` set when it could not be found out). |
+| GET | `/api/version/check` | Whether a newer release exists on GitHub (a 200 with `error` set when it could not be found out — offline, GitHub's rate limit — so the page offers a retry). |
 | GET, PUT | `/api/settings` | The ⚙️ settings (never passwords; a blank one keeps the saved one). |
 | GET, DELETE | `/api/settings/log` | The current log file; deleting it (and its rotated copies) starts a new one. |
 | PUT | `/api/settings/show-welcome` | Shows or hides the welcome page. |

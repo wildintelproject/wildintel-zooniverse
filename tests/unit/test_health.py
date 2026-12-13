@@ -86,6 +86,19 @@ def test_github_releases_reads_the_list_and_names_what_went_wrong():
         down.list_releases()
 
 
+def test_github_releases_does_not_hide_a_bug_as_an_unavailable_service():
+    bad_body = GithubReleases(httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, content=b"<html>"))))
+    with pytest.raises(ReleasesUnavailable):  # a body that is not JSON
+        bad_body.list_releases()
+
+    class Broken(httpx.Client):
+        def get(self, *args, **kwargs):
+            raise KeyError("a bug")
+
+    with pytest.raises(KeyError):
+        GithubReleases(Broken()).list_releases()
+
+
 def test_the_endpoint_answers_what_the_use_case_says():
     from dishka import Provider, Scope, make_container
     from dishka.integrations.fastapi import setup_dishka
