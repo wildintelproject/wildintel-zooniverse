@@ -18,7 +18,7 @@ from wildintel_zooniverse.entrypoints.error_messages import status_and_words
 from wildintel_zooniverse.modules.sessions.domain.ports import SessionMissing
 from wildintel_zooniverse.modules.trapper.domain.ports import TrapperService
 from wildintel_zooniverse.modules.zooniverse.domain.ports import ZooniverseService
-from wildintel_zooniverse.entrypoints.api.errors import http_error, log_foreseen
+from wildintel_zooniverse.entrypoints.api.errors import log_foreseen, refusal
 from wildintel_zooniverse.entrypoints.api import problems
 from wildintel_zooniverse.entrypoints.api.credentials import resolve_trapper, resolve_zooniverse
 from wildintel_zooniverse.entrypoints.api.api_schemas import UploadRunRequest
@@ -45,8 +45,7 @@ def _stream(uploads: UploadService, trapper_service: TrapperService, zooniverse_
             run, trapper_creds, zooniverse_creds, dry_run=dry_run, skip_in_subject_set=req.skip_in_subject_set,
         )
     except Exception as exc:
-        log_foreseen(logger, "Upload failed to start: %s", exc)
-        raise http_error(exc) from exc
+        raise refusal(logger, "Upload failed to start: %s", exc) from exc
 
     # The run leaves a report — its manifest: a row for each image. It is kept when the run ends, however it does.
     recorder = Recorder("upload", {

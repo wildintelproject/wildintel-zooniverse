@@ -23,6 +23,7 @@ from wildintel_zooniverse.entrypoints.wiring.container import zooniverse_api
 from wildintel_zooniverse.entrypoints.wiring.container import trapper_api
 from wildintel_zooniverse.entrypoints.wiring import config
 from wildintel_zooniverse.entrypoints.cli.id_parsing import IdKind, parse_ids
+from wildintel_zooniverse.modules.settings.domain.rules import InvalidSettings
 from wildintel_zooniverse.modules.trapper.domain.selection import DeploymentRef, NamedRef, TrapperSelection
 from wildintel_zooniverse.shared.sampling import UploadCriteria
 
@@ -65,6 +66,8 @@ TrapperLogin = tuple[str, str, str]  # url, username, password
 def trapper_credentials(url: str | None = None) -> TrapperLogin:
     try:
         return trapper_api().resolve_credentials(url, None, None)
+    except InvalidSettings as exc:  # the file is wrong, not missing a value: nothing to set with a command
+        raise fail(str(exc)) from exc
     except ValueError as exc:
         raise fail(f"{exc} Set it with: wildintel-zooniverse config set TRAPPER.<field> …") from exc
 
@@ -72,6 +75,8 @@ def trapper_credentials(url: str | None = None) -> TrapperLogin:
 def zooniverse_credentials() -> tuple[str, str]:
     try:
         return zooniverse_api().resolve_credentials(None, None)
+    except InvalidSettings as exc:  # the file is wrong, not missing a value: nothing to set with a command
+        raise fail(str(exc)) from exc
     except ValueError as exc:
         raise fail(f"{exc} Set it with: wildintel-zooniverse config set ZOONIVERSE.<field> …") from exc
 

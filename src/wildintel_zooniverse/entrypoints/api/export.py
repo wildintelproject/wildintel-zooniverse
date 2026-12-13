@@ -19,7 +19,7 @@ from pydantic import BaseModel
 from wildintel_zooniverse.entrypoints.error_messages import status_and_words
 from wildintel_zooniverse.modules.trapper.domain.ports import TrapperService
 from wildintel_zooniverse.modules.zooniverse.domain.ports import ZooniverseService
-from wildintel_zooniverse.entrypoints.api.errors import http_error, log_foreseen
+from wildintel_zooniverse.entrypoints.api.errors import log_foreseen, refusal
 from wildintel_zooniverse.entrypoints.api import problems
 from wildintel_zooniverse.entrypoints.api.credentials import resolve_trapper, resolve_zooniverse
 from wildintel_zooniverse.shared.desktop import open_folder
@@ -51,7 +51,8 @@ def open_export_folder(exports: FromDishka[ClassificationsExportService], req: O
         raise HTTPException(400, f"{target} isn't inside the export folder {root}.")
     try:
         open_folder(target)
-    except Exception as exc:
+    except OSError as exc:  # anything else is a bug: the unforeseen handler logs it
+        logger.warning("Could not open the folder %s: %s", target, exc)
         raise HTTPException(500, f"Could not open the folder {target}: {exc}") from exc
     return {"ok": True, "path": str(target)}
 
@@ -84,8 +85,7 @@ def export_classifications(
     except OSError as exc:
         raise HTTPException(400, f"Can't use the folder {output_dir}: {exc}") from exc
     except Exception as exc:
-        log_foreseen(logger, "Export failed to start: %s", exc)
-        raise http_error(exc) from exc
+        raise refusal(logger, "Export failed to start: %s", exc) from exc
 
     recorder = Recorder("export_classifications", {
         "workflow_id": req.workflow_id, "regenerate": req.regenerate, "save_zoo_annotations": req.save_zoo_annotations,
@@ -125,8 +125,7 @@ def import_to_trapper(req: ImportToTrapperRequest, trapper_service: FromDishka[T
             (url, username, password), req.classification_project_id, files, approve=req.approve,
         )
     except Exception as exc:
-        log_foreseen(logger, "Trapper import failed to start: %s", exc)
-        raise http_error(exc) from exc
+        raise refusal(logger, "Trapper import failed to start: %s", exc) from exc
 
     def lines() -> Iterator[str]:
         try:

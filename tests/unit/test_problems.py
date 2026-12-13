@@ -146,3 +146,32 @@ def test_only_what_is_foreseen_is_warned_of_by_the_routers(caplog):
         log_foreseen(log, "failed: %s", ValueError("a value"))
         log_foreseen(log, "failed: %s", TypeError("a bug"))
     assert [r.getMessage() for r in caplog.records] == ["failed: a value"]
+
+
+def test_a_bug_at_the_start_of_a_call_goes_up_to_the_unforeseen_handler():
+    import logging
+
+    from wildintel_zooniverse.entrypoints.api.errors import refusal
+
+    log = logging.getLogger("test.start")
+    assert refusal(log, "failed: %s", ValueError("a value")).status_code == 400
+    with pytest.raises(TypeError):
+        refusal(log, "failed: %s", TypeError("a bug"))
+
+
+def test_the_command_line_does_not_tell_to_set_a_value_when_the_settings_file_is_wrong(monkeypatch):
+    import click
+
+    from wildintel_zooniverse.entrypoints.cli import common
+    from wildintel_zooniverse.modules.settings.domain.rules import InvalidSettings
+
+    class Broken:
+        def resolve_credentials(self, *args):
+            raise InvalidSettings([{"loc": ("settings.toml",), "msg": "invalid TOML"}])
+
+    monkeypatch.setattr(common, "trapper_api", lambda: Broken())
+    shown = []
+    monkeypatch.setattr(common, "fail", lambda message, code=1: (shown.append(message), click.exceptions.Exit(code))[1])
+    with pytest.raises(click.exceptions.Exit):
+        common.trapper_credentials()
+    assert shown == ["settings.toml: invalid TOML"]

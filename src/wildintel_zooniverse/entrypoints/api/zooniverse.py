@@ -14,7 +14,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 
 from wildintel_zooniverse.entrypoints.error_messages import status_and_words
-from wildintel_zooniverse.entrypoints.api.errors import call, http_error, log_foreseen
+from wildintel_zooniverse.entrypoints.api.errors import call, log_foreseen, refusal
 from wildintel_zooniverse.entrypoints.api import problems
 from wildintel_zooniverse.entrypoints.api.credentials import resolve_zooniverse
 from wildintel_zooniverse.entrypoints.api.api_schemas import (
@@ -120,8 +120,7 @@ def download_subject_sets(
     except OSError as exc:
         raise HTTPException(400, f"Can't use the folder {output_dir}: {exc}") from exc
     except Exception as exc:
-        log_foreseen(logger, "Zooniverse call failed: %s", exc)
-        raise http_error(exc) from exc
+        raise refusal(logger, "Zooniverse call failed: %s", exc) from exc
 
     recorder = Recorder("download_subject_sets", {
         "subject_set_ids": req.subject_set_ids, "folder": str(output_dir), "overwrite": req.overwrite,

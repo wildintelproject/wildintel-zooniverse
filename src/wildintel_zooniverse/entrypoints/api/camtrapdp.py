@@ -12,7 +12,7 @@ from fastapi.responses import StreamingResponse
 
 from wildintel_zooniverse.entrypoints.api import problems
 from wildintel_zooniverse.entrypoints.api.api_schemas import CamtrapInspectRequest, CamtrapPreviewRequest
-from wildintel_zooniverse.entrypoints.api.errors import http_error, log_foreseen
+from wildintel_zooniverse.entrypoints.api.errors import log_foreseen, refusal
 from wildintel_zooniverse.entrypoints.error_messages import status_and_words
 from wildintel_zooniverse.modules.camtrapdp.domain.ports import CamtrapService
 
@@ -26,8 +26,7 @@ def inspect(req: CamtrapInspectRequest, packages: FromDishka[CamtrapService]) ->
     try:
         return dict(packages.inspect(req.source, req.location.strip()))
     except Exception as exc:
-        log_foreseen(logger, "Camtrap DP package refused: %s", exc)
-        raise http_error(exc) from exc
+        raise refusal(logger, "Camtrap DP package refused: %s", exc) from exc
 
 
 @router.post("/preview")
@@ -36,8 +35,7 @@ def preview(req: CamtrapPreviewRequest, packages: FromDishka[CamtrapService]) ->
     try:
         summaries = packages.preview_stream(req.selection.to_domain(), req.criteria.to_domain(), detail=req.detail)
     except Exception as exc:
-        log_foreseen(logger, "Camtrap DP preview failed: %s", exc)
-        raise http_error(exc) from exc
+        raise refusal(logger, "Camtrap DP preview failed: %s", exc) from exc
 
     def lines() -> Iterator[str]:
         try:
