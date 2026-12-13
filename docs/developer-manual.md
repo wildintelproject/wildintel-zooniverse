@@ -133,6 +133,7 @@ development one:
 | `uv run wzcli backend test [-v] [-k …]` | Backend tests (pytest). |
 | `uv run wzcli frontend dev\|build\|preview\|test\|lint` | Frontend via npm (installing its dependencies first if needed). |
 | `uv run wzcli docs serve\|build` | This documentation (`build` is strict, as in CI). |
+| `uv run wzcli dump-source [-o FILE] [--split] [--max-kb 500]` | The app's source code (`src/wildintel_zooniverse`) in one text file, or with `--split` in `name-001.txt`, `name-002.txt`… of at most `--max-kb` (500 by default). |
 | `uv run wzcli package build [-f FORMAT] [-v VERSION]` | This system's package into `dist/` — see [Building executables](#9-building-executables). |
 
 !!! note "Why not `cli`"

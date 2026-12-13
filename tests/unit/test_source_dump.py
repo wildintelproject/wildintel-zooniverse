@@ -7,7 +7,7 @@ from pathlib import Path
 from typer.testing import CliRunner
 
 from wildintel_zooniverse.entrypoints.cli import source_dump
-from wildintel_zooniverse.entrypoints.cli.app import app
+from wildintel_zooniverse.wzcli import app
 
 runner = CliRunner()
 
@@ -78,7 +78,7 @@ def test_the_command_writes_one_file_or_several(tmp_path):
     one = tmp_path / "all" / "source.txt"
     result = runner.invoke(app, ["dump-source", "-o", str(one)])
     assert result.exit_code == 0, result.output
-    assert "FILE: wildintel_zooniverse/entrypoints/cli/app.py" in one.read_text(encoding="utf-8")
+    assert "FILE: wildintel_zooniverse/wzcli.py" in one.read_text(encoding="utf-8")
 
     parts = tmp_path / "parts" / "src.txt"
     result = runner.invoke(app, ["dump-source", "-o", str(parts), "--split", "--max-kb", "100"])
