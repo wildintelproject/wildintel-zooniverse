@@ -16,6 +16,7 @@ from fastapi.responses import StreamingResponse
 from wildintel_zooniverse.entrypoints.error_messages import status_and_words
 from wildintel_zooniverse.entrypoints.api.errors import call, http_error
 from wildintel_zooniverse.entrypoints.api import problems
+from wildintel_zooniverse.entrypoints.api.credentials import resolve_zooniverse
 from wildintel_zooniverse.entrypoints.api.api_schemas import (
     DownloadSubjectSetsRequest, LookupSubjectsRequest, SubjectSetPageRequest, SubjectSetsRequest, WorkflowExportRequest,
     WorkflowsRequest, ZooniverseCredentials,
@@ -31,13 +32,6 @@ router = APIRouter(prefix="/api/zooniverse", tags=["zooniverse"], route_class=Di
 logger = logging.getLogger(__name__)
 
 
-def resolve(zooniverse: ZooniverseService, req: ZooniverseCredentials) -> tuple[str, str]:
-    try:
-        return zooniverse.resolve_credentials(req.username, req.password)
-    except ValueError as exc:
-        raise HTTPException(400, str(exc)) from exc
-
-
 @router.get("/config")
 def get_config(zooniverse: FromDishka[ZooniverseService]) -> dict:
     """Saved Zooniverse username — never the password itself."""
@@ -48,7 +42,7 @@ def get_config(zooniverse: FromDishka[ZooniverseService]) -> dict:
 def test_connection(req: ZooniverseCredentials, zooniverse: FromDishka[ZooniverseService], save: bool = True) -> dict:
     """Checks the credentials, and saves them to settings.toml once they work
     — unless `save` is false (the settings page, which has its own Save button)."""
-    username, password = resolve(zooniverse, req)
+    username, password = resolve_zooniverse(zooniverse, req)
     result = call(lambda: zooniverse.test_connection(username, password), "Zooniverse")
     if save:
         zooniverse.save_credentials(username, password)
@@ -57,13 +51,13 @@ def test_connection(req: ZooniverseCredentials, zooniverse: FromDishka[Zoonivers
 
 @router.post("/projects")
 def projects(req: ZooniverseCredentials, zooniverse: FromDishka[ZooniverseService]) -> dict:
-    username, password = resolve(zooniverse, req)
+    username, password = resolve_zooniverse(zooniverse, req)
     return {"results": call(lambda: zooniverse.list_projects(username, password), "Zooniverse")}
 
 
 @router.post("/subject-sets")
 def subject_sets(req: SubjectSetsRequest, zooniverse: FromDishka[ZooniverseService]) -> dict:
-    username, password = resolve(zooniverse, req)
+    username, password = resolve_zooniverse(zooniverse, req)
     return {"results": call(lambda: zooniverse.list_subject_sets(username, password, req.project_id), "Zooniverse")}
 
 
@@ -71,7 +65,7 @@ def subject_sets(req: SubjectSetsRequest, zooniverse: FromDishka[ZooniverseServi
 def workflows(req: WorkflowsRequest, zooniverse: FromDishka[ZooniverseService]) -> dict:
     """The project's workflows — "exportable" when the app knows how to
     turn its classifications into observations (modules.classifications)."""
-    username, password = resolve(zooniverse, req)
+    username, password = resolve_zooniverse(zooniverse, req)
     results = call(lambda: zooniverse.list_workflows(username, password, req.project_id), "Zooniverse")
     return {"results": [{**w, "exportable": registry.supported(w["id"])} for w in results]}
 
@@ -81,7 +75,7 @@ def workflow_export(req: WorkflowExportRequest, zooniverse: FromDishka[Zoonivers
     """The workflow's latest classifications export, if any — its state, when
     it was requested, when its file was made and whether a request is
     pending (never its download URL)."""
-    username, password = resolve(zooniverse, req)
+    username, password = resolve_zooniverse(zooniverse, req)
     export = call(lambda: zooniverse.classifications_export(username, password, req.workflow_id), "Zooniverse")
     return {"export": export and {k: export[k] for k in ("state", "pending", "updated_at", "file_date")}}
 
@@ -89,14 +83,14 @@ def workflow_export(req: WorkflowExportRequest, zooniverse: FromDishka[Zoonivers
 @router.post("/subjects/lookup")
 def lookup_subjects(req: LookupSubjectsRequest, zooniverse: FromDishka[ZooniverseService]) -> dict:
     """Subjects by id — the Subjects utility (wildintel-tools' subjects)."""
-    username, password = resolve(zooniverse, req)
+    username, password = resolve_zooniverse(zooniverse, req)
     return dict(call(lambda: zooniverse.lookup((username, password), req.subject_ids), "Zooniverse"))
 
 
 @router.post("/subjects/page")
 def subject_set_page(req: SubjectSetPageRequest, zooniverse: FromDishka[ZooniverseService]) -> dict:
     """One page of a subject set's subjects — the Subjects utility."""
-    username, password = resolve(zooniverse, req)
+    username, password = resolve_zooniverse(zooniverse, req)
     return dict(call(lambda: zooniverse.page((username, password), req.subject_set_id, req.page), "Zooniverse"))
 
 
@@ -115,7 +109,7 @@ def download_subject_sets(
     "error", "detail": ...} if something fails midway. A missing subject
     set, a folder that can't be created, or bad credentials, is still a
     plain HTTP error. The request going away (Stop) stops the download."""
-    username, password = resolve(zooniverse, req)
+    username, password = resolve_zooniverse(zooniverse, req)
     output_dir = Path(req.output_dir).expanduser() if req.output_dir and req.output_dir.strip() else (
         downloads.default_output_dir()
     )

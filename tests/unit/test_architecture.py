@@ -172,6 +172,17 @@ def test_the_core_brings_no_framework_through_shared(path: Path):
     assert not brought, f"{_name(path)} brings {brought}"
 
 
+ROUTERS = {p.stem for p in _files("entrypoints/api/*.py") if "router = APIRouter(" in p.read_text(encoding="utf-8")}
+
+
+@pytest.mark.parametrize("path", [p for p in _files("entrypoints/api/*.py") if p.stem in ROUTERS], ids=_name)
+def test_a_router_does_not_import_another(path: Path):
+    """What two routers share goes into a helper (credentials.py, errors.py…), not from one router into the other."""
+    wrong = {i for i in _imports(path) if i.split(".")[:3] == [PACKAGE, "entrypoints", "api"] and i.split(".")[3:4]
+             and i.split(".")[3] in ROUTERS - {path.stem}}
+    assert not wrong, f"{_name(path)} imports {sorted(wrong)}"
+
+
 @pytest.mark.parametrize("path", _files("entrypoints/cli/**/*.py"), ids=_name)
 def test_the_command_line_does_not_lean_on_the_api(path: Path):
     assert not [i for i in _imports(path) if i.startswith(f"{PACKAGE}.entrypoints.api")], _name(path)

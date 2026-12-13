@@ -21,8 +21,7 @@ from wildintel_zooniverse.modules.trapper.domain.ports import TrapperService
 from wildintel_zooniverse.modules.zooniverse.domain.ports import ZooniverseService
 from wildintel_zooniverse.entrypoints.api.errors import http_error
 from wildintel_zooniverse.entrypoints.api import problems
-from wildintel_zooniverse.entrypoints.api import zooniverse
-from wildintel_zooniverse.entrypoints.api import trapper
+from wildintel_zooniverse.entrypoints.api.credentials import resolve_trapper, resolve_zooniverse
 from wildintel_zooniverse.shared.desktop import open_folder
 from wildintel_zooniverse.entrypoints.api.api_schemas import ExportClassificationsRequest, ImportToTrapperRequest
 from wildintel_zooniverse.shared.logging_setup import debugging
@@ -69,9 +68,9 @@ def export_classifications(
     midway. A workflow the app can't export, bad credentials, a failing
     connection or a folder that can't be created is still a plain HTTP
     error."""
-    zoo_creds = zooniverse.resolve(zooniverse_service, req)
+    zoo_creds = resolve_zooniverse(zooniverse_service, req)
     t = req.trapper
-    url, username, password = trapper.resolve(trapper_service, t.model_copy(update={"url": t.url or t.selection.url}))
+    url, username, password = resolve_trapper(trapper_service, t.model_copy(update={"url": t.url or t.selection.url}))
     selection = t.selection.to_domain()
     source = TrapperSource(url, username, password, selection)
     output_dir = Path(req.output_dir).expanduser() if req.output_dir and req.output_dir.strip() else (
@@ -121,7 +120,7 @@ def import_to_trapper(req: ImportToTrapperRequest, trapper_service: FromDishka[T
         files = trapper_service.check_files(req.files)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
-    url, username, password = trapper.resolve(trapper_service, req)
+    url, username, password = resolve_trapper(trapper_service, req)
     try:
         events = trapper_service.import_stream(
             (url, username, password), req.classification_project_id, files, approve=req.approve,

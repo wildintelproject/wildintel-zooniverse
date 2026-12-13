@@ -74,6 +74,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   out, as before. Unclassified images can contain people or vehicles, and they are uploaded.
 
 #### Changed
+- The API routers no longer import each other to resolve the credentials of a request: `entrypoints/api/credentials.py` does it, and the architecture test says a router imports no other router (#153).
 - `http_errors` (the retry rule of the downloads, over `httpx`) moves to `shared/infrastructure/`, which the domain and the use cases may not import — the architecture test says so (#151).
 - The cleaning of Trapper's HTML error pages when an import fails moves from the `trapper` domain to its adapter, which raises `ImportFailed` with one readable line; the message the person sees is the same (#149).
 - The sampling of images and its criteria (`UploadCriteria`, `Candidate`, `DeploymentSelection`, `DeploymentSummary`) live in `shared/sampling.py`, not in the `trapper` module: Camtrap DP samples its images as Trapper's are, and `camtrapdp` no longer depends on `trapper` (#145).

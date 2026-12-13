@@ -16,8 +16,7 @@ from wildintel_zooniverse.modules.trapper.domain.ports import TrapperService
 from wildintel_zooniverse.modules.zooniverse.domain.ports import ZooniverseService
 from wildintel_zooniverse.entrypoints.api.errors import http_error
 from wildintel_zooniverse.entrypoints.api import problems
-from wildintel_zooniverse.entrypoints.api import zooniverse
-from wildintel_zooniverse.entrypoints.api import trapper
+from wildintel_zooniverse.entrypoints.api.credentials import resolve_trapper, resolve_zooniverse
 from wildintel_zooniverse.entrypoints.api.api_schemas import ValidateSubjectSetRequest
 from wildintel_zooniverse.modules.validation.domain.ports import ValidationService
 from wildintel_zooniverse.modules.validation.domain.report import TrapperComparison
@@ -39,11 +38,11 @@ def validate_subject_set(
     "error", "detail": ...} if something fails midway. A missing subject
     set, bad credentials or a failing connection is still a plain HTTP
     error."""
-    zoo_creds = zooniverse.resolve(zooniverse_service, req)
+    zoo_creds = resolve_zooniverse(zooniverse_service, req)
     comparison = None
     if req.trapper is not None:
         t = req.trapper
-        url, username, password = trapper.resolve(trapper_service, t.model_copy(update={"url": t.url or t.selection.url}))
+        url, username, password = resolve_trapper(trapper_service, t.model_copy(update={"url": t.url or t.selection.url}))
         comparison = TrapperComparison(url, username, password, t.selection.to_domain(), t.criteria.to_domain())
     try:
         events = validation.validate_stream(zoo_creds, req.subject_set_id, comparison)

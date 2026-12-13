@@ -19,8 +19,7 @@ from wildintel_zooniverse.modules.trapper.domain.ports import TrapperService
 from wildintel_zooniverse.modules.zooniverse.domain.ports import ZooniverseService
 from wildintel_zooniverse.entrypoints.api.errors import http_error
 from wildintel_zooniverse.entrypoints.api import problems
-from wildintel_zooniverse.entrypoints.api import zooniverse
-from wildintel_zooniverse.entrypoints.api import trapper
+from wildintel_zooniverse.entrypoints.api.credentials import resolve_trapper, resolve_zooniverse
 from wildintel_zooniverse.entrypoints.api.api_schemas import UploadRunRequest
 from wildintel_zooniverse.modules.upload.domain.ports import UploadService
 from wildintel_zooniverse.shared.logging_setup import debugging
@@ -39,8 +38,8 @@ def _stream(uploads: UploadService, trapper_service: TrapperService, zooniverse_
         raise HTTPException(400, str(exc)) from exc
     trapper_creds = None  # a Camtrap DP package needs none
     if isinstance(run.selection, TrapperSelection):
-        trapper_creds = trapper.resolve(trapper_service, req.trapper.model_copy(update={"url": req.trapper.url or run.selection.url}))
-    zooniverse_creds = zooniverse.resolve(zooniverse_service, req.zooniverse)
+        trapper_creds = resolve_trapper(trapper_service, req.trapper.model_copy(update={"url": req.trapper.url or run.selection.url}))
+    zooniverse_creds = resolve_zooniverse(zooniverse_service, req.zooniverse)
     try:
         events = uploads.run_stream(
             run, trapper_creds, zooniverse_creds, dry_run=dry_run, skip_in_subject_set=req.skip_in_subject_set,
