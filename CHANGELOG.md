@@ -74,6 +74,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   out, as before. Unclassified images can contain people or vehicles, and they are uploaded.
 
 #### Changed
+- The update check (`/api/version/check`) lives in its own module, `updates`: the rules of the releases in its domain, GitHub behind a port and the router only asks for it. Its answer does not change (#142).
 - **Retrieve classifications in normal mode has three steps**: the Options step, which only said that the result goes into Trapper, is gone, and Trapper goes straight to Review and export. Expert mode keeps its four.
 - **The parts of the Trapper step inside Retrieve classifications have no circle**: the step already has its number, so its parts are plain subheadings with a tick once chosen, not circles inside a circle.
 - A report's events are taken in by a table of handlers, one for each kind, instead of a method found by its name: a kind without one cannot be made, and `mypy` and a test see it.

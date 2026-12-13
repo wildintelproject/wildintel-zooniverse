@@ -66,6 +66,7 @@ files = [
     "src/wildintel_zooniverse/modules/sessions",
     "src/wildintel_zooniverse/modules/settings",
     "src/wildintel_zooniverse/modules/trapper",
+    "src/wildintel_zooniverse/modules/updates",
     "src/wildintel_zooniverse/modules/upload",
     "src/wildintel_zooniverse/modules/validation",
     "src/wildintel_zooniverse/modules/zooniverse",
