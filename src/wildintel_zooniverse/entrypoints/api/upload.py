@@ -15,14 +15,14 @@ from wildintel_zooniverse.modules.reports.domain.ports import ReportsService
 from wildintel_zooniverse.modules.reports.domain.report import Recorder, selection_parameters
 from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection
 from wildintel_zooniverse.entrypoints.error_messages import status_and_words
+from wildintel_zooniverse.modules.sessions.domain.ports import SessionMissing
 from wildintel_zooniverse.modules.trapper.domain.ports import TrapperService
 from wildintel_zooniverse.modules.zooniverse.domain.ports import ZooniverseService
-from wildintel_zooniverse.entrypoints.api.errors import http_error
+from wildintel_zooniverse.entrypoints.api.errors import http_error, log_foreseen
 from wildintel_zooniverse.entrypoints.api import problems
 from wildintel_zooniverse.entrypoints.api.credentials import resolve_trapper, resolve_zooniverse
 from wildintel_zooniverse.entrypoints.api.api_schemas import UploadRunRequest
 from wildintel_zooniverse.modules.upload.domain.ports import UploadService
-from wildintel_zooniverse.shared.logging_setup import debugging
 
 router = APIRouter(prefix="/api/upload", tags=["upload"], route_class=DishkaSyncRoute)
 logger = logging.getLogger(__name__)
@@ -32,7 +32,7 @@ def _stream(uploads: UploadService, trapper_service: TrapperService, zooniverse_
             req: UploadRunRequest, *, dry_run: bool) -> StreamingResponse:
     try:
         run = uploads.load_run(req.task_id)
-    except LookupError as exc:
+    except SessionMissing as exc:
         raise HTTPException(404, str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
@@ -45,7 +45,7 @@ def _stream(uploads: UploadService, trapper_service: TrapperService, zooniverse_
             run, trapper_creds, zooniverse_creds, dry_run=dry_run, skip_in_subject_set=req.skip_in_subject_set,
         )
     except Exception as exc:
-        logger.warning("Upload failed to start: %s", exc, exc_info=debugging())
+        log_foreseen(logger, "Upload failed to start: %s", exc)
         raise http_error(exc) from exc
 
     # The run leaves a report — its manifest: a row for each image. It is kept when the run ends, however it does.
@@ -67,7 +67,7 @@ def _stream(uploads: UploadService, trapper_service: TrapperService, zooniverse_
             if report_id:
                 yield json.dumps({"type": "report", "report_id": report_id}) + "\n"
         except Exception as exc:
-            logger.warning("Upload failed midway: %s", exc, exc_info=debugging())
+            log_foreseen(logger, "Upload failed midway: %s", exc)
             detail = status_and_words(exc)[1]
             recorder.fail(str(detail))
             yield problems.stream_error(exc, detail)

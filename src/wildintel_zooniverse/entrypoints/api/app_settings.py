@@ -4,6 +4,7 @@
 """/api/settings — the app's own settings.toml (modules.settings), edited on
 the settings page. Passwords never go back to the frontend: each section
 says whether one is saved instead, and saving a blank one keeps it."""
+import logging
 from dataclasses import asdict
 from pathlib import Path
 
@@ -18,6 +19,7 @@ from wildintel_zooniverse.modules.settings.domain.ports import SettingsService
 from wildintel_zooniverse.modules.settings.domain.rules import BadConfigName, UnknownConfig
 from wildintel_zooniverse.shared import desktop, logging_setup
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/settings", tags=["settings"], route_class=DishkaSyncRoute)
 
 
@@ -163,6 +165,7 @@ def open_config_folder(config_id: str, settings: FromDishka[SettingsService]) ->
     path = _existing_config_file(settings, config_id)
     try:
         desktop.open_folder(path.parent)
-    except Exception as exc:
+    except OSError as exc:  # anything else is a bug: the unforeseen handler logs it
+        logger.warning("Could not open the folder %s: %s", path.parent, exc)
         raise HTTPException(500, f"Could not open the folder: {exc}") from exc
     return {"ok": True}

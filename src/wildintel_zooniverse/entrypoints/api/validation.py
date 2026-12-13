@@ -14,13 +14,12 @@ from fastapi.responses import StreamingResponse
 from wildintel_zooniverse.entrypoints.error_messages import status_and_words
 from wildintel_zooniverse.modules.trapper.domain.ports import TrapperService
 from wildintel_zooniverse.modules.zooniverse.domain.ports import ZooniverseService
-from wildintel_zooniverse.entrypoints.api.errors import http_error
+from wildintel_zooniverse.entrypoints.api.errors import http_error, log_foreseen
 from wildintel_zooniverse.entrypoints.api import problems
 from wildintel_zooniverse.entrypoints.api.credentials import resolve_trapper, resolve_zooniverse
 from wildintel_zooniverse.entrypoints.api.api_schemas import ValidateSubjectSetRequest
 from wildintel_zooniverse.modules.validation.domain.ports import ValidationService
 from wildintel_zooniverse.modules.validation.domain.report import TrapperComparison
-from wildintel_zooniverse.shared.logging_setup import debugging
 from wildintel_zooniverse.modules.reports.domain.ports import ReportsService
 from wildintel_zooniverse.modules.reports.domain.report import Recorder, selection_parameters
 
@@ -47,7 +46,7 @@ def validate_subject_set(
     try:
         events = validation.validate_stream(zoo_creds, req.subject_set_id, comparison)
     except Exception as exc:
-        logger.warning("Validation failed to start: %s", exc, exc_info=debugging())
+        log_foreseen(logger, "Validation failed to start: %s", exc)
         raise http_error(exc) from exc
 
     recorder = Recorder("validation", {
@@ -61,7 +60,7 @@ def validate_subject_set(
                 recorder.feed(event)
                 yield json.dumps(event) + "\n"
         except Exception as exc:
-            logger.warning("Validation failed midway: %s", exc, exc_info=debugging())
+            log_foreseen(logger, "Validation failed midway: %s", exc)
             detail = status_and_words(exc)[1]
             recorder.fail(str(detail))
             yield problems.stream_error(exc, detail)

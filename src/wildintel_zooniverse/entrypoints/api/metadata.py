@@ -14,14 +14,13 @@ from fastapi.responses import StreamingResponse
 from wildintel_zooniverse.entrypoints.error_messages import status_and_words
 from wildintel_zooniverse.modules.trapper.domain.ports import TrapperService
 from wildintel_zooniverse.modules.zooniverse.domain.ports import ZooniverseService
-from wildintel_zooniverse.entrypoints.api.errors import http_error
+from wildintel_zooniverse.entrypoints.api.errors import http_error, log_foreseen
 from wildintel_zooniverse.entrypoints.api import problems
 from wildintel_zooniverse.entrypoints.api.credentials import resolve_trapper, resolve_zooniverse
 from wildintel_zooniverse.entrypoints.api.api_schemas import UpdateMetadataRequest
 from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSource
 from wildintel_zooniverse.modules.metadata.domain.ports import MetadataService
 from wildintel_zooniverse.shared.id_lists import IdLists
-from wildintel_zooniverse.shared.logging_setup import debugging
 from wildintel_zooniverse.modules.reports.domain.ports import ReportsService
 from wildintel_zooniverse.modules.reports.domain.report import Recorder, lists_parameters, selection_parameters
 
@@ -50,7 +49,7 @@ def update_metadata(
             subjects=IdLists.of(req.include_subjects, req.exclude_subjects),
         )
     except Exception as exc:
-        logger.warning("Metadata update failed to start: %s", exc, exc_info=debugging())
+        log_foreseen(logger, "Metadata update failed to start: %s", exc)
         raise http_error(exc) from exc
 
     recorder = Recorder("update_metadata", {
@@ -64,7 +63,7 @@ def update_metadata(
                 recorder.feed(event)
                 yield json.dumps(event) + "\n"
         except Exception as exc:
-            logger.warning("Metadata update failed midway: %s", exc, exc_info=debugging())
+            log_foreseen(logger, "Metadata update failed midway: %s", exc)
             detail = status_and_words(exc)[1]
             recorder.fail(str(detail))
             yield problems.stream_error(exc, detail)

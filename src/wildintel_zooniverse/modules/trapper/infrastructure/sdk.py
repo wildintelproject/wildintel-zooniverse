@@ -22,6 +22,7 @@ from trapper_client.schemas.research_projects import ResearchProject as SdkResea
 from trapper_client.schemas.species import Species as SdkSpecies
 
 from wildintel_zooniverse.modules.trapper.domain.records import ClassificationProject, CollectionInfo, DeploymentInfo, ResearchProject
+from wildintel_zooniverse.modules.trapper.domain import imports
 from wildintel_zooniverse.modules.trapper.domain.errors import ImportFailed, ImportTimedOut
 from wildintel_zooniverse.modules.trapper.domain import errors
 
@@ -57,7 +58,7 @@ def _one_line(exc: Exception) -> str:
         return (f"Trapper failed with an internal error{f' (HTTP {status[1]})' if status else ''}, not a validation "
                 "message — usually a row it can't handle, e.g. a scientificName missing from the project's species. "
                 "Check the CSV and Trapper's log.")
-    return text if len(text) <= 500 else text[:500] + "…"
+    return imports.shortened(text)
 
 
 @contextmanager

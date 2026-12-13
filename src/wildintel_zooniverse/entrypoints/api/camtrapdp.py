@@ -12,10 +12,9 @@ from fastapi.responses import StreamingResponse
 
 from wildintel_zooniverse.entrypoints.api import problems
 from wildintel_zooniverse.entrypoints.api.api_schemas import CamtrapInspectRequest, CamtrapPreviewRequest
-from wildintel_zooniverse.entrypoints.api.errors import http_error
+from wildintel_zooniverse.entrypoints.api.errors import http_error, log_foreseen
 from wildintel_zooniverse.entrypoints.error_messages import status_and_words
 from wildintel_zooniverse.modules.camtrapdp.domain.ports import CamtrapService
-from wildintel_zooniverse.shared.logging_setup import debugging
 
 router = APIRouter(prefix="/api/camtrapdp", tags=["camtrapdp"], route_class=DishkaSyncRoute)
 logger = logging.getLogger(__name__)
@@ -27,7 +26,7 @@ def inspect(req: CamtrapInspectRequest, packages: FromDishka[CamtrapService]) ->
     try:
         return dict(packages.inspect(req.source, req.location.strip()))
     except Exception as exc:
-        logger.warning("Camtrap DP package refused: %s", exc, exc_info=debugging())
+        log_foreseen(logger, "Camtrap DP package refused: %s", exc)
         raise http_error(exc) from exc
 
 
@@ -37,7 +36,7 @@ def preview(req: CamtrapPreviewRequest, packages: FromDishka[CamtrapService]) ->
     try:
         summaries = packages.preview_stream(req.selection.to_domain(), req.criteria.to_domain(), detail=req.detail)
     except Exception as exc:
-        logger.warning("Camtrap DP preview failed: %s", exc, exc_info=debugging())
+        log_foreseen(logger, "Camtrap DP preview failed: %s", exc)
         raise http_error(exc) from exc
 
     def lines() -> Iterator[str]:
@@ -45,7 +44,7 @@ def preview(req: CamtrapPreviewRequest, packages: FromDishka[CamtrapService]) ->
             for summary in summaries:
                 yield json.dumps({"type": "deployment", **summary}) + "\n"
         except Exception as exc:
-            logger.warning("Camtrap DP preview failed midway: %s", exc, exc_info=debugging())
+            log_foreseen(logger, "Camtrap DP preview failed midway: %s", exc)
             yield problems.stream_error(exc, status_and_words(exc)[1])
             return
         finally:
