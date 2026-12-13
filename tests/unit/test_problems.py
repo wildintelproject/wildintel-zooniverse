@@ -113,3 +113,36 @@ def test_what_is_foreseen_keeps_its_words():
 
     assert status_and_words(ValueError("Choose a destination.")) == (400, "Choose a destination.")
     assert status_and_words(KeyError("x"))[0] == 500 and "x" not in status_and_words(KeyError("x"))[1]
+
+
+def test_the_settings_that_cannot_be_are_a_422_with_their_fields_wherever_they_are_met():
+    from wildintel_zooniverse.entrypoints.api.errors import http_error
+    from wildintel_zooniverse.modules.settings.domain.rules import InvalidSettings
+
+    answer = http_error(InvalidSettings([{"loc": ("GENERAL", "log_level"), "msg": "not a level"}]))
+    assert answer.status_code == 422
+    assert answer.detail["errors"][0]["msg"] == "not a level" and "log_level" in answer.detail["message"]  # type: ignore[index]
+
+
+def test_a_bug_reading_a_run_is_not_a_missing_session(monkeypatch):
+    from wildintel_zooniverse.entrypoints.wiring.container import app_container
+    from wildintel_zooniverse.modules.upload.domain.ports import UploadService
+    from wildintel_zooniverse.web.main import app
+
+    service = app_container().get(UploadService)
+    monkeypatch.setattr(service, "load_run", lambda task_id: (_ for _ in ()).throw(KeyError("destination")))
+    answer = TestClient(app, raise_server_exceptions=False).post(
+        "/api/upload/dry-run", json={"task_id": "t", "trapper": {}, "zooniverse": {}})
+    assert answer.status_code in (422, 500) and answer.status_code != 404
+
+
+def test_only_what_is_foreseen_is_warned_of_by_the_routers(caplog):
+    import logging
+
+    from wildintel_zooniverse.entrypoints.api.errors import log_foreseen
+
+    log = logging.getLogger("test.routers")
+    with caplog.at_level(logging.WARNING, logger="test.routers"):
+        log_foreseen(log, "failed: %s", ValueError("a value"))
+        log_foreseen(log, "failed: %s", TypeError("a bug"))
+    assert [r.getMessage() for r in caplog.records] == ["failed: a value"]

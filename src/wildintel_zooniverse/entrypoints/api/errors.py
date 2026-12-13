@@ -11,6 +11,7 @@ from typing import TypeVar
 from fastapi import HTTPException
 
 from wildintel_zooniverse.entrypoints.error_messages import is_foreseen, status_and_words
+from wildintel_zooniverse.modules.settings.domain.rules import InvalidSettings
 from wildintel_zooniverse.shared.logging_setup import debugging
 
 logger = logging.getLogger(__name__)
@@ -18,8 +19,24 @@ logger = logging.getLogger(__name__)
 T = TypeVar("T")
 
 
+def log_foreseen(log: logging.Logger, message: str, exc: BaseException) -> None:
+    """Warns of an error the app raises on purpose. A bug is not warned of here: ``http_error`` and ``stream_error`` log it
+    with its traceback, once.
+
+    Args:
+        log: The logger of the router.
+        message: What failed, with one ``%s`` for the error.
+        exc: The error.
+    """
+    if is_foreseen(exc):
+        log.warning(message, exc, exc_info=debugging())
+
+
 def http_error(exc: BaseException) -> HTTPException:
-    """The answer for an error: what is foreseen keeps its status and words; a bug is a 500 whose traceback is in the log."""
+    """The answer for an error: what is foreseen keeps its status and words (the settings that can't be, a 422 with their
+    fields); a bug is a 500 whose traceback is in the log."""
+    if isinstance(exc, InvalidSettings):
+        return HTTPException(422, {"message": str(exc), "errors": exc.errors})
     if not is_foreseen(exc):
         logger.error("Unforeseen error: %s", exc, exc_info=exc)
     return HTTPException(*status_and_words(exc))
@@ -33,5 +50,5 @@ def call(fn: Callable[[], T], service: str) -> T:
     except Exception as exc:
         if not is_foreseen(exc):
             raise
-        logger.warning("%s call failed: %s", service, exc, exc_info=debugging())
+        log_foreseen(logger, f"{service} call failed: %s", exc)
         raise http_error(exc) from exc

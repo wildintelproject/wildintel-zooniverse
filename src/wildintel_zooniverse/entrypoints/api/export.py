@@ -19,12 +19,11 @@ from pydantic import BaseModel
 from wildintel_zooniverse.entrypoints.error_messages import status_and_words
 from wildintel_zooniverse.modules.trapper.domain.ports import TrapperService
 from wildintel_zooniverse.modules.zooniverse.domain.ports import ZooniverseService
-from wildintel_zooniverse.entrypoints.api.errors import http_error
+from wildintel_zooniverse.entrypoints.api.errors import http_error, log_foreseen
 from wildintel_zooniverse.entrypoints.api import problems
 from wildintel_zooniverse.entrypoints.api.credentials import resolve_trapper, resolve_zooniverse
 from wildintel_zooniverse.shared.desktop import open_folder
 from wildintel_zooniverse.entrypoints.api.api_schemas import ExportClassificationsRequest, ImportToTrapperRequest
-from wildintel_zooniverse.shared.logging_setup import debugging
 from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSource
 from wildintel_zooniverse.modules.classifications.domain.ports import ClassificationsExportService
 from wildintel_zooniverse.modules.reports.domain.ports import ReportsService
@@ -85,7 +84,7 @@ def export_classifications(
     except OSError as exc:
         raise HTTPException(400, f"Can't use the folder {output_dir}: {exc}") from exc
     except Exception as exc:
-        logger.warning("Export failed to start: %s", exc, exc_info=debugging())
+        log_foreseen(logger, "Export failed to start: %s", exc)
         raise http_error(exc) from exc
 
     recorder = Recorder("export_classifications", {
@@ -99,7 +98,7 @@ def export_classifications(
                 recorder.feed(event)
                 yield json.dumps(event) + "\n"
         except Exception as exc:
-            logger.warning("Export failed midway: %s", exc, exc_info=debugging())
+            log_foreseen(logger, "Export failed midway: %s", exc)
             detail = status_and_words(exc)[1]
             recorder.fail(str(detail))
             yield problems.stream_error(exc, detail)
@@ -126,7 +125,7 @@ def import_to_trapper(req: ImportToTrapperRequest, trapper_service: FromDishka[T
             (url, username, password), req.classification_project_id, files, approve=req.approve,
         )
     except Exception as exc:
-        logger.warning("Trapper import failed to start: %s", exc, exc_info=debugging())
+        log_foreseen(logger, "Trapper import failed to start: %s", exc)
         raise http_error(exc) from exc
 
     def lines() -> Iterator[str]:
@@ -134,7 +133,7 @@ def import_to_trapper(req: ImportToTrapperRequest, trapper_service: FromDishka[T
             for event in events:
                 yield json.dumps(event) + "\n"
         except Exception as exc:
-            logger.warning("Trapper import failed midway: %s", exc, exc_info=debugging())
+            log_foreseen(logger, "Trapper import failed midway: %s", exc)
             yield problems.stream_error(exc, status_and_words(exc)[1])
         finally:
             events.close()

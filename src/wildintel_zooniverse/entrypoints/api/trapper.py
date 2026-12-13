@@ -13,14 +13,13 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
 from wildintel_zooniverse.entrypoints.error_messages import status_and_words
-from wildintel_zooniverse.entrypoints.api.errors import call
+from wildintel_zooniverse.entrypoints.api.errors import call, log_foreseen
 from wildintel_zooniverse.entrypoints.api import problems
 from wildintel_zooniverse.entrypoints.api.credentials import resolve_trapper
 from wildintel_zooniverse.entrypoints.api.api_schemas import (
     ClassificationProjectsRequest, CollectionsRequest, DeploymentsRequest, TrapperCredentials, UploadPreviewRequest,
 )
 from wildintel_zooniverse.modules.trapper.domain.ports import TrapperService
-from wildintel_zooniverse.shared.logging_setup import debugging
 
 router = APIRouter(prefix="/api/trapper", tags=["trapper"], route_class=DishkaSyncRoute)
 logger = logging.getLogger(__name__)
@@ -88,7 +87,7 @@ def upload_preview(req: UploadPreviewRequest, trapper: FromDishka[TrapperService
             for summary in summaries:
                 yield json.dumps({"type": "deployment", **summary}) + "\n"
         except Exception as exc:
-            logger.warning("Trapper call failed: %s", exc, exc_info=debugging())
+            log_foreseen(logger, "Trapper call failed: %s", exc)
             yield problems.stream_error(exc, status_and_words(exc)[1])
             return
         finally:
