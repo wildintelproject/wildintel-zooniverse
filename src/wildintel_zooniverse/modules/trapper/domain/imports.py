@@ -6,7 +6,6 @@ options: only expert classifications (rows with classificationMethod=human, whic
 each _id, replacing the media's previous ones), no AI classifications, no bounding boxes, not approved unless asked."""
 from __future__ import annotations
 
-import re
 from collections import Counter
 
 
@@ -16,16 +15,9 @@ def unknown_species(names: Counter, catalog: set[str]) -> Counter:
     return Counter({name: n for name, n in names.items() if name and name not in catalog})
 
 
-def short_error(exc: Exception) -> str:
-    """The error as one readable line: Trapper's unhandled errors come as a
-    whole HTML page."""
-    text = str(exc)
-    if "<html" in text.lower() or "<!doctype" in text.lower():
-        status = re.search(r"status (\d+)", text)
-        return (f"Trapper failed with an internal error{f' (HTTP {status[1]})' if status else ''}, not a validation "
-                "message — usually a row it can't handle, e.g. a scientificName missing from the project's species. "
-                "Check the CSV and Trapper's log.")
-    return text if len(text) <= 500 else text[:500] + "…"
+def shortened(text: str, limit: int = 500) -> str:
+    """A text of at most ``limit`` characters, with an ellipsis where it was cut."""
+    return text if len(text) <= limit else text[:limit] + "…"
 
 
 def timeout_detail(seconds: int) -> str:
