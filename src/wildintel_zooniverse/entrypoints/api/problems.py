@@ -34,10 +34,11 @@ from starlette.responses import JSONResponse
 from wildintel_zooniverse.modules.trapper.domain import errors as trapper
 from wildintel_zooniverse.modules.zooniverse.domain import errors as zooniverse
 from wildintel_zooniverse.modules.backup.domain.archive import BackupError
+from wildintel_zooniverse.modules.camtrapdp.domain.package import CamtrapError
 from wildintel_zooniverse.modules.classifications.domain.registry import UnsupportedWorkflow
 from wildintel_zooniverse.modules.reports.domain.ports import BadFormat, ReportError
 from wildintel_zooniverse.modules.sessions.domain.ports import SessionMissing
-from wildintel_zooniverse.modules.settings.domain.rules import BadConfigName, UnknownConfig
+from wildintel_zooniverse.modules.settings.domain.rules import BadConfigName, InvalidSettings, UnknownConfig
 from wildintel_zooniverse.shared.desktop import FolderPickerUnavailable
 
 logger = logging.getLogger(__name__)
@@ -81,17 +82,24 @@ KINDS: dict[type[BaseException], Kind] = {
     BadFormat: Kind("report-format", "The report is not had in that format"),
     UnknownConfig: Kind("unknown-config", "No such config"),
     BadConfigName: Kind("bad-config-name", "The config can't have that name"),
+    InvalidSettings: Kind("invalid-settings", "The settings are not valid"),
+    CamtrapError: Kind("camtrap-package-refused", "The Camtrap DP package can't be used"),
     SessionMissing: Kind("session-missing", "The unfinished run is not there"),
     UnsupportedWorkflow: Kind("workflow-not-exportable", "The workflow can't be exported"),
     # Trapper
+    trapper.TrapperError: Kind("trapper-refused", "Trapper refused it"),
     trapper.TrapperUnauthorized: Kind("trapper-not-authorized", "Trapper refused the account"),
     trapper.TrapperForbidden: Kind("trapper-forbidden", "Trapper doesn't allow it"),
     trapper.TrapperNotFound: Kind("trapper-not-there", "Trapper doesn't have it"),
     trapper.TrapperFailed: Kind("trapper-failed", "Trapper failed"),
     trapper.TrapperUnreachable: Kind("trapper-unreachable", "Trapper can't be reached"),
     trapper.TrapperTimedOut: Kind("trapper-timed-out", "Trapper took too long to answer"),
+    trapper.ImportTimedOut: Kind("trapper-import-timed-out", "Trapper took too long to import the file"),
     # Zooniverse
+    zooniverse.ZooniverseError: Kind("zooniverse-error", "Zooniverse could not do it"),
     zooniverse.ZooniverseRefused: Kind("zooniverse-refused", "Zooniverse refused it"),
+    zooniverse.ZooniverseLoginFailed: Kind("zooniverse-not-authorized", "Zooniverse refused the account"),
+    zooniverse.ZooniverseNetworkFailed: Kind("zooniverse-network-failed", "The conversation with Zooniverse got lost"),
     zooniverse.ZooniverseUnreachable: Kind("zooniverse-unreachable", "Zooniverse can't be reached"),
     zooniverse.ZooniverseTimedOut: Kind("zooniverse-timed-out", "Zooniverse took too long to answer"),
     # this computer
@@ -284,6 +292,21 @@ async def _invalid_request(request: Request, exc: Exception) -> JSONResponse:
     return answer(problem(422, kind=INVALID_REQUEST, detail=detail, instance=request.url.path, errors=errors))
 
 
+async def _invalid_settings(request: Request, exc: Exception) -> JSONResponse:
+    """Settings that can't be (a file that is corrupt, values that are wrong), as a problem: each field in ``errors``.
+
+    Args:
+        request: The request.
+        exc: The error.
+
+    Returns:
+        The answer, a 422.
+    """
+    assert isinstance(exc, InvalidSettings)
+    return answer(problem(422, kind=kind_of(exc), detail=str(exc) or None, instance=request.url.path,
+                          errors=jsonable_encoder(exc.errors)))
+
+
 async def _unforeseen(request: Request, exc: Exception) -> JSONResponse:
     """What fails unforeseen, as a problem: a 500. Its traceback goes to the log.
 
@@ -306,6 +329,7 @@ def install(app: FastAPI) -> None:
     """
     app.add_exception_handler(StarletteHTTPException, _http_exception)
     app.add_exception_handler(RequestValidationError, _invalid_request)
+    app.add_exception_handler(InvalidSettings, _invalid_settings)
     app.add_exception_handler(Exception, _unforeseen)
 
 

@@ -21,6 +21,14 @@ A report is downloaded as `json` or `csv`.
 
 It was removed. Choose another in **Settings → Config**.
 
+## The settings are not valid { #invalid-settings }
+
+A value of the settings can't be, or the settings file is corrupt. `errors` says each field and what is wrong with it.
+
+## The Camtrap DP package can't be used { #camtrap-package-refused }
+
+It can't be read, or it is not a Camtrap DP package. The detail says why.
+
 ## The config can't have that name { #bad-config-name }
 
 A name needs at least one letter or digit.
@@ -32,6 +40,10 @@ It finished or was discarded. Start a new one.
 ## The workflow can't be exported { #workflow-not-exportable }
 
 The app has no mapping nor voter for it. The detail lists the workflows it can export.
+
+## Trapper refused it { #trapper-refused }
+
+Trapper answered with an error that has no kind of its own. The detail says what it said.
 
 ## Trapper refused the account { #trapper-not-authorized }
 
@@ -56,6 +68,22 @@ Check the server address and the connection.
 ## Trapper took too long to answer { #trapper-timed-out }
 
 Try again later.
+
+## Trapper took too long to import the file { #trapper-import-timed-out }
+
+Trapper may still be importing it: check the observations in Trapper before importing again, or raise the import timeout in the settings.
+
+## Zooniverse could not do it { #zooniverse-error }
+
+Zooniverse failed in a way that has no kind of its own. The detail says what happened.
+
+## Zooniverse refused the account { #zooniverse-not-authorized }
+
+Check the username and password in **Settings → Data sources**.
+
+## The conversation with Zooniverse got lost { #zooniverse-network-failed }
+
+The request or its answer was lost on the way. It may work if asked again.
 
 ## Zooniverse refused it { #zooniverse-refused }
 

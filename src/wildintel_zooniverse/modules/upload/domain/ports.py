@@ -22,7 +22,7 @@ class UploadService(ABC):
 
     @abstractmethod
     def load_run(self, task_id: str) -> UploadRun:
-        """Raises LookupError if there is no such session, ValueError if it hasn't a destination yet."""
+        """Raises SessionMissing (a LookupError) if there is no such session, ValueError if it hasn't a destination yet."""
 
     @abstractmethod
     def transfer_settings(self) -> TransferSettings:
