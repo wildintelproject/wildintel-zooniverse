@@ -161,6 +161,12 @@ THROUGH_SHARED = ("tenacity",)
 
 
 @pytest.mark.parametrize("path", _files("modules/*/domain/**/*.py") + _files("modules/*/application/**/*.py"), ids=_name)
+def test_the_core_does_not_use_the_shared_infrastructure(path: Path):
+    wrong = {i for i in _imports(path) if _of_the_app(i, "shared.infrastructure")}
+    assert not wrong, f"{_name(path)} imports {sorted(wrong)}"
+
+
+@pytest.mark.parametrize("path", _files("modules/*/domain/**/*.py") + _files("modules/*/application/**/*.py"), ids=_name)
 def test_the_core_brings_no_framework_through_shared(path: Path):
     brought = {i.split(".")[0] for i in _all_imports(path)} & (set(FRAMEWORKS) - set(THROUGH_SHARED))
     assert not brought, f"{_name(path)} brings {brought}"
