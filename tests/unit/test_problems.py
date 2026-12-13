@@ -28,6 +28,11 @@ def test_a_request_that_does_not_match_its_schema_is_a_problem_too():
     assert body["type"].endswith("#invalid-request") and body["status"] == 422 and body["errors"]
 
 
+def test_a_value_the_app_refuses_ends_a_stream_as_an_invalid_request_not_as_a_failure():
+    assert problems.of_error(ValueError("No Trapper credentials."))["type"].endswith("#invalid-request")
+    assert problems.of_error(RuntimeError("boom"))["type"].endswith("#server-error")
+
+
 def test_a_stream_that_fails_ends_with_its_problem():
     line = problems.stream_error(RuntimeError("boom"), "boom")
     assert '"type": "error"' in line and "#server-error" in line and line.endswith("\n")

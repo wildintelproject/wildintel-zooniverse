@@ -30,6 +30,6 @@ class GithubReleases(ReleaseSource):
             response = self._client.get(self._url, params={"per_page": 30}, headers={"Accept": "application/vnd.github+json"})
             response.raise_for_status()
             releases: list[Release] = response.json()
-        except Exception as exc:  # offline, a rate limit, a body that is not JSON…
+        except (httpx.HTTPError, ValueError) as exc:  # offline, a rate limit (HTTPError), a body that is not JSON (ValueError)
             raise ReleasesUnavailable(str(exc)) from exc
         return releases

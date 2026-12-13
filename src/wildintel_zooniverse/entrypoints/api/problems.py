@@ -189,16 +189,19 @@ def of_error(exc: BaseException, detail: str | None = None) -> dict[str, Any]:
         detail: What the person is told; None for the words of the error.
 
     Returns:
-        The problem: its kind, if it has one, else ``server-error``.
+        The problem: its kind, if it has one; else ``invalid-request`` when the app refuses it on purpose (a value that can't be),
+        and ``server-error`` for a bug.
 
     Examples:
         >>> of_error(ReportError("No such report."))["title"]
         'The report is not there'
+        >>> of_error(ValueError("Choose a destination."))["title"]
+        'The request is not valid'
         >>> of_error(RuntimeError("boom"))["title"]
         'The app failed'
     """
     words = detail if detail is not None else (getattr(exc, "message", None) or str(exc))
-    return problem(None, kind=kind_of(exc) or SERVER_ERROR, detail=words)
+    return problem(None, kind=kind_of(exc) or (INVALID_REQUEST if is_foreseen(exc) else SERVER_ERROR), detail=words)
 
 
 def stream_error(exc: BaseException, detail: str) -> str:
