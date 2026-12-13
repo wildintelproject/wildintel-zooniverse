@@ -37,3 +37,51 @@ def test_a_stream_that_fails_ends_with_its_problem():
 def test_each_kind_has_its_entry_in_the_documentation(slug):
     docs = Path(__file__).resolve().parents[2] / "docs" / "errors.md"
     assert f"{{ #{slug} }}" in docs.read_text(encoding="utf-8")
+
+
+def test_the_settings_that_cannot_be_are_a_422_with_their_fields():
+    from wildintel_zooniverse.entrypoints.wiring.container import settings_service
+    from wildintel_zooniverse.modules.settings.domain.rules import InvalidSettings
+
+    def broken():
+        raise InvalidSettings([{"loc": ("ZOONIVERSE", "upload_workers"), "msg": "too many"}])
+
+    service = settings_service()
+    original, service.load = service.load, broken
+    try:
+        answer = _client().get("/api/settings")
+    finally:
+        service.load = original
+    body = answer.json()
+    assert answer.status_code == 422 and body["type"].endswith("#invalid-settings")
+    assert body["errors"][0]["msg"] == "too many" and "upload_workers" in body["detail"]
+
+
+def test_a_missing_session_is_of_its_kind():
+    answer = _client().post("/api/upload/dry-run", json={"task_id": "nope", "trapper": {}, "zooniverse": {}})
+    assert answer.status_code in (404, 422)
+    if answer.status_code == 404:
+        assert answer.json()["type"].endswith("#session-missing")
+
+
+# Errors that never reach a person: the use case that asks catches them and says it in its own words.
+CAUGHT_INSIDE = {"ReleasesUnavailable"}
+
+
+def test_every_error_of_the_domains_has_its_kind():
+    """A new error of a module is told in the documentation too: add it (or its base) to problems.KINDS."""
+    import importlib
+    import pkgutil
+
+    import wildintel_zooniverse.modules as modules
+
+    missing = []
+    for info in pkgutil.walk_packages(modules.__path__, "wildintel_zooniverse.modules."):
+        if ".domain" not in info.name:
+            continue
+        module = importlib.import_module(info.name)
+        for cls in vars(module).values():
+            if (isinstance(cls, type) and issubclass(cls, Exception) and cls.__module__ == info.name
+                    and cls.__name__ not in CAUGHT_INSIDE and not set(cls.__mro__) & set(problems.KINDS)):
+                missing.append(f"{info.name}:{cls.__name__}")
+    assert not missing, missing

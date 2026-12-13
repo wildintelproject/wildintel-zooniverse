@@ -15,9 +15,12 @@ _KNOWN = (
     (trapper.TrapperNotFound, 404, "Trapper resource not found."),
     (trapper.TrapperUnreachable, 502, "Could not connect to the Trapper server: {}"),
     (trapper.TrapperTimedOut, 504, "Timed out connecting to the Trapper server: {}"),
+    (trapper.ImportTimedOut, 504, "Trapper didn't answer the import in time: {}"),
+    (trapper.TrapperFailed, 502, "{}"),
     (zooniverse.ZooniverseLoginFailed, 401, "Incorrect Zooniverse username or password."),
     (zooniverse.ZooniverseUnreachable, 502, "Could not connect to Zooniverse: {}"),
     (zooniverse.ZooniverseTimedOut, 504, "Timed out connecting to Zooniverse: {}"),
+    (zooniverse.ZooniverseNetworkFailed, 502, "{}"),
 )
 
 

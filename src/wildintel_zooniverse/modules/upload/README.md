@@ -9,7 +9,7 @@ becomes.
 
 ## What it refuses
 
-`LookupError`: no such session. `ValueError`: the session has no destination yet.
+`SessionMissing` (a `LookupError`): no such session. `ValueError`: the session has no destination yet.
 
 ## How it is made
 

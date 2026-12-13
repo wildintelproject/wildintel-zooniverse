@@ -22,7 +22,7 @@ from wildintel_zooniverse.shared.retry import RetryPolicy, Stopped
     (err.UnauthorizedError("x"), trapper.TrapperUnauthorized, 401),
     (err.ForbiddenError("x"), trapper.TrapperForbidden, 403),
     (err.NotFoundError("x"), trapper.TrapperNotFound, 404),
-    (err.ServerError("x"), trapper.TrapperFailed, 400),
+    (err.ServerError("x"), trapper.TrapperFailed, 502),
     (err.BadRequestError("x"), trapper.TrapperError, 400),
     (httpx.ConnectError("x"), trapper.TrapperUnreachable, 502),
     (httpx.ReadTimeout("x"), trapper.TrapperTimedOut, 504),
@@ -40,7 +40,7 @@ def test_trapper_errors(theirs, ours, status):
     (PanoptesAPIException("Subject limit reached"), zooniverse.ZooniverseRefused, 400),
     (requests.ConnectionError("x"), zooniverse.ZooniverseUnreachable, 502),
     (requests.ReadTimeout("x"), zooniverse.ZooniverseTimedOut, 504),
-    (requests.TooManyRedirects("x"), zooniverse.ZooniverseNetworkFailed, 400),
+    (requests.TooManyRedirects("x"), zooniverse.ZooniverseNetworkFailed, 502),
 ])
 def test_zooniverse_errors(theirs, ours, status):
     with pytest.raises(zooniverse.ZooniverseError) as raised, panoptes._translated():

@@ -28,7 +28,7 @@ from wildintel_zooniverse.shared.sampling import DeploymentSelection
 from wildintel_zooniverse.modules.upload.domain.subject import Naming, camtrap_filename, camtrap_media_id_of, camtrap_metadata, subject_metadata, zoo_filename
 from wildintel_zooniverse.shared.media import MediaId
 from wildintel_zooniverse.modules.upload.domain.records import UploadEvent
-from wildintel_zooniverse.modules.sessions.domain.ports import SessionsService
+from wildintel_zooniverse.modules.sessions.domain.ports import SessionMissing, SessionsService
 from wildintel_zooniverse.modules.settings.domain.ports import SettingsService
 from wildintel_zooniverse.modules.trapper.domain.ports import TrapperService
 from wildintel_zooniverse.modules.upload.application.pipeline import DryRunTransfer, Pipeline, image_event
@@ -56,7 +56,7 @@ class UploadUseCases(UploadService):
     def load_run(self, task_id: str) -> UploadRun:
         manifest = self._sessions.read(task_id)
         if manifest is None:
-            raise LookupError(f"Session {task_id} not found.")
+            raise SessionMissing(f"Session {task_id} not found.")
         if not manifest.get("destination"):
             raise ValueError("Choose the Zooniverse destination before uploading.")
         selection, criteria, destination = self._session_runs.read(manifest)
