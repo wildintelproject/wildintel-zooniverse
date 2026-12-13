@@ -83,7 +83,8 @@ The modules:
 [`zooniverse`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/zooniverse/README.md),
 [`upload`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/upload/README.md),
 [`camtrapdp`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/camtrapdp/README.md),
-[`validation`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/validation/README.md) and
+[`validation`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/validation/README.md),
+[`updates`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/updates/README.md) and
 [`metadata`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/metadata/README.md). `shared/` holds what every part may use (folders, log, version, desktop, retries, id lists).
 `web/` is the server that hosts the API. `tests/unit/test_architecture.py` holds the rules between layers, and which
 modules each one may use; new code goes into a module.
@@ -154,7 +155,7 @@ in `src/wildintel_zooniverse/web/.env` or `~/.config/wildintel_zooniverse_web/.e
 ```text
 wildintel-zooniverse/
 ├── src/wildintel_zooniverse/
-│   ├── modules/                 # reports, backup, sessions, settings, classifications, trapper, zooniverse, upload, validation, metadata — domain / application / infrastructure
+│   ├── modules/                 # reports, backup, sessions, settings, classifications, trapper, zooniverse, upload, validation, metadata, updates — domain / application / infrastructure
 │   ├── entrypoints/
 │   │   ├── api/                 # one router per area — thin: resolve credentials, map errors, stream
 │   │   │   ├── api_schemas.py   # what the API receives, and how it becomes the domain's records
@@ -316,6 +317,7 @@ The full, live reference is FastAPI's own, at `/docs` while the backend runs. In
 | Method | Path | What it does |
 |---|---|---|
 | GET | `/api/health`, `/api/version` | Health check; the running version. |
+| GET | `/api/version/check` | Whether a newer release exists on GitHub (`error` set when it could not be found out). |
 | GET, PUT | `/api/settings` | The ⚙️ settings (never passwords; a blank one keeps the saved one). |
 | GET, DELETE | `/api/settings/log` | The current log file; deleting it (and its rotated copies) starts a new one. |
 | PUT | `/api/settings/show-welcome` | Shows or hides the welcome page. |

@@ -18,6 +18,7 @@ from wildintel_zooniverse.entrypoints.wiring.reports import ReportsProvider
 from wildintel_zooniverse.entrypoints.wiring.sessions import SessionsProvider
 from wildintel_zooniverse.entrypoints.wiring.settings import SettingsProvider
 from wildintel_zooniverse.entrypoints.wiring.trapper import TrapperProvider
+from wildintel_zooniverse.entrypoints.wiring.updates import UpdatesProvider
 from wildintel_zooniverse.entrypoints.wiring.upload import UploadProvider
 from wildintel_zooniverse.entrypoints.wiring.validation import ValidationProvider
 from wildintel_zooniverse.entrypoints.wiring.zooniverse import ZooniverseProvider
@@ -35,7 +36,7 @@ from wildintel_zooniverse.shared import logging_setup
 def make_app_container() -> Container:
     return make_container(ReportsProvider(), BackupProvider(), SessionsProvider(), SettingsProvider(), ClassificationsProvider(),
                           TrapperProvider(), ZooniverseProvider(), CamtrapProvider(), UploadProvider(), ValidationProvider(),
-                          MetadataProvider())
+                          MetadataProvider(), UpdatesProvider())
 
 
 @cache

@@ -114,6 +114,7 @@ MAY_USE = {
     "sessions": set(),
     "settings": set(),
     "trapper": {"sessions", "settings"},
+    "updates": set(),
     "upload": {"camtrapdp", "sessions", "settings", "trapper", "zooniverse"},
     "validation": {"trapper", "zooniverse"},
     "zooniverse": {"settings"},
