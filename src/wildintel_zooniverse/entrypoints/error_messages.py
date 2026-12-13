@@ -5,8 +5,11 @@
 line say the same."""
 from __future__ import annotations
 
+from wildintel_zooniverse.modules.sessions.domain.ports import SessionMissing
+from wildintel_zooniverse.modules.settings.domain.rules import UnknownConfig
 from wildintel_zooniverse.modules.trapper.domain import errors as trapper
 from wildintel_zooniverse.modules.zooniverse.domain import errors as zooniverse
+from wildintel_zooniverse.shared.desktop import FolderPickerUnavailable
 
 # (error, status, words) — {} takes the error's own
 _KNOWN = (
@@ -24,8 +27,30 @@ _KNOWN = (
 )
 
 
+# What the app raises on purpose — the errors of the two services, a value that is not right, and the few that are not
+# values (a session or a config that is not there). Anything else, a KeyError or a TypeError, is a bug of the app, whose text
+# is not for a person.
+FORESEEN = (trapper.TrapperError, zooniverse.ZooniverseError, ValueError, SessionMissing, UnknownConfig, FolderPickerUnavailable)
+UNFORESEEN_WORDS = "Something went wrong. The log of the app says what."
+
+
+def is_foreseen(exc: BaseException) -> bool:
+    """Whether the app raises the error on purpose, and what it says is for the person."""
+    return isinstance(exc, FORESEEN)
+
+
 def status_and_words(exc: BaseException) -> tuple[int, str]:
+    """The HTTP status of an error and what the person is told.
+
+    Args:
+        exc: The error.
+
+    Returns:
+        Its own: a 400 with its text for what is foreseen and not known; a 500 with no text of its own for the rest.
+    """
     for error, status, words in _KNOWN:
         if isinstance(exc, error):
             return status, words.format(exc)
-    return 400, str(exc)
+    if is_foreseen(exc):
+        return 400, str(exc)
+    return 500, UNFORESEEN_WORDS

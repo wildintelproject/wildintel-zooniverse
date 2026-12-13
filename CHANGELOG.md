@@ -49,6 +49,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   or move them to another computer, and restoring one. Passwords are never in it.
 
 #### Fixed
+- **A bug of the app is a 500, not a 400 with its text**: what the app raises on purpose (the errors of Trapper and Zooniverse, a `ValueError`, a session or a config that is not there) keeps its status and words; any other error — a `TypeError`, a `KeyError` — answers `server-error` without its internal text, with its traceback in the log, also at the end of a stream. The command line still shows the text of any error (#157).
 - **Errors with a kind and a status of their own**: a 5xx of Trapper (and a lost conversation with Zooniverse) is a 502, not a 400; a refused Camtrap DP package, a corrupt or invalid settings file (a 422 with its fields), a Zooniverse account refused and a missing session of an upload each have their kind in the documentation; and a test asks one for every error of the domains (#155).
 - **Download subject sets no longer queues a whole subject set**: the listing waits when the workers have four subjects each waiting, as the upload does, instead of queueing a hundred thousand at once.
 - **Report ids are stamped in UTC**, like the rest of their dates, so they sort by time when the clocks change.

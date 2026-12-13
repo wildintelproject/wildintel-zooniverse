@@ -85,3 +85,26 @@ def test_every_error_of_the_domains_has_its_kind():
                     and cls.__name__ not in CAUGHT_INSIDE and not set(cls.__mro__) & set(problems.KINDS)):
                 missing.append(f"{info.name}:{cls.__name__}")
     assert not missing, missing
+
+
+def test_a_bug_is_a_500_that_shows_none_of_its_text(monkeypatch):
+    """A TypeError inside a call to a service is not hidden as a 400 with its words: it is the unforeseen."""
+    from wildintel_zooniverse.entrypoints.api import trapper as router
+    from wildintel_zooniverse.entrypoints.wiring.container import app_container
+    from wildintel_zooniverse.modules.trapper.domain.ports import TrapperService
+
+    service = app_container().get(TrapperService)
+    monkeypatch.setattr(service, "test_connection", lambda *a, **k: (_ for _ in ()).throw(TypeError("internal detail")))
+    monkeypatch.setattr(router, "resolve_trapper", lambda trapper, req: ("https://t.example.org", "u", "p"))
+    answer = TestClient(__import__("wildintel_zooniverse.web.main", fromlist=["app"]).app, raise_server_exceptions=False).post(
+        "/api/trapper/test-connection", json={"url": "https://t.example.org", "username": "u", "password": "p"})
+    body = answer.json()
+    assert answer.status_code == 500 and body["type"].endswith("#server-error")
+    assert "internal detail" not in answer.text
+
+
+def test_what_is_foreseen_keeps_its_words():
+    from wildintel_zooniverse.entrypoints.error_messages import status_and_words
+
+    assert status_and_words(ValueError("Choose a destination.")) == (400, "Choose a destination.")
+    assert status_and_words(KeyError("x"))[0] == 500 and "x" not in status_and_words(KeyError("x"))[1]

@@ -42,15 +42,14 @@ def _ndjson(response):
 def fake_zooniverse(monkeypatch):
     """Subject sets and their subjects from the tables above; each download
     writes the URL's bytes — or fails, for URLs listed in `failing`."""
-    from panoptes_client.panoptes import PanoptesAPIException
-
+    from wildintel_zooniverse.modules.zooniverse.domain.errors import ZooniverseRefused
 
     failing: dict[str, Exception] = {}
     fetched = []
 
     def info(username, password, ss_id):
         if ss_id not in SUBJECT_SETS:
-            raise PanoptesAPIException(f"Could not find subject_set with id='{ss_id}'")
+            raise ZooniverseRefused(f"Could not find subject_set with id='{ss_id}'")
         return SUBJECT_SETS[ss_id]
 
     def fetch(self, url, part):

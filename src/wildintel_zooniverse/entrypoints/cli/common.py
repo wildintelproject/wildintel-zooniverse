@@ -18,7 +18,7 @@ import typer
 from rich.console import Console
 
 from wildintel_zooniverse.modules.trapper.domain.records import ClassificationProject, CollectionInfo, DeploymentInfo, ResearchProject
-from wildintel_zooniverse.entrypoints.error_messages import status_and_words
+from wildintel_zooniverse.entrypoints.error_messages import is_foreseen, status_and_words
 from wildintel_zooniverse.entrypoints.wiring.container import zooniverse_api
 from wildintel_zooniverse.entrypoints.wiring.container import trapper_api
 from wildintel_zooniverse.entrypoints.wiring import config
@@ -38,7 +38,8 @@ Listed = TypeVar("Listed", ResearchProject, ClassificationProject, CollectionInf
 
 def describe(exc: BaseException) -> str:
     """What went wrong, for a person — the web API's own words."""
-    return status_and_words(exc)[1] or type(exc).__name__
+    words = status_and_words(exc)[1] if is_foreseen(exc) else str(exc)  # the command line shows the text of any error
+    return words or type(exc).__name__
 
 
 def fail(message: str, code: int = 1) -> typer.Exit:

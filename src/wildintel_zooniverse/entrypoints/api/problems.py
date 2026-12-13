@@ -31,6 +31,7 @@ from pydantic import BaseModel, ConfigDict
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import JSONResponse
 
+from wildintel_zooniverse.entrypoints.error_messages import is_foreseen
 from wildintel_zooniverse.modules.trapper.domain import errors as trapper
 from wildintel_zooniverse.modules.zooniverse.domain import errors as zooniverse
 from wildintel_zooniverse.modules.backup.domain.archive import BackupError
@@ -201,7 +202,10 @@ def of_error(exc: BaseException, detail: str | None = None) -> dict[str, Any]:
 
 
 def stream_error(exc: BaseException, detail: str) -> str:
-    """The last line of an NDJSON stream that failed: ``{"type": "error", "detail", "problem"}``."""
+    """The last line of an NDJSON stream that failed: ``{"type": "error", "detail", "problem"}``. A bug has its traceback in
+    the log, as everywhere."""
+    if not is_foreseen(exc):
+        logger.error("Unforeseen error at the end of a stream: %s", exc, exc_info=exc)
     return json.dumps({"type": "error", "detail": detail, "problem": of_error(exc, detail)}) + "\n"
 
 
@@ -253,7 +257,8 @@ async def _http_exception(request: Request, exc: Exception) -> JSONResponse:
     """
     assert isinstance(exc, StarletteHTTPException)
     words, extra = _detail_and_extra(exc.detail)
-    content = problem(exc.status_code, kind=kind_of(exc.__cause__), detail=words, instance=request.url.path, **extra)
+    kind = kind_of(exc.__cause__) or (SERVER_ERROR if exc.status_code >= 500 else None)
+    content = problem(exc.status_code, kind=kind, detail=words, instance=request.url.path, **extra)
     return answer(content, headers=getattr(exc, "headers", None))
 
 
