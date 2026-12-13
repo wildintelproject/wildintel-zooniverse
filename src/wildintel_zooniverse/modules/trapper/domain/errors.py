@@ -34,3 +34,7 @@ class TrapperTimedOut(TrapperError):
 
 class ImportTimedOut(TrapperError):
     """Trapper didn't answer an import in time — it may still be doing it."""
+
+
+class ImportFailed(TrapperError):
+    """Trapper did not import a file; the message is one readable line, with what Trapper said of it."""

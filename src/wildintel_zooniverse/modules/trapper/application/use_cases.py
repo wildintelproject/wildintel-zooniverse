@@ -190,7 +190,7 @@ class TrapperUseCases(TrapperService):
                 except Exception as exc:
                     failed += 1
                     logger.warning("Importing %s into Trapper failed: %s", path.name, exc, exc_info=debugging())
-                    detail = imports.timeout_detail(timeout) if isinstance(exc, ImportTimedOut) else imports.short_error(exc)
+                    detail = imports.timeout_detail(timeout) if isinstance(exc, ImportTimedOut) else imports.shortened(str(exc))
                     yield {"type": "failed", "path": str(path), "detail": detail}
                     continue
                 imported += 1

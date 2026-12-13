@@ -9,6 +9,7 @@ wildintel-tools' "deployment_id starts with <collection>-" rule, which also list
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -21,7 +22,7 @@ from trapper_client.schemas.research_projects import ResearchProject as SdkResea
 from trapper_client.schemas.species import Species as SdkSpecies
 
 from wildintel_zooniverse.modules.trapper.domain.records import ClassificationProject, CollectionInfo, DeploymentInfo, ResearchProject
-from wildintel_zooniverse.modules.trapper.domain.errors import ImportTimedOut
+from wildintel_zooniverse.modules.trapper.domain.errors import ImportFailed, ImportTimedOut
 from wildintel_zooniverse.modules.trapper.domain import errors
 
 from wildintel_zooniverse.modules.trapper.domain.ports import TrapperConnection, TrapperServer
@@ -46,6 +47,17 @@ _ERRORS = (
     (httpx.TimeoutException, errors.TrapperTimedOut),
     (httpx.HTTPError, errors.TrapperError),
 )
+
+
+def _one_line(exc: Exception) -> str:
+    """What Trapper said of a failed import as one readable line: its unhandled errors come as a whole HTML page."""
+    text = str(exc)
+    if "<html" in text.lower() or "<!doctype" in text.lower():
+        status = re.search(r"status (\d+)", text)
+        return (f"Trapper failed with an internal error{f' (HTTP {status[1]})' if status else ''}, not a validation "
+                "message — usually a row it can't handle, e.g. a scientificName missing from the project's species. "
+                "Check the CSV and Trapper's log.")
+    return text if len(text) <= 500 else text[:500] + "…"
 
 
 @contextmanager
@@ -180,6 +192,8 @@ class SdkConnection(TrapperConnection):
             )
         except httpx.TimeoutException as exc:
             raise ImportTimedOut(str(exc)) from exc
+        except Exception as exc:
+            raise ImportFailed(_one_line(exc)) from exc
         data = getattr(result, "data", None)
         return getattr(data, "message", None), getattr(data, "task_id", None)
 
