@@ -33,10 +33,57 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 from itertools import pairwise
+from typing import NotRequired, TypedDict
 
 from wildintel_zooniverse.shared.media import MediaId
-from wildintel_zooniverse.modules.trapper.domain.records import CachedImage, DeploymentSummary, SequenceData
-from wildintel_zooniverse.modules.trapper.domain.selection import UploadCriteria
+
+
+@dataclass(frozen=True)
+class UploadCriteria:
+    """Which of the selection's images get uploaded (see sampling). The defaults are wildintel-tools' own."""
+    # seconds between two consecutive images that still keep them in the same sequence
+    max_interval: int = 90
+    # images kept from each sequence: the first ones, one halfway to the last, and the last
+    images_per_sequence: int = 5
+    # only images with an observation other than "unclassified". Off by default: an unclassified image has no
+    # detections (below the approval threshold, or not processed yet), and leaving it out would shorten its sequence
+    only_classified: bool = False
+    # remove images with humans / vehicles from every sequence but a deployment's first and last
+    remove_middle_humans: bool = True
+    remove_middle_vehicles: bool = False
+    # a sequence left with only "empty" images is reduced to its second image — wildintel-tools' own
+    collapse_empty_sequences: bool = False
+
+    def __post_init__(self) -> None:
+        if self.max_interval < 1 or self.images_per_sequence < 1:
+            raise ValueError("The criteria's interval and images per sequence must be at least 1.")
+
+
+class SequenceData(TypedDict):
+    """A sequence and what became of each of its images, by media id."""
+    number: int
+    start: str
+    end: str
+    duration_s: int
+    images: int
+    order: list[MediaId]
+    uploaded: list[MediaId]
+    not_sampled: list[MediaId]
+    removed_human: list[MediaId]
+    removed_vehicle: list[MediaId]
+    collapsed_empty: list[MediaId]
+
+
+class DeploymentSummary(TypedDict):
+    """What the criteria keep of a deployment."""
+    deployment_id: str
+    images: int
+    candidates: int
+    sequences: int
+    removed_middle: int
+    selected: int
+    # only when the detail is asked for
+    sequence_detail: NotRequired[list[SequenceData]]
 
 
 @dataclass
@@ -203,20 +250,3 @@ def select_deployment(
     if detail:
         result.sequences_detail = details
     return result
-
-
-def to_data(c: Candidate) -> CachedImage:
-    """A candidate as plain data, to keep it."""
-    return {
-        "media_id": c.media_id, "deployment_id": c.deployment_id, "timestamp": c.timestamp.isoformat(),
-        "public": c.public, "observation_types": sorted(c.observation_types),
-        "file_url": c.file_url, "file_name": c.file_name,
-    }
-
-
-def from_data(d: CachedImage) -> Candidate:
-    return Candidate(
-        media_id=d["media_id"], deployment_id=d["deployment_id"], timestamp=datetime.fromisoformat(d["timestamp"]),
-        public=d["public"], observation_types=set(d["observation_types"]),
-        file_url=d.get("file_url"), file_name=d.get("file_name"),
-    )

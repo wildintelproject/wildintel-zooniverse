@@ -16,8 +16,8 @@ from typing import Annotated, Literal, Optional
 import typer
 from rich.table import Column, Table
 
-from wildintel_zooniverse.modules.trapper.domain.records import DeploymentSummary
-from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection, UploadCriteria
+from wildintel_zooniverse.shared.sampling import DeploymentSummary, UploadCriteria
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection
 from wildintel_zooniverse.entrypoints.wiring.container import zooniverse_api
 from wildintel_zooniverse.entrypoints.wiring.container import upload_api
 from wildintel_zooniverse.entrypoints.wiring.container import trapper_api

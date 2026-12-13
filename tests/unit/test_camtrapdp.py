@@ -19,8 +19,7 @@ from wildintel_zooniverse.modules.camtrapdp.application.use_cases import Camtrap
 from wildintel_zooniverse.modules.camtrapdp.domain.package import CamtrapError, CamtrapSelection
 from wildintel_zooniverse.modules.camtrapdp.infrastructure.packages import DiskPackages
 from wildintel_zooniverse.modules.sessions.domain.session import new_task_id
-from wildintel_zooniverse.modules.trapper.domain.sampling import Candidate
-from wildintel_zooniverse.modules.trapper.domain.selection import UploadCriteria
+from wildintel_zooniverse.shared.sampling import Candidate, UploadCriteria
 from wildintel_zooniverse.modules.upload.application import pipeline as pipeline_module
 from wildintel_zooniverse.modules.upload.infrastructure.zooniverse_transfer import ZooniverseTransfer
 from wildintel_zooniverse.modules.zooniverse.domain.subjects import media_id_of

@@ -17,7 +17,7 @@ from typing import Literal
 
 from wildintel_zooniverse.shared.media import MediaId
 from wildintel_zooniverse.modules.upload.domain.records import ImageProgress
-from wildintel_zooniverse.modules.trapper.domain.sampling import Candidate
+from wildintel_zooniverse.shared.sampling import Candidate
 from wildintel_zooniverse.modules.upload.domain.ports import Transfer
 from wildintel_zooniverse.modules.upload.domain.run import TransferSettings
 from wildintel_zooniverse.modules.upload.domain.subject import Naming

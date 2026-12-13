@@ -12,9 +12,8 @@ from wildintel_zooniverse.modules.camtrapdp.domain import images
 from wildintel_zooniverse.modules.camtrapdp.domain.package import CamtrapError, CamtrapSelection, PackageSource
 from wildintel_zooniverse.modules.camtrapdp.domain.ports import CamtrapService, Packages
 from wildintel_zooniverse.modules.camtrapdp.domain.records import DeploymentImages, PackageSummary
-from wildintel_zooniverse.modules.trapper.domain import sampling
-from wildintel_zooniverse.modules.trapper.domain.records import DeploymentSummary
-from wildintel_zooniverse.modules.trapper.domain.selection import UploadCriteria
+from wildintel_zooniverse.shared import sampling
+from wildintel_zooniverse.shared.sampling import DeploymentSummary, UploadCriteria
 
 logger = logging.getLogger(__name__)
 

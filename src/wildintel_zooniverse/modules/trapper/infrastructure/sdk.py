@@ -25,7 +25,7 @@ from wildintel_zooniverse.modules.trapper.domain.errors import ImportTimedOut
 from wildintel_zooniverse.modules.trapper.domain import errors
 
 from wildintel_zooniverse.modules.trapper.domain.ports import TrapperConnection, TrapperServer
-from wildintel_zooniverse.modules.trapper.domain.sampling import Candidate
+from wildintel_zooniverse.shared.sampling import Candidate
 
 logger = logging.getLogger(__name__)
 

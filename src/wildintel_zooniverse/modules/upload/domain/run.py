@@ -8,7 +8,8 @@ from dataclasses import dataclass
 
 from wildintel_zooniverse.modules.camtrapdp.domain.package import CamtrapSelection
 from wildintel_zooniverse.modules.upload.domain.destination import ZooniverseDestination
-from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection, UploadCriteria
+from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection
+from wildintel_zooniverse.shared.sampling import UploadCriteria
 from wildintel_zooniverse.shared.id_lists import IdLists
 from wildintel_zooniverse.shared.retry import RetryPolicy
 

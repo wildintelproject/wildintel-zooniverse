@@ -85,7 +85,7 @@ The modules:
 [`camtrapdp`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/camtrapdp/README.md),
 [`validation`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/validation/README.md),
 [`updates`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/updates/README.md) and
-[`metadata`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/metadata/README.md). `shared/` holds what every part may use (folders, log, version, desktop, retries, id lists).
+[`metadata`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/metadata/README.md). `shared/` holds what every part may use (folders, log, version, desktop, retries, id lists, the sampling of images and its criteria).
 `web/` is the server that hosts the API. `tests/unit/test_architecture.py` holds the rules between layers, and which
 modules each one may use; new code goes into a module.
 
@@ -169,7 +169,7 @@ wildintel-zooniverse/
 │   │   │   ├── id_parsing.py    # id lists from text, CSVs and reports (the frontend's mediaIds.ts)
 │   │   │   └── render.py        # event streams → rich progress bars
 │   │   └── wiring/              # what puts each module together
-│   ├── shared/                  # folders, log, version, desktop, retries, id lists
+│   ├── shared/                  # folders, log, version, desktop, retries, id lists, sampling
 │   ├── web/
 │   │   ├── main.py              # FastAPI app: routers + the built frontend as static files
 │   │   ├── app_entry.py         # executable entry point: the web app — or, with arguments, the CLI

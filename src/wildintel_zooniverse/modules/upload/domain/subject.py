@@ -11,7 +11,7 @@ from typing import cast
 
 from wildintel_zooniverse.shared.media import MediaId
 from wildintel_zooniverse.modules.zooniverse.domain.records import TrapperMetadata
-from wildintel_zooniverse.modules.trapper.domain.sampling import Candidate
+from wildintel_zooniverse.shared.sampling import Candidate
 from wildintel_zooniverse.modules.zooniverse.domain.subjects import trapper_metadata
 
 def zoo_filename(image: Candidate) -> str:

@@ -1,7 +1,7 @@
 # trapper — what the app asks of Trapper
 
 Navigating it (research project → classification project → collection → deployments), choosing which images of an upload
-go to Zooniverse (`domain/sampling.py` says the rules) and importing an export's observations (`domain/imports.py`).
+go to Zooniverse (`shared/sampling.py` says the rules, shared with `camtrapdp`) and importing an export's observations (`domain/imports.py`).
 
 ## Its contract
 
@@ -18,7 +18,7 @@ SDK's and the network's errors.
 
 ## How it is made
 
-- `domain/` — the sampling, the rules of the import, the contract and the ports (`TrapperServer`, `ImportFiles`).
+- `domain/` — how a candidate image is cached (`cached_images.py`), the rules of the import, the contract and the ports (`TrapperServer`, `ImportFiles`).
 - `application/use_cases.py` — the contract over the ports, the sessions' cache and the settings.
 - `infrastructure/` — `sdk.py` (wildintel-trapper-sdk) and `import_files.py`.
 

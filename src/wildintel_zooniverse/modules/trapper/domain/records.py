@@ -4,7 +4,7 @@
 """The shapes of what is asked of Trapper, as the app passes them on."""
 from __future__ import annotations
 
-from typing import Literal, NotRequired, TypedDict
+from typing import Literal, TypedDict
 
 from wildintel_zooniverse.shared.media import MediaId
 
@@ -59,33 +59,6 @@ class CachedImage(TypedDict):
     observation_types: list[str]
     file_url: str | None
     file_name: str | None
-
-
-class SequenceData(TypedDict):
-    """A sequence and what became of each of its images, by media id."""
-    number: int
-    start: str
-    end: str
-    duration_s: int
-    images: int
-    order: list[MediaId]
-    uploaded: list[MediaId]
-    not_sampled: list[MediaId]
-    removed_human: list[MediaId]
-    removed_vehicle: list[MediaId]
-    collapsed_empty: list[MediaId]
-
-
-class DeploymentSummary(TypedDict):
-    """What the criteria keep of a deployment."""
-    deployment_id: str
-    images: int
-    candidates: int
-    sequences: int
-    removed_middle: int
-    selected: int
-    # only when the detail is asked for
-    sequence_detail: NotRequired[list[SequenceData]]
 
 
 # ── the events of an import of CSVs ──
