@@ -223,7 +223,7 @@ def test_a_preview_stops_its_counting_when_the_client_leaves_midway(fake_trapper
         def preview_stream(self, *args, **kwargs):
             return counting()
 
-    monkeypatch.setattr(router, "resolve", lambda trapper, req: ("https://t.example.org", "u", "p"))
+    monkeypatch.setattr(router, "resolve_trapper", lambda trapper, req: ("https://t.example.org", "u", "p"))
     request = UploadPreviewRequest(**CREDS, selection=PREVIEW_SELECTION, criteria={})
     response = router.upload_preview(request, Trapper())  # type: ignore[arg-type]
 
