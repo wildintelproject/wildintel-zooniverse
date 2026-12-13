@@ -16,6 +16,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Upcoming release
 
+Nothing yet.
+
+## Released
+
+**Note:** The information in past release notes may have been superseded by newer releases.
+Please refer to the latest release for the most up-to-date information.
+
+### [0.2.0](https://github.com/wildintelproject/wildintel-zooniverse/compare/v0.1.0...v0.2.0) - 2026-12-14
+
 #### Added
 - **Default Zooniverse workflow** in Settings › Citizen Science, next to the default project: Retrieve classifications starts with the project and the workflow chosen. The Utilities that pick a project start with the default project chosen too. A default the account (or the project) no longer has is ignored, and the form is left to be filled as before.
 - **`wzcli dump-source`** writes the app's source code — what hangs from `src/wildintel_zooniverse` — to a text file, or, with `--split`, to files of at most 500 KB (`--max-kb`).
@@ -130,11 +139,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Sampling**: a sequence of more images than *Images per sequence* keeps its first images (the 3
   first, by default), one halfway between those and the last, and the last, instead of images evenly
   spaced. Fast-crossing species, such as carnivores, are best seen in the first photos.
-
-## Released
-
-**Note:** The information in past release notes may have been superseded by newer releases.
-Please refer to the latest release for the most up-to-date information.
 
 ### [0.1.0] - 2026-10-28
 
