@@ -1930,9 +1930,8 @@ screenshot, it's reported as failed, and <code>_failed-NAME.png</code> shows whe
 uses the system's Chrome or Chromium if it finds one, otherwise its own
 (<code>uv run playwright install chromium</code>).</p>
 <h2 id="11-cicd-and-releases">11. CI/CD and releases<a class="headerlink" href="#11-cicd-and-releases" title="Permanent link">&para;</a></h2>
-<p>The repository is <a href="https://github.com/wildintelproject/wildintel-zooniverse">https://github.com/wildintelproject/wildintel-zooniverse</a>. For now it has a
-single branch, <strong><code>development</code></strong>; the workflows already handle a <code>main</code> branch for when there is
-one.</p>
+<p>The repository is <a href="https://github.com/wildintelproject/wildintel-zooniverse">https://github.com/wildintelproject/wildintel-zooniverse</a>. Work is merged into
+<strong><code>development</code></strong>; <strong><code>main</code></strong> holds what is released.</p>
 <p><strong>A push to <code>development</code> runs nothing</strong>: its tests, documentation and packages are run by hand,
 from GitHub's <strong>Actions</strong> tab → the workflow → <strong>Run workflow</strong>, choosing the branch.</p>
 <table>
@@ -2005,8 +2004,9 @@ opens the default version: <code>latest</code> once there's a release, else <cod
 <li>Move the notes under <strong>Upcoming release</strong> in <code>CHANGELOG.md</code> to a new
    <code>### [X.Y.Z](…compare/vA.B.C...vX.Y.Z) - YYYY-MM-DD</code> section, and bump <code>version</code> in
    <code>pyproject.toml</code>.</li>
-<li>Tag it — on <code>development</code>, the only branch for now; on <code>main</code> once there is one:
-   <code>git tag vX.Y.Z &amp;&amp; git push origin vX.Y.Z</code>.</li>
+<li>Merge <code>development</code> into <code>main</code>.</li>
+<li>Tag it on <code>main</code> — <code>release.yml</code> fails on a tag whose commit isn't there:
+   <code>git switch main &amp;&amp; git pull &amp;&amp; git tag vX.Y.Z &amp;&amp; git push origin vX.Y.Z</code>.</li>
 <li><code>release.yml</code> builds everything and creates the release, its notes taken from that
    <code>CHANGELOG.md</code> section; <code>docs.yml</code> publishes the docs as <code>X.Y.Z</code>, aliased <code>latest</code> — the new
    default version.</li>
