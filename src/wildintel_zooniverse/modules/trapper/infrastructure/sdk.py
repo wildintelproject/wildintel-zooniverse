@@ -4,7 +4,7 @@
 """Trapper through wildintel-trapper-sdk (module trapper_client), WildINTEL's own, the one wildintel-publisher uses.
 
 No server-side session: every connection is made from fresh credentials. The deployments of a collection are the research
-project's own that actually have images in it (the SDK's deployments.by_collection_with_counts) — stricter than
+project's own that actually have images in it (the SDK's deployments.where_by_collection_with_counts) — stricter than
 wildintel-tools' "deployment_id starts with <collection>-" rule, which also lists deployments with no images in it."""
 from __future__ import annotations
 
@@ -120,7 +120,7 @@ class SdkConnection(TrapperConnection):
 
     @_translated()
     def deployments(self, research_project_pk: int, collection_pk: int) -> list[DeploymentInfo]:
-        pairs = self._client.deployments.by_collection_with_counts(
+        pairs = self._client.deployments.where_by_collection_with_counts(
             collection_pk, research_project=research_project_pk, page_size=LIST_PAGE_SIZE)
         return [
             {
