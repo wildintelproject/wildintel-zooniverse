@@ -461,9 +461,8 @@ uses the system's Chrome or Chromium if it finds one, otherwise its own
 
 ## 11. CI/CD and releases
 
-The repository is <https://github.com/wildintelproject/wildintel-zooniverse>. For now it has a
-single branch, **`development`**; the workflows already handle a `main` branch for when there is
-one.
+The repository is <https://github.com/wildintelproject/wildintel-zooniverse>. Work is merged into
+**`development`**; **`main`** holds what is released.
 
 **A push to `development` runs nothing**: its tests, documentation and packages are run by hand,
 from GitHub's **Actions** tab → the workflow → **Run workflow**, choosing the branch.
@@ -500,9 +499,10 @@ opens the default version: `latest` once there's a release, else `main`, else `d
 1. Move the notes under **Upcoming release** in `CHANGELOG.md` to a new
    `### [X.Y.Z](…compare/vA.B.C...vX.Y.Z) - YYYY-MM-DD` section, and bump `version` in
    `pyproject.toml`.
-2. Tag it — on `development`, the only branch for now; on `main` once there is one:
-   `git tag vX.Y.Z && git push origin vX.Y.Z`.
-3. `release.yml` builds everything and creates the release, its notes taken from that
+2. Merge `development` into `main`.
+3. Tag it on `main` — `release.yml` fails on a tag whose commit isn't there:
+   `git switch main && git pull && git tag vX.Y.Z && git push origin vX.Y.Z`.
+4. `release.yml` builds everything and creates the release, its notes taken from that
    `CHANGELOG.md` section; `docs.yml` publishes the docs as `X.Y.Z`, aliased `latest` — the new
    default version.
 
