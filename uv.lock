@@ -2023,29 +2023,38 @@ requires-dist = [
     { name = "aiofiles", marker = "extra == 'upload'", specifier = ">=23.0" },
     { name = "attrs", specifier = ">=22.0" },
     { name = "blake3", marker = "extra == 'upload'", specifier = ">=0.4" },
+    { name = "geopandas", marker = "extra == 'data'", specifier = ">=1.0" },
     { name = "httpx", specifier = ">=0.27" },
     { name = "mkdocs", marker = "extra == 'docs'", specifier = ">=1.6" },
     { name = "mkdocs-material", marker = "extra == 'docs'", specifier = ">=9.5" },
     { name = "mkdocs-static-i18n", marker = "extra == 'docs'", specifier = ">=1.2" },
     { name = "mkdocstrings", extras = ["python"], marker = "extra == 'docs'", specifier = ">=1.0.4" },
+    { name = "pandas", marker = "extra == 'data'", specifier = ">=2.0" },
+    { name = "polars", marker = "extra == 'polars'", specifier = ">=1.0" },
     { name = "pydantic", specifier = ">=2.0" },
     { name = "pytest", marker = "extra == 'dev'" },
+    { name = "rich", marker = "extra == 'progress'", specifier = ">=13.0" },
     { name = "tenacity", specifier = ">=8.2" },
+    { name = "tqdm", marker = "extra == 'progress'", specifier = ">=4.60" },
     { name = "typing-extensions", specifier = ">=4.0" },
 ]
-provides-extras = ["upload", "dev", "docs"]
+provides-extras = ["upload", "data", "polars", "progress", "dev", "docs"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "aiofiles", specifier = ">=23.0" },
     { name = "blake3", specifier = ">=0.4" },
+    { name = "geopandas", specifier = ">=1.0" },
     { name = "mkdocs", specifier = ">=1.6" },
     { name = "mkdocs-material", specifier = ">=9.5" },
     { name = "mkdocs-static-i18n", specifier = ">=1.2" },
     { name = "mkdocstrings", extras = ["python"], specifier = ">=1.0.4" },
+    { name = "pandas", specifier = ">=2.0" },
+    { name = "polars", specifier = ">=1.0" },
     { name = "pytest" },
     { name = "pytest-dotenv", specifier = ">=0.5.2" },
     { name = "rich", specifier = ">=13.0" },
+    { name = "tqdm", specifier = ">=4.60" },
     { name = "typer", specifier = ">=0.15" },
 ]
 

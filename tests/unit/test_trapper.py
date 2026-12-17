@@ -39,7 +39,7 @@ def fake_trapper():
         SimpleNamespace(pk=99, collection_pk=33, name="R0033", status="Public",
                         total_count=100, classified_count=80, approved_count=70),
     ])
-    client.deployments.by_collection_with_counts.return_value = [
+    client.deployments.where_by_collection_with_counts.return_value = [
         (_deployment(5, "R0033-DONA_0007_B"), 200), (_deployment(4, "r0033-dona_0001_a"), 150),
     ]
     with patch("wildintel_zooniverse.modules.trapper.infrastructure.sdk._client", return_value=client) as factory:
@@ -100,7 +100,7 @@ def test_deployments_are_the_research_projects_own_with_images_in_the_collection
 
     assert [(d["deployment_id"], d["image_count"]) for d in results] == [("r0033-dona_0001_a", 150), ("R0033-DONA_0007_B", 200)]
     assert results[0]["start_date"] == "2024-09-04T13:10:00"
-    fake_trapper.client.deployments.by_collection_with_counts.assert_called_once_with(
+    fake_trapper.client.deployments.where_by_collection_with_counts.assert_called_once_with(
         33, research_project=2, page_size=200,
     )
 
