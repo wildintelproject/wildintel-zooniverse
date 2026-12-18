@@ -237,6 +237,24 @@ def test_the_answer_for_settings_that_cannot_be_says_where_and_what_and_nothing_
     assert answer.json()["errors"] == [{"type": "int_parsing", "loc": ["ZOONIVERSE", "upload_workers"], "msg": "too many"}]
 
 
+def test_the_settings_that_cannot_be_say_the_same_wherever_they_are_met(monkeypatch):
+    # the routes that load the settings (a trapper or a zooniverse call…) answer through ``http_error``, not through the handler of ``InvalidSettings``
+    from wildintel_zooniverse.entrypoints.wiring.container import settings_service
+    from wildintel_zooniverse.modules.settings.domain.rules import InvalidSettings
+
+    def broken(*args, **kwargs):
+        raise InvalidSettings([{"type": "int_parsing", "loc": ("ZOONIVERSE", "upload_workers"), "msg": "too many", "input": float("nan"), "ctx": {"p": "hunter2"}},
+                               {"loc": ("settings.toml",), "msg": "invalid TOML", "input": "hunter2"}])
+
+    monkeypatch.setattr(settings_service(), "load", broken)
+    from wildintel_zooniverse.web.main import app
+    answer = TestClient(app, raise_server_exceptions=False).post("/api/trapper/test-connection?save=false", json={})    # no credentials: the saved ones are read
+    body = answer.json()
+    assert answer.status_code == 422 and body["type"].endswith("#invalid-settings") and "hunter2" not in answer.text
+    assert body["errors"] == [{"type": "int_parsing", "loc": ["ZOONIVERSE", "upload_workers"], "msg": "too many"},
+                              {"type": "", "loc": ["settings.toml"], "msg": "invalid TOML"}]    # every one says type, loc and msg
+
+
 def test_the_openapi_says_the_media_type_the_api_answers_and_the_fields_of_a_request_that_is_not_valid():
     from wildintel_zooniverse.web.main import app
     api = app.openapi()
@@ -245,6 +263,8 @@ def test_the_openapi_says_the_media_type_the_api_answers_and_the_fields_of_a_req
     assert set(api["components"]["schemas"]["FieldProblem"]["properties"]) == {"type", "loc", "msg"}
     for path, ops in api["paths"].items():
         for method, operation in ops.items():
+            if not isinstance(operation, dict):                              # a path item may hold more than operations
+                continue
             for status in ("4XX", "422", "5XX"):
                 if status not in operation["responses"]:
                     continue
@@ -286,4 +306,5 @@ def test_the_media_type_is_moved_only_where_the_problem_is_said_and_whatever_a_p
     assert list(done["200"]["content"]) == ["application/json"]             # an answer that is not a problem
     assert "content" not in done["404"] and list(done["422"]["content"]) == ["application/problem+json"]
     assert done["409"]["content"] == {"application/problem+json": {"schema": {"type": "object"}}}      # what the route says of its own is kept
+    assert problems._as_problem_media({"paths": {"/y": {"get": {"responses": {"200": {"content": None}}}}}})        # a null content is left alone
     assert problems._as_problem_media(copy.deepcopy(schema)) == schema      # again: nothing changes

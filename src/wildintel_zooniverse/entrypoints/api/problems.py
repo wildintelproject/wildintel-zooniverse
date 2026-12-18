@@ -260,6 +260,8 @@ def _detail_and_extra(detail: Any) -> tuple[str | None, dict[str, Any]]:
     """
     if isinstance(detail, dict):
         rest = {k: v for k, v in detail.items() if k != "message"}
+        if "errors" in rest:                              # the fields that are wrong, as a request that is not valid says them
+            rest["errors"] = _fields(rest["errors"])
         return (str(detail["message"]) if "message" in detail else None), jsonable_encoder(rest)
     if detail is None or isinstance(detail, str):
         return detail, {}
@@ -381,7 +383,7 @@ def _as_problem_media(schema: dict[str, Any]) -> dict[str, Any]:
             if not isinstance(operation, dict):           # a path item may also hold ``parameters``, ``summary``…
                 continue
             for response in operation.get("responses", {}).values():
-                content = response.get("content", {}) if isinstance(response, dict) else {}
+                content = (response.get("content") if isinstance(response, dict) else None) or {}
                 said = content.get("application/json", {}).get("schema", {})
                 if str(said.get("$ref", "")).rsplit("/", 1)[-1] in ("Problem", "Problem-Output"):
                     moved = content.pop("application/json")
