@@ -11,7 +11,7 @@ Uso (o, equivalente, `uv run wildintel-zooniverse …`):
     uv run wzcli dev [--backend-port 8768] [--frontend-port 5175]
     uv run wzcli backend serve [dev|prod|debug] [--port 8768]
     uv run wzcli backend test [-v] [-k filtro]
-    uv run wzcli frontend dev|build|preview|test|lint
+    uv run wzcli frontend dev|build|preview|test|lint|types
     uv run wzcli docs serve|build|screenshots
     uv run wzcli dump-source [-o source.txt] [--split] [--max-kb 500]
     uv run wzcli package build [--format auto|appimage|windows|macos] [--version 0.1.0]
@@ -242,6 +242,14 @@ def frontend_lint() -> None:
     """Ejecuta oxlint sobre el código fuente."""
     console.print("[green]Linting...[/green]")
     _npm("run", "lint")
+
+
+@frontend_app.command("types")
+def frontend_types() -> None:
+    """Hace el OpenAPI del backend (frontend/openapi.json) y de él los tipos del frontend (src/api.generated.ts)."""
+    from wildintel_zooniverse.web import openapi
+    console.print(f"[green]OpenAPI → {openapi.write()}[/green]")
+    _npm("run", "api:types")
 
 
 # ── dev (backend + frontend juntos) ──────────────────────────────────────────

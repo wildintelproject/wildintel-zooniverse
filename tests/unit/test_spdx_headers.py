@@ -17,8 +17,8 @@ def test_every_source_file_has_the_license_header() -> None:
     lacking = []
     for folder, pattern in SOURCES:
         for path in (ROOT / folder).rglob(pattern):
-            if any(part in {"node_modules", "__pycache__", "dist"} for part in path.parts):
-                continue
+            if any(part in {"node_modules", "__pycache__", "dist"} for part in path.parts) or path.name == "api.generated.ts":
+                continue                                        # the generated types are made by openapi-typescript, which writes its own header
             head = path.read_text(encoding="utf-8").split("\n")[:5]
             if not all(any(line.endswith(expected) for line in head) for expected in HEADER):
                 lacking.append(str(path.relative_to(ROOT)))
