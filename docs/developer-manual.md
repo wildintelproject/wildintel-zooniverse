@@ -131,7 +131,7 @@ development one:
 | `uv run wzcli dev` | Backend and frontend together, hot reload. |
 | `uv run wzcli backend serve [dev\|prod\|debug] [-p PORT]` | The backend alone. `debug` waits for a debugger (debugpy) on port 5678. |
 | `uv run wzcli backend test [-v] [-k …]` | Backend tests (pytest). |
-| `uv run wzcli frontend dev\|build\|preview\|test\|lint` | Frontend via npm (installing its dependencies first if needed). |
+| `uv run wzcli frontend dev\|build\|preview\|test\|lint\|types` | Frontend via npm (installing its dependencies first if needed). |
 | `uv run wzcli docs serve\|build` | This documentation (`build` is strict, as in CI). |
 | `uv run wzcli dump-source [-o FILE] [--split] [--max-kb 500]` | The app's source code (`src/wildintel_zooniverse`) in one text file, or with `--split` in `name-001.txt`, `name-002.txt`… of at most `--max-kb` (500 by default). |
 | `uv run wzcli package build [-f FORMAT] [-v VERSION]` | This system's package into `dist/` — see [Building executables](#9-building-executables). |
@@ -346,6 +346,23 @@ The full, live reference is FastAPI's own, at `/docs` while the backend runs. In
 | POST | `/api/export/classifications` | *NDJSON* — Retrieve classifications (the CSV). |
 | POST | `/api/export/open-folder` | Opens the export folder — or, with `path`, one export's folder inside it — in the OS's file manager. Nothing outside the export folder can be opened. |
 | POST | `/api/export/import` | *NDJSON* — imports the CSVs into Trapper (the SDK's `import_classifications`). |
+
+### The API contract
+
+The OpenAPI of the app is a file the frontend makes its types from, as in wildintel-uploader and camtrap-verify: `frontend/openapi.json` is what
+`/openapi.json` says, and `frontend/src/api.generated.ts` is made from it by openapi-typescript. After changing a route or a schema, write both again
+(a test and CI fail otherwise):
+
+```bash
+uv run wzcli frontend types      # frontend/openapi.json and frontend/src/api.generated.ts
+
+# the same, by hand
+(cd src && uv run python -m wildintel_zooniverse.web.openapi)   # frontend/openapi.json
+(cd frontend && npm run api:types)                              # frontend/src/api.generated.ts
+```
+
+The types of the pages are still those of `frontend/src/types.ts`, written by hand. A route that answers a `dict` says nothing of its answer in the
+OpenAPI: `api.generated.ts` holds the schemas of what the routes receive, and of what they answer only where the route declares a `response_model`.
 
 ## 7. Adding a Zooniverse workflow
 

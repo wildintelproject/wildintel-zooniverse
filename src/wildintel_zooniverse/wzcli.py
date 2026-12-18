@@ -244,6 +244,14 @@ def frontend_lint() -> None:
     _npm("run", "lint")
 
 
+@frontend_app.command("types")
+def frontend_types() -> None:
+    """Hace el OpenAPI del backend (frontend/openapi.json) y de él los tipos del frontend (src/api.generated.ts)."""
+    from wildintel_zooniverse.web import openapi
+    console.print(f"[green]OpenAPI → {openapi.write()}[/green]")
+    _npm("run", "api:types")
+
+
 # ── dev (backend + frontend juntos) ──────────────────────────────────────────
 
 @app.command()
