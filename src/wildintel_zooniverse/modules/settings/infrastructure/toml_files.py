@@ -75,7 +75,7 @@ class TomlSettingsFiles(SettingsFiles):
         try:
             return _record(Schema.model_validate(data))
         except ValidationError as exc:
-            raise InvalidSettings([dict(e) for e in exc.errors(include_url=False, include_context=False)]) from exc
+            raise InvalidSettings([dict(e) for e in exc.errors(include_url=False, include_context=False, include_input=False)]) from exc
 
     def to_data(self, settings: Settings) -> SettingsData:
         return _checked(settings).model_dump(mode="json")

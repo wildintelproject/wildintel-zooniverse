@@ -16,7 +16,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Upcoming release
 
-Nothing yet.
+#### Fixed
+- **The errors of a request that is not valid, or of settings that can't be, no longer say what was sent, and the OpenAPI says the media type the API answers** (#171): `errors` had Pydantic's `input`, so a password in a request or in a setting that failed came back in the answer, and a body with `NaN` made the handler fail with a 500; it says now where each field is and what is wrong, nothing else. The OpenAPI said the errors were `application/json`; they are `application/problem+json`, and `Problem` describes `errors`.
 
 ## Released
 

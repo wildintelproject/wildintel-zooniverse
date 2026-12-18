@@ -115,6 +115,22 @@ SERVER_ERROR = Kind("server-error", "The app failed")
 OWN_KINDS = (INVALID_REQUEST, WRONG_HOST, NOT_OPENED_BY_THE_APP, SERVER_ERROR)
 
 
+class FieldProblem(BaseModel):
+    """A field of a request that does not match its schema, or a setting that can't be, as a problem says it: where it is and what is wrong.
+    The value that was sent is never said: it may be a password. (``msg`` is Pydantic's own words, which don't hold the value; a validator
+    that puts it in its message would.)
+
+    Attributes:
+        type: What kind of mistake (Pydantic's): ``missing``, ``string_type``…; empty when the error has none.
+        loc: Where it is: ``["body", "name"]``, ``["ZOONIVERSE", "upload_workers"]``.
+        msg: What is wrong, in words.
+    """
+
+    type: str
+    loc: list[str | int]
+    msg: str
+
+
 class Problem(BaseModel):
     """A problem detail (RFC 9457), as the API answers an error — what the OpenAPI says of every error.
 
@@ -124,6 +140,7 @@ class Problem(BaseModel):
         status: The HTTP status; none in the error at the end of a stream, whose answer was a 200.
         detail: What happened, for the person.
         instance: The address that was asked.
+        errors: The fields that are wrong, of a request that does not match its schema or of settings that can't be.
     """
 
     model_config = ConfigDict(extra="allow")
@@ -133,6 +150,7 @@ class Problem(BaseModel):
     status: int | None = None
     detail: str | None = None
     instance: str | None = None
+    errors: list[FieldProblem] | None = None
 
 
 def kind_of(exc: BaseException | None) -> Kind | None:
@@ -242,6 +260,8 @@ def _detail_and_extra(detail: Any) -> tuple[str | None, dict[str, Any]]:
     """
     if isinstance(detail, dict):
         rest = {k: v for k, v in detail.items() if k != "message"}
+        if "errors" in rest:                              # the fields that are wrong, as a request that is not valid says them
+            rest["errors"] = _fields(rest["errors"])
         return (str(detail["message"]) if "message" in detail else None), jsonable_encoder(rest)
     if detail is None or isinstance(detail, str):
         return detail, {}
@@ -284,6 +304,25 @@ def _where(loc: tuple | list) -> str:
     return ".".join(parts)
 
 
+def _fields(errors: Any) -> list[dict[str, Any]]:
+    """The fields that are wrong, as a problem says them: where and what, never the value that was sent (Pydantic's ``input``, which may be a
+    password, and which, if it were a ``NaN``, would make the answer itself fail).
+
+    Args:
+        errors: Those of Pydantic (``exc.errors()``) or of ``InvalidSettings``.
+
+    Returns:
+        One ``{"type", "loc", "msg"}`` for each.
+
+    Examples:
+        >>> _fields([{"type": "missing", "loc": ("body", "name"), "msg": "Field required", "input": {"password": "x"}}])
+        [{'type': 'missing', 'loc': ['body', 'name'], 'msg': 'Field required'}]
+        >>> _fields([{"loc": ("a.toml",), "msg": "bad"}])
+        [{'type': '', 'loc': ['a.toml'], 'msg': 'bad'}]
+    """
+    return [{"type": str(e.get("type", "")), "loc": jsonable_encoder(list(e.get("loc", ()))), "msg": str(e.get("msg", ""))} for e in errors]
+
+
 async def _invalid_request(request: Request, exc: Exception) -> JSONResponse:
     """A request that does not match the schema of its route, as a problem: each field that is wrong in ``errors``.
 
@@ -295,8 +334,8 @@ async def _invalid_request(request: Request, exc: Exception) -> JSONResponse:
         The answer, a 422.
     """
     assert isinstance(exc, RequestValidationError)
-    errors = jsonable_encoder(exc.errors())
-    detail = "; ".join(f"{_where(e.get('loc', ()))}: {e.get('msg', '')}" for e in errors) or None
+    errors = _fields(exc.errors())
+    detail = "; ".join(f"{_where(e['loc'])}: {e['msg']}" for e in errors) or None
     return answer(problem(422, kind=INVALID_REQUEST, detail=detail, instance=request.url.path, errors=errors))
 
 
@@ -312,7 +351,7 @@ async def _invalid_settings(request: Request, exc: Exception) -> JSONResponse:
     """
     assert isinstance(exc, InvalidSettings)
     return answer(problem(422, kind=kind_of(exc), detail=str(exc) or None, instance=request.url.path,
-                          errors=jsonable_encoder(exc.errors)))
+                          errors=_fields(exc.errors)))
 
 
 async def _unforeseen(request: Request, exc: Exception) -> JSONResponse:
@@ -329,8 +368,32 @@ async def _unforeseen(request: Request, exc: Exception) -> JSONResponse:
     return answer(problem(500, kind=SERVER_ERROR, detail="Something went wrong. The log of the app says what.", instance=request.url.path))
 
 
+def _as_problem_media(schema: dict[str, Any]) -> dict[str, Any]:
+    """Says in an OpenAPI that the errors of every route are ``application/problem+json``: FastAPI puts the schema of what ``RESPONSES`` says
+    under the media type of the route (``application/json``) and leaves the problem one empty.
+
+    Args:
+        schema: The OpenAPI of the app.
+
+    Returns:
+        The same, with the schema of ``Problem`` under ``application/problem+json`` and nowhere else. Doing it again changes nothing.
+    """
+    for methods in schema.get("paths", {}).values():
+        for operation in methods.values():
+            if not isinstance(operation, dict):           # a path item may also hold ``parameters``, ``summary``…
+                continue
+            for response in operation.get("responses", {}).values():
+                content = (response.get("content") if isinstance(response, dict) else None) or {}
+                said = content.get("application/json", {}).get("schema", {})
+                if str(said.get("$ref", "")).rsplit("/", 1)[-1] in ("Problem", "Problem-Output"):
+                    moved = content.pop("application/json")
+                    if not content.get(MEDIA_TYPE):       # what a route says of its own problems is kept
+                        content[MEDIA_TYPE] = moved
+    return schema
+
+
 def install(app: FastAPI) -> None:
-    """Answers every error of the app as a problem.
+    """Answers every error of the app as a problem, and says so in its OpenAPI.
 
     Args:
         app: The app.
@@ -339,11 +402,18 @@ def install(app: FastAPI) -> None:
     app.add_exception_handler(RequestValidationError, _invalid_request)
     app.add_exception_handler(InvalidSettings, _invalid_settings)
     app.add_exception_handler(Exception, _unforeseen)
+    openapi = app.openapi
+
+    def problem_openapi() -> dict[str, Any]:
+        # FastAPI keeps the schema and makes it again when the routes change: this does not keep another one
+        return _as_problem_media(openapi())
+
+    app.openapi = problem_openapi  # type: ignore[method-assign]
 
 
 # What the OpenAPI says of the errors of every route.
 RESPONSES: dict[int | str, dict[str, Any]] = {
-    "4XX": {"model": Problem, "description": "A problem (RFC 9457): the request was refused.", "content": {MEDIA_TYPE: {}}},
-    422: {"model": Problem, "description": "A problem (RFC 9457): the request is not valid, or a record can't be.", "content": {MEDIA_TYPE: {}}},
-    "5XX": {"model": Problem, "description": "A problem (RFC 9457): the app failed.", "content": {MEDIA_TYPE: {}}},
+    "4XX": {"model": Problem, "description": "A problem (RFC 9457): the request was refused."},
+    422: {"model": Problem, "description": "A problem (RFC 9457): the request is not valid, or a record can't be."},
+    "5XX": {"model": Problem, "description": "A problem (RFC 9457): the app failed."},
 }

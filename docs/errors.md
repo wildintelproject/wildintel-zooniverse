@@ -23,7 +23,7 @@ It was removed. Choose another in **Settings → Config**.
 
 ## The settings are not valid { #invalid-settings }
 
-A value of the settings can't be, or the settings file is corrupt. `errors` says each field and what is wrong with it.
+A value of the settings can't be, or the settings file is corrupt. `errors` says each field and what is wrong with it (never the value that was typed).
 
 ## The Camtrap DP package can't be used { #camtrap-package-refused }
 
@@ -103,7 +103,7 @@ This computer has no dialog to choose folders: type the path.
 
 ## The request is not valid { #invalid-request }
 
-A field is missing or wrong: `errors` lists them. At the end of a stream (which answered 200), it also says that the app refused a value — missing credentials, a choice not made —, and the detail says which.
+A field is missing or wrong: `errors` lists them (where and what is wrong, never the value that was sent). At the end of a stream (which answered 200), it also says that the app refused a value — missing credentials, a choice not made —, and the detail says which.
 
 ## The request is not for this computer { #wrong-host }
 
