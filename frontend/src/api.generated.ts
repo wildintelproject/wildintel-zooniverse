@@ -1039,6 +1039,8 @@ export interface components {
             /** Items */
             items: components["schemas"]["BackupItemAnswer"][];
             manifest: components["schemas"]["BackupManifestAnswer"];
+        } & {
+            [key: string]: unknown;
         };
         /** BackupItemAnswer */
         BackupItemAnswer: {
@@ -1050,6 +1052,8 @@ export interface components {
             kind: string;
             /** Name */
             name: string;
+        } & {
+            [key: string]: unknown;
         };
         /** BackupManifestAnswer */
         BackupManifestAnswer: {
@@ -1065,6 +1069,8 @@ export interface components {
             format: string;
             /** Version */
             version: number;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * BrowseFolderAnswer
@@ -1073,6 +1079,8 @@ export interface components {
         BrowseFolderAnswer: {
             /** Path */
             path?: string | null;
+        } & {
+            [key: string]: unknown;
         };
         /** BrowseFolderRequest */
         BrowseFolderRequest: {
@@ -1125,6 +1133,8 @@ export interface components {
         ClassificationProjectsAnswer: {
             /** Results */
             results: components["schemas"]["TrapperClassificationProject"][];
+        } & {
+            [key: string]: unknown;
         };
         /** ClassificationProjectsRequest */
         ClassificationProjectsRequest: {
@@ -1147,11 +1157,15 @@ export interface components {
             state?: string | null;
             /** Updated At */
             updated_at?: string | null;
+        } & {
+            [key: string]: unknown;
         };
         /** CollectionsAnswer */
         CollectionsAnswer: {
             /** Results */
             results: components["schemas"]["TrapperCollection"][];
+        } & {
+            [key: string]: unknown;
         };
         /** CollectionsRequest */
         CollectionsRequest: {
@@ -1177,11 +1191,15 @@ export interface components {
             name: string;
             /** Path */
             path: string;
+        } & {
+            [key: string]: unknown;
         };
         /** DefaultResearchProjectAnswer */
         DefaultResearchProjectAnswer: {
             /** Default Research Project */
             default_research_project?: number | null;
+        } & {
+            [key: string]: unknown;
         };
         /** DefaultResearchProjectRequest */
         DefaultResearchProjectRequest: {
@@ -1195,6 +1213,8 @@ export interface components {
         DeletedAnswer: {
             /** Deleted */
             deleted: number;
+        } & {
+            [key: string]: unknown;
         };
         /** DeploymentImagesAnswer */
         DeploymentImagesAnswer: {
@@ -1206,6 +1226,8 @@ export interface components {
             missing: number;
             /** Private */
             private: number;
+        } & {
+            [key: string]: unknown;
         };
         /** DeploymentRef */
         DeploymentRef: {
@@ -1220,6 +1242,8 @@ export interface components {
         DeploymentsAnswer: {
             /** Results */
             results: components["schemas"]["TrapperDeployment"][];
+        } & {
+            [key: string]: unknown;
         };
         /** DeploymentsRequest */
         DeploymentsRequest: {
@@ -1238,6 +1262,8 @@ export interface components {
         DownloadDefaultsAnswer: {
             /** Output Dir */
             output_dir: string;
+        } & {
+            [key: string]: unknown;
         };
         /** DownloadSubjectSetsRequest */
         DownloadSubjectSetsRequest: {
@@ -1327,6 +1353,8 @@ export interface components {
             mode: "normal" | "expert";
             /** Show Welcome */
             show_welcome: boolean;
+        } & {
+            [key: string]: unknown;
         };
         /** GeneralSettingsBody */
         GeneralSettingsBody: {
@@ -1355,6 +1383,8 @@ export interface components {
         HealthAnswer: {
             /** Status */
             status: string;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * ImportToTrapperRequest
@@ -1429,6 +1459,8 @@ export interface components {
             upload?: {
                 [key: string]: unknown;
             } | null;
+        } & {
+            [key: string]: unknown;
         };
         /** MediaListsAnswer */
         MediaListsAnswer: {
@@ -1436,6 +1468,8 @@ export interface components {
             exclude: number[];
             /** Include */
             include?: number[] | null;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * MetadataTrapper
@@ -1467,6 +1501,8 @@ export interface components {
         OkAnswer: {
             /** Ok */
             ok: boolean;
+        } & {
+            [key: string]: unknown;
         };
         /** OpenFolderRequest */
         OpenFolderRequest: {
@@ -1479,6 +1515,8 @@ export interface components {
             ok: boolean;
             /** Path */
             path: string;
+        } & {
+            [key: string]: unknown;
         };
         /** OutcomesAnswer */
         OutcomesAnswer: {
@@ -1488,6 +1526,8 @@ export interface components {
             kept: number;
             /** Replaced */
             replaced: number;
+        } & {
+            [key: string]: unknown;
         };
         /** PackageSummaryAnswer */
         PackageSummaryAnswer: {
@@ -1506,6 +1546,8 @@ export interface components {
             source: "folder" | "url";
             /** Title */
             title: string;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * Problem
@@ -1542,6 +1584,8 @@ export interface components {
         ProjectsAnswer: {
             /** Results */
             results: components["schemas"]["ZooniverseProjectAnswer"][];
+        } & {
+            [key: string]: unknown;
         };
         /**
          * ReportAnswer
@@ -1580,6 +1624,8 @@ export interface components {
             totals?: {
                 [key: string]: number;
             } | null;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * ReportSummaryAnswer
@@ -1604,11 +1650,15 @@ export interface components {
             totals?: {
                 [key: string]: number;
             } | null;
+        } & {
+            [key: string]: unknown;
         };
         /** ResearchProjectsAnswer */
         ResearchProjectsAnswer: {
             /** Results */
             results: components["schemas"]["TrapperResearchProject"][];
+        } & {
+            [key: string]: unknown;
         };
         /** RestoreAnswer */
         RestoreAnswer: {
@@ -1616,6 +1666,8 @@ export interface components {
             summary: {
                 [key: string]: components["schemas"]["OutcomesAnswer"];
             };
+        } & {
+            [key: string]: unknown;
         };
         /** SaveCriteriaRequest */
         SaveCriteriaRequest: {
@@ -1671,6 +1723,8 @@ export interface components {
             remove_middle_humans: boolean;
             /** Remove Middle Vehicles */
             remove_middle_vehicles: boolean;
+        } & {
+            [key: string]: unknown;
         };
         /** SequencesSettingsBody */
         SequencesSettingsBody: {
@@ -1720,6 +1774,8 @@ export interface components {
             SEQUENCES: components["schemas"]["SequencesSettingsAnswer"];
             TRAPPER: components["schemas"]["TrapperSettingsAnswer"];
             ZOONIVERSE: components["schemas"]["ZooniverseSettingsAnswer"];
+        } & {
+            [key: string]: unknown;
         };
         /**
          * SettingsBody
@@ -1735,6 +1791,8 @@ export interface components {
         ShowWelcomeAnswer: {
             /** Show Welcome */
             show_welcome: boolean;
+        } & {
+            [key: string]: unknown;
         };
         /** ShowWelcomeRequest */
         ShowWelcomeRequest: {
@@ -1745,6 +1803,8 @@ export interface components {
         StatusAnswer: {
             /** Status */
             status: string;
+        } & {
+            [key: string]: unknown;
         };
         /** SubjectAnswer */
         SubjectAnswer: {
@@ -1762,6 +1822,8 @@ export interface components {
             };
             /** Subject Sets */
             subject_sets: number[];
+        } & {
+            [key: string]: unknown;
         };
         /** SubjectLookupAnswer */
         SubjectLookupAnswer: {
@@ -1769,6 +1831,8 @@ export interface components {
             not_found: number[];
             /** Subjects */
             subjects: components["schemas"]["SubjectAnswer"][];
+        } & {
+            [key: string]: unknown;
         };
         /** SubjectPageAnswer */
         SubjectPageAnswer: {
@@ -1782,6 +1846,8 @@ export interface components {
             page_size: number;
             /** Subjects */
             subjects: components["schemas"]["SubjectAnswer"][];
+        } & {
+            [key: string]: unknown;
         };
         /** SubjectSetPageRequest */
         SubjectSetPageRequest: {
@@ -1801,6 +1867,8 @@ export interface components {
         SubjectSetsAnswer: {
             /** Results */
             results: components["schemas"]["ZooniverseSubjectSetAnswer"][];
+        } & {
+            [key: string]: unknown;
         };
         /** SubjectSetsRequest */
         SubjectSetsRequest: {
@@ -1819,6 +1887,8 @@ export interface components {
             name: string;
             /** Pk */
             pk: number;
+        } & {
+            [key: string]: unknown;
         };
         /** TrapperCollection */
         TrapperCollection: {
@@ -1834,6 +1904,8 @@ export interface components {
             status?: string | null;
             /** Total Count */
             total_count?: number | null;
+        } & {
+            [key: string]: unknown;
         };
         /** TrapperConnectionDefaultsAnswer */
         TrapperConnectionDefaultsAnswer: {
@@ -1843,6 +1915,8 @@ export interface components {
             has_password: boolean;
             /** User Name */
             user_name?: string | null;
+        } & {
+            [key: string]: unknown;
         };
         /** TrapperConnectionTestAnswer */
         TrapperConnectionTestAnswer: {
@@ -1850,6 +1924,8 @@ export interface components {
             ok: boolean;
             /** Research Projects Count */
             research_projects_count: number;
+        } & {
+            [key: string]: unknown;
         };
         /** TrapperCredentials */
         TrapperCredentials: {
@@ -1874,6 +1950,8 @@ export interface components {
             pk: number;
             /** Start Date */
             start_date?: string | null;
+        } & {
+            [key: string]: unknown;
         };
         /** TrapperResearchProject */
         TrapperResearchProject: {
@@ -1883,6 +1961,8 @@ export interface components {
             name: string;
             /** Pk */
             pk: number;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * TrapperSelection
@@ -1918,6 +1998,8 @@ export interface components {
             has_password: boolean;
             /** User Name */
             user_name?: string | null;
+        } & {
+            [key: string]: unknown;
         };
         /** TrapperSettingsBody */
         TrapperSettingsBody: {
@@ -1974,6 +2056,8 @@ export interface components {
             release_url?: string | null;
             /** Update Available */
             update_available: boolean;
+        } & {
+            [key: string]: unknown;
         };
         /** UpdateMetadataRequest */
         UpdateMetadataRequest: {
@@ -2090,6 +2174,8 @@ export interface components {
         VersionAnswer: {
             /** Current */
             current: string;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * WorkflowExportAnswer
@@ -2097,6 +2183,8 @@ export interface components {
          */
         WorkflowExportAnswer: {
             export?: components["schemas"]["ClassificationsExportAnswer"] | null;
+        } & {
+            [key: string]: unknown;
         };
         /** WorkflowExportRequest */
         WorkflowExportRequest: {
@@ -2111,6 +2199,8 @@ export interface components {
         WorkflowsAnswer: {
             /** Results */
             results: components["schemas"]["ZooniverseWorkflowAnswer"][];
+        } & {
+            [key: string]: unknown;
         };
         /** WorkflowsRequest */
         WorkflowsRequest: {
@@ -2129,6 +2219,8 @@ export interface components {
             login: string;
             /** Ok */
             ok: boolean;
+        } & {
+            [key: string]: unknown;
         };
         /** ZooniverseConnectionDefaultsAnswer */
         ZooniverseConnectionDefaultsAnswer: {
@@ -2136,6 +2228,8 @@ export interface components {
             has_password: boolean;
             /** User Name */
             user_name?: string | null;
+        } & {
+            [key: string]: unknown;
         };
         /** ZooniverseCredentials */
         ZooniverseCredentials: {
@@ -2161,6 +2255,8 @@ export interface components {
             id: number;
             /** Slug */
             slug: string;
+        } & {
+            [key: string]: unknown;
         };
         /** ZooniverseProjectRef */
         ZooniverseProjectRef: {
@@ -2198,6 +2294,8 @@ export interface components {
             upload_workers: number;
             /** User Name */
             user_name?: string | null;
+        } & {
+            [key: string]: unknown;
         };
         /** ZooniverseSettingsBody */
         ZooniverseSettingsBody: {
@@ -2271,6 +2369,8 @@ export interface components {
             id: number;
             /** Subjects Count */
             subjects_count: number;
+        } & {
+            [key: string]: unknown;
         };
         /** ZooniverseWorkflowAnswer */
         ZooniverseWorkflowAnswer: {
@@ -2282,6 +2382,8 @@ export interface components {
             exportable: boolean;
             /** Id */
             id: number;
+        } & {
+            [key: string]: unknown;
         };
     };
     responses: never;

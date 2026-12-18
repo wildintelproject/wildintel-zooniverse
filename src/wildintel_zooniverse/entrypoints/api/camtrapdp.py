@@ -24,7 +24,7 @@ router = APIRouter(prefix="/api/camtrapdp", tags=["camtrapdp"], route_class=Dish
 logger = logging.getLogger(__name__)
 
 
-@router.post("/inspect", response_model=PackageSummaryAnswer)
+@router.post("/inspect", response_model=PackageSummaryAnswer, response_model_exclude_unset=True)
 def inspect(req: CamtrapInspectRequest, packages: FromDishka[CamtrapService]) -> dict:
     """Downloads the package if it is an address, validates it and says what it holds."""
     try:

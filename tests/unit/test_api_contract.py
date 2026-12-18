@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
 import wildintel_zooniverse.entrypoints.api as api
+from wildintel_zooniverse.shared.answers import Answer
 from wildintel_zooniverse.modules.zooniverse.application.use_cases import ZooniverseUseCases
 from wildintel_zooniverse.web.main import app
 
@@ -45,6 +46,29 @@ def test_every_json_route_says_what_it_answers_with_a_schema():
     assert len(routes) > 50
     undeclared = sorted(f"{method} {r.path}" for r in routes if not _not_json(r) and not _said_by_a_schema(r.response_model) for method in r.methods)
     assert not undeclared, f"Routes that answer without a schema of an api_schemas: {undeclared}"
+
+
+def _models(kind) -> set:
+    found = set()
+    for arg in typing.get_args(kind):
+        found |= _models(arg)
+    if isinstance(kind, type) and issubclass(kind, BaseModel) and kind not in found:
+        found.add(kind)
+        for field in kind.model_fields.values():
+            found |= _models(field.annotation)
+    return found
+
+
+def test_every_json_route_answers_with_what_it_leaves_out_left_out():
+    """The routes answer with response_model_exclude_unset, so a key an answer leaves out stays out."""
+    routes = [r for r in _routes() if not _not_json(r)]
+    assert not sorted(f"{r.path}" for r in routes if not r.response_model_exclude_unset)
+
+
+def test_the_schemas_of_the_answers_are_made_of_answer():
+    """An answer holds a key its schema does not say yet as it is (``extra="allow"``), never dropped."""
+    models = set().union(*(_models(r.response_model) for r in _routes() if not _not_json(r)))
+    assert models and not sorted(m.__name__ for m in models if not issubclass(m, Answer))
 
 
 def test_only_files_and_streams_answer_without_a_schema():

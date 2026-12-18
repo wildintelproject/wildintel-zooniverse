@@ -24,13 +24,13 @@ def _read(reports: ReportsService, report_id: str) -> dict:
         raise HTTPException(404, str(exc)) from exc
 
 
-@router.get("", response_model=list[ReportSummaryAnswer])
+@router.get("", response_model=list[ReportSummaryAnswer], response_model_exclude_unset=True)
 def list_reports(reports: Reports) -> list[dict]:
     """What each report says of itself, newest first."""
     return [dict(summary) for summary in reports.list()]
 
 
-@router.delete("", response_model=DeletedAnswer)
+@router.delete("", response_model=DeletedAnswer, response_model_exclude_unset=True)
 def delete_older(older_than_days: int, reports: Reports) -> dict:
     """Deletes the reports older than that many days."""
     if older_than_days < 0:
@@ -55,7 +55,7 @@ def download_report(report_id: str, reports: Reports, format: str = "json") -> R
     return Response(body, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{report_id}.{format}"'})
 
 
-@router.delete("/{report_id}", response_model=StatusAnswer)
+@router.delete("/{report_id}", response_model=StatusAnswer, response_model_exclude_unset=True)
 def delete_report(report_id: str, reports: Reports) -> dict:
     try:
         reports.delete(report_id)

@@ -363,8 +363,10 @@ uv run wzcli frontend types      # frontend/openapi.json and frontend/src/api.ge
 
 Every route that answers JSON says what it answers: its `response_model` is a schema of `entrypoints/api/api_schemas.py` (the `…Answer` classes, next to
 the schemas of what the routes receive), made from the records the service gives, and `tests/unit/test_api_contract.py` fails for a route that does not
-(the files and the streams are the only ones that answer without one). FastAPI **drops** from an answer what its schema does not declare, so a field the
-service gives and the frontend uses has to be a field of the schema.
+(the files and the streams are the only ones that answer without one). The schemas of the answers are made of `shared.answers.Answer` and the routes answer with
+`response_model_exclude_unset=True` (#177), as in wildintel-uploader and camtrap-verify: a key the route leaves out stays out, and one it gives that its schema
+does not say yet is passed on as it is (`extra="allow"`), never dropped. A key the route may leave out has `= None` in the schema, and **a schema never asks for more
+than the domain guarantees**: it asks for a key only if every record the domain accepts has it (see `test_what_the_domain_accepts_the_answers_say_too`).
 
 The types of the pages are still those of `frontend/src/types.ts`, written by hand; checking them against these schemas is what `src/api.contract.ts` does in
 wildintel-uploader, and is the next step.

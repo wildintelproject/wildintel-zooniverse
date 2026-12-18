@@ -2,6 +2,7 @@
   "components": {
     "schemas": {
       "BackupContentsAnswer": {
+        "additionalProperties": true,
         "properties": {
           "items": {
             "items": {
@@ -22,6 +23,7 @@
         "type": "object"
       },
       "BackupItemAnswer": {
+        "additionalProperties": true,
         "properties": {
           "here": {
             "title": "Here",
@@ -50,6 +52,7 @@
         "type": "object"
       },
       "BackupManifestAnswer": {
+        "additionalProperties": true,
         "properties": {
           "app_version": {
             "anyOf": [
@@ -104,6 +107,7 @@
         "type": "object"
       },
       "BrowseFolderAnswer": {
+        "additionalProperties": true,
         "description": "The folder that was picked, or none when the picker was cancelled.",
         "properties": {
           "path": {
@@ -226,6 +230,7 @@
         "type": "object"
       },
       "ClassificationProjectsAnswer": {
+        "additionalProperties": true,
         "properties": {
           "results": {
             "items": {
@@ -288,6 +293,7 @@
         "type": "object"
       },
       "ClassificationsExportAnswer": {
+        "additionalProperties": true,
         "properties": {
           "file_date": {
             "anyOf": [
@@ -334,6 +340,7 @@
         "type": "object"
       },
       "CollectionsAnswer": {
+        "additionalProperties": true,
         "properties": {
           "results": {
             "items": {
@@ -396,6 +403,7 @@
         "type": "object"
       },
       "ConfigInfoAnswer": {
+        "additionalProperties": true,
         "description": "One settings file the app can run on.",
         "properties": {
           "active": {
@@ -425,6 +433,7 @@
         "type": "object"
       },
       "DefaultResearchProjectAnswer": {
+        "additionalProperties": true,
         "properties": {
           "default_research_project": {
             "anyOf": [
@@ -460,6 +469,7 @@
         "type": "object"
       },
       "DeletedAnswer": {
+        "additionalProperties": true,
         "description": "How many were deleted.",
         "properties": {
           "deleted": {
@@ -474,6 +484,7 @@
         "type": "object"
       },
       "DeploymentImagesAnswer": {
+        "additionalProperties": true,
         "properties": {
           "deployment_id": {
             "title": "Deployment Id",
@@ -531,6 +542,7 @@
         "type": "object"
       },
       "DeploymentsAnswer": {
+        "additionalProperties": true,
         "properties": {
           "results": {
             "items": {
@@ -598,6 +610,7 @@
         "type": "object"
       },
       "DownloadDefaultsAnswer": {
+        "additionalProperties": true,
         "properties": {
           "output_dir": {
             "title": "Output Dir",
@@ -809,6 +822,7 @@
         "type": "object"
       },
       "GeneralSettingsAnswer": {
+        "additionalProperties": true,
         "properties": {
           "log_file": {
             "title": "Log File",
@@ -898,6 +912,7 @@
         "type": "object"
       },
       "HealthAnswer": {
+        "additionalProperties": true,
         "properties": {
           "status": {
             "title": "Status",
@@ -1012,6 +1027,7 @@
         "type": "object"
       },
       "ManifestAnswer": {
+        "additionalProperties": true,
         "description": "An unfinished session, with what each step of the wizard saved in it (a step that is not yet done is not there).",
         "properties": {
           "created_at": {
@@ -1137,6 +1153,7 @@
         "type": "object"
       },
       "MediaListsAnswer": {
+        "additionalProperties": true,
         "properties": {
           "exclude": {
             "items": {
@@ -1244,6 +1261,7 @@
         "type": "object"
       },
       "OkAnswer": {
+        "additionalProperties": true,
         "properties": {
           "ok": {
             "title": "Ok",
@@ -1274,6 +1292,7 @@
         "type": "object"
       },
       "OpenedFolderAnswer": {
+        "additionalProperties": true,
         "properties": {
           "ok": {
             "title": "Ok",
@@ -1292,6 +1311,7 @@
         "type": "object"
       },
       "OutcomesAnswer": {
+        "additionalProperties": true,
         "properties": {
           "added": {
             "title": "Added",
@@ -1315,6 +1335,7 @@
         "type": "object"
       },
       "PackageSummaryAnswer": {
+        "additionalProperties": true,
         "properties": {
           "deployments": {
             "items": {
@@ -1433,6 +1454,7 @@
         "type": "object"
       },
       "ProjectsAnswer": {
+        "additionalProperties": true,
         "properties": {
           "results": {
             "items": {
@@ -1449,6 +1471,7 @@
         "type": "object"
       },
       "ReportAnswer": {
+        "additionalProperties": true,
         "description": "A report: what a run did, entry by entry (the columns of an entry depend on the kind of run).",
         "properties": {
           "created_at": {
@@ -1577,6 +1600,7 @@
         "type": "object"
       },
       "ReportSummaryAnswer": {
+        "additionalProperties": true,
         "description": "A report without its entries.",
         "properties": {
           "created_at": {
@@ -1653,6 +1677,7 @@
         "type": "object"
       },
       "ResearchProjectsAnswer": {
+        "additionalProperties": true,
         "properties": {
           "results": {
             "items": {
@@ -1669,6 +1694,7 @@
         "type": "object"
       },
       "RestoreAnswer": {
+        "additionalProperties": true,
         "properties": {
           "summary": {
             "additionalProperties": {
@@ -1799,6 +1825,7 @@
         "type": "object"
       },
       "SequencesSettingsAnswer": {
+        "additionalProperties": true,
         "properties": {
           "collapse_empty_sequences": {
             "title": "Collapse Empty Sequences",
@@ -1881,6 +1908,7 @@
         "type": "object"
       },
       "SettingsAnswer": {
+        "additionalProperties": true,
         "description": "Every setting, as the settings page shows them (``SettingsBody`` is what it sends back).",
         "properties": {
           "GENERAL": {
@@ -1925,6 +1953,7 @@
         "type": "object"
       },
       "ShowWelcomeAnswer": {
+        "additionalProperties": true,
         "properties": {
           "show_welcome": {
             "title": "Show Welcome",
@@ -1951,6 +1980,7 @@
         "type": "object"
       },
       "StatusAnswer": {
+        "additionalProperties": true,
         "properties": {
           "status": {
             "title": "Status",
@@ -1964,6 +1994,7 @@
         "type": "object"
       },
       "SubjectAnswer": {
+        "additionalProperties": true,
         "properties": {
           "created_at": {
             "anyOf": [
@@ -2021,6 +2052,7 @@
         "type": "object"
       },
       "SubjectLookupAnswer": {
+        "additionalProperties": true,
         "properties": {
           "not_found": {
             "items": {
@@ -2045,6 +2077,7 @@
         "type": "object"
       },
       "SubjectPageAnswer": {
+        "additionalProperties": true,
         "properties": {
           "count": {
             "title": "Count",
@@ -2122,6 +2155,7 @@
         "type": "object"
       },
       "SubjectSetsAnswer": {
+        "additionalProperties": true,
         "properties": {
           "results": {
             "items": {
@@ -2173,6 +2207,7 @@
         "type": "object"
       },
       "TrapperClassificationProject": {
+        "additionalProperties": true,
         "properties": {
           "is_active": {
             "title": "Is Active",
@@ -2196,6 +2231,7 @@
         "type": "object"
       },
       "TrapperCollection": {
+        "additionalProperties": true,
         "properties": {
           "approved_count": {
             "anyOf": [
@@ -2258,6 +2294,7 @@
         "type": "object"
       },
       "TrapperConnectionDefaultsAnswer": {
+        "additionalProperties": true,
         "properties": {
           "base_url": {
             "anyOf": [
@@ -2293,6 +2330,7 @@
         "type": "object"
       },
       "TrapperConnectionTestAnswer": {
+        "additionalProperties": true,
         "properties": {
           "ok": {
             "title": "Ok",
@@ -2350,6 +2388,7 @@
         "type": "object"
       },
       "TrapperDeployment": {
+        "additionalProperties": true,
         "properties": {
           "deployment_id": {
             "title": "Deployment Id",
@@ -2406,6 +2445,7 @@
         "type": "object"
       },
       "TrapperResearchProject": {
+        "additionalProperties": true,
         "properties": {
           "acronym": {
             "anyOf": [
@@ -2475,6 +2515,7 @@
         "type": "object"
       },
       "TrapperSettingsAnswer": {
+        "additionalProperties": true,
         "description": "The Trapper settings: never the password, only whether one is saved.",
         "properties": {
           "base_url": {
@@ -2616,6 +2657,7 @@
         "type": "object"
       },
       "UpdateCheckAnswer": {
+        "additionalProperties": true,
         "properties": {
           "current": {
             "title": "Current",
@@ -2966,6 +3008,7 @@
         "type": "object"
       },
       "VersionAnswer": {
+        "additionalProperties": true,
         "properties": {
           "current": {
             "title": "Current",
@@ -2979,6 +3022,7 @@
         "type": "object"
       },
       "WorkflowExportAnswer": {
+        "additionalProperties": true,
         "description": "The workflow's latest classifications export, or none when it has never been requested.",
         "properties": {
           "export": {
@@ -3031,6 +3075,7 @@
         "type": "object"
       },
       "WorkflowsAnswer": {
+        "additionalProperties": true,
         "properties": {
           "results": {
             "items": {
@@ -3082,6 +3127,7 @@
         "type": "object"
       },
       "ZooniverseAccountAnswer": {
+        "additionalProperties": true,
         "properties": {
           "display_name": {
             "title": "Display Name",
@@ -3105,6 +3151,7 @@
         "type": "object"
       },
       "ZooniverseConnectionDefaultsAnswer": {
+        "additionalProperties": true,
         "properties": {
           "has_password": {
             "title": "Has Password",
@@ -3176,6 +3223,7 @@
         "type": "object"
       },
       "ZooniverseProjectAnswer": {
+        "additionalProperties": true,
         "properties": {
           "display_name": {
             "title": "Display Name",
@@ -3222,6 +3270,7 @@
         "type": "object"
       },
       "ZooniverseSettingsAnswer": {
+        "additionalProperties": true,
         "description": "The Zooniverse settings: never the password, only whether one is saved.",
         "properties": {
           "default_project": {
@@ -3424,6 +3473,7 @@
         "type": "object"
       },
       "ZooniverseSubjectSetAnswer": {
+        "additionalProperties": true,
         "properties": {
           "display_name": {
             "title": "Display Name",
@@ -3447,6 +3497,7 @@
         "type": "object"
       },
       "ZooniverseWorkflowAnswer": {
+        "additionalProperties": true,
         "properties": {
           "active": {
             "title": "Active",

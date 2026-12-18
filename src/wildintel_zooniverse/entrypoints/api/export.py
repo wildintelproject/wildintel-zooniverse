@@ -42,7 +42,7 @@ class OpenFolderRequest(BaseModel):
     path: Optional[str] = None
 
 
-@router.post("/open-folder", response_model=OpenedFolderAnswer)
+@router.post("/open-folder", response_model=OpenedFolderAnswer, response_model_exclude_unset=True)
 def open_export_folder(exports: FromDishka[ClassificationsExportService], req: OpenFolderRequest | None = None) -> dict:
     """Opens the export folder — or one export's folder inside it — in the
     OS's file manager (a local tool: the backend runs on the user's machine).
