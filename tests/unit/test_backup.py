@@ -97,3 +97,17 @@ def test_what_is_not_a_backup_is_refused_and_nothing_written(data):
     answer = _client().post("/api/backup/restore", content=data, headers={"Content-Type": "application/zip"})
     assert answer.status_code == 422
     assert [c.id for c in config.list_configs()] == before
+
+
+def test_what_the_domain_accepts_the_answers_say_too(reports_dir):
+    """#175: a manifest of only its format and version, and a report of only its id, kind, title, date and entries,
+    are readable, so the schemas of their answers must not ask for more."""
+    report = {"id": "20261201-090000_validation", "kind": "validation", "title": "V",
+              "created_at": "2026-12-01T09:00:00+00:00", "entries": []}
+    data = _zip({"manifest.json": MANIFEST, f"reports/{report['id']}.json": report})
+    client = _client()
+    headers = {"Content-Type": "application/zip"}
+    assert client.post("/api/backup/read", content=data, headers=headers).status_code == 200
+    assert client.post("/api/backup/restore", content=data, headers=headers).status_code == 200
+    assert client.get("/api/reports").status_code == 200
+    assert client.get(f"/api/reports/{report['id']}").status_code == 200

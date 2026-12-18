@@ -1054,13 +1054,13 @@ export interface components {
         /** BackupManifestAnswer */
         BackupManifestAnswer: {
             /** App Version */
-            app_version: string;
+            app_version?: string | null;
             /** Counts */
-            counts: {
+            counts?: {
                 [key: string]: number;
-            };
+            } | null;
             /** Created At */
-            created_at: string;
+            created_at?: string | null;
             /** Format */
             format: string;
             /** Version */
@@ -1424,7 +1424,7 @@ export interface components {
             /** Task Id */
             task_id: string;
             /** Updated At */
-            updated_at: string;
+            updated_at?: string | null;
             /** Upload */
             upload?: {
                 [key: string]: unknown;
@@ -1555,31 +1555,31 @@ export interface components {
                 [key: string]: unknown;
             }[];
             /** Entries Total */
-            entries_total: number;
+            entries_total?: number | null;
             /** Error */
             error?: string | null;
             /** Finished At */
-            finished_at: string;
+            finished_at?: string | null;
             /** Id */
             id?: string | null;
             /** Kind */
             kind: string;
             /** Outputs */
-            outputs: {
+            outputs?: {
                 [key: string]: string;
-            };
+            } | null;
             /** Parameters */
-            parameters: {
+            parameters?: {
                 [key: string]: unknown;
-            };
+            } | null;
             /** Status */
-            status: string;
+            status?: string | null;
             /** Title */
             title: string;
             /** Totals */
-            totals: {
+            totals?: {
                 [key: string]: number;
-            };
+            } | null;
         };
         /**
          * ReportSummaryAnswer
@@ -1589,21 +1589,21 @@ export interface components {
             /** Created At */
             created_at: string;
             /** Entries Total */
-            entries_total: number;
+            entries_total?: number | null;
             /** Finished At */
-            finished_at: string;
+            finished_at?: string | null;
             /** Id */
             id: string;
             /** Kind */
             kind: string;
             /** Status */
-            status: string;
+            status?: string | null;
             /** Title */
             title: string;
             /** Totals */
-            totals: {
+            totals?: {
                 [key: string]: number;
-            };
+            } | null;
         };
         /** ResearchProjectsAnswer */
         ResearchProjectsAnswer: {

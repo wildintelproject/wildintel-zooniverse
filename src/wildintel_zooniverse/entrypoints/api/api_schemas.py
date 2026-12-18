@@ -506,9 +506,9 @@ class ConfigInfoAnswer(BaseModel):
 class BackupManifestAnswer(BaseModel):
     format: str
     version: int
-    app_version: str
-    created_at: str
-    counts: dict[str, int]
+    app_version: Optional[str] = None
+    created_at: Optional[str] = None
+    counts: Optional[dict[str, int]] = None
 
 
 class BackupItemAnswer(BaseModel):
@@ -560,10 +560,10 @@ class ReportSummaryAnswer(BaseModel):
     kind: str
     title: str
     created_at: str
-    finished_at: str
-    status: str
-    totals: dict[str, int]
-    entries_total: int
+    finished_at: Optional[str] = None
+    status: Optional[str] = None
+    totals: Optional[dict[str, int]] = None
+    entries_total: Optional[int] = None
 
 
 class ReportAnswer(BaseModel):
@@ -573,14 +573,14 @@ class ReportAnswer(BaseModel):
     kind: str
     title: str
     created_at: str
-    finished_at: str
-    status: str
+    finished_at: Optional[str] = None
+    status: Optional[str] = None
     error: Optional[str] = None
-    parameters: dict[str, Any]
-    totals: dict[str, int]
-    outputs: dict[str, str]
+    parameters: Optional[dict[str, Any]] = None
+    totals: Optional[dict[str, int]] = None
+    outputs: Optional[dict[str, str]] = None
     entries: list[dict[str, Any]]
-    entries_total: int
+    entries_total: Optional[int] = None
 
 
 # sessions
@@ -595,7 +595,7 @@ class ManifestAnswer(BaseModel):
 
     task_id: str
     created_at: str
-    updated_at: str
+    updated_at: Optional[str] = None
     phase: str
     status: str
     error: Optional[str] = None

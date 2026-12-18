@@ -52,19 +52,40 @@
       "BackupManifestAnswer": {
         "properties": {
           "app_version": {
-            "title": "App Version",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Version"
           },
           "counts": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "title": "Counts",
-            "type": "object"
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counts"
           },
           "created_at": {
-            "title": "Created At",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
           },
           "format": {
             "title": "Format",
@@ -77,10 +98,7 @@
         },
         "required": [
           "format",
-          "version",
-          "app_version",
-          "created_at",
-          "counts"
+          "version"
         ],
         "title": "BackupManifestAnswer",
         "type": "object"
@@ -1083,8 +1101,15 @@
             "type": "string"
           },
           "updated_at": {
-            "title": "Updated At",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
           },
           "upload": {
             "anyOf": [
@@ -1102,7 +1127,6 @@
         "required": [
           "task_id",
           "created_at",
-          "updated_at",
           "phase",
           "status",
           "task",
@@ -1440,8 +1464,15 @@
             "type": "array"
           },
           "entries_total": {
-            "title": "Entries Total",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entries Total"
           },
           "error": {
             "anyOf": [
@@ -1455,8 +1486,15 @@
             "title": "Error"
           },
           "finished_at": {
-            "title": "Finished At",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
           },
           "id": {
             "anyOf": [
@@ -1474,44 +1512,66 @@
             "type": "string"
           },
           "outputs": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "title": "Outputs",
-            "type": "object"
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outputs"
           },
           "parameters": {
-            "additionalProperties": true,
-            "title": "Parameters",
-            "type": "object"
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parameters"
           },
           "status": {
-            "title": "Status",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
           },
           "title": {
             "title": "Title",
             "type": "string"
           },
           "totals": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "title": "Totals",
-            "type": "object"
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Totals"
           }
         },
         "required": [
           "kind",
           "title",
           "created_at",
-          "finished_at",
-          "status",
-          "parameters",
-          "totals",
-          "outputs",
-          "entries",
-          "entries_total"
+          "entries"
         ],
         "title": "ReportAnswer",
         "type": "object"
@@ -1524,12 +1584,26 @@
             "type": "string"
           },
           "entries_total": {
-            "title": "Entries Total",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entries Total"
           },
           "finished_at": {
-            "title": "Finished At",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
           },
           "id": {
             "title": "Id",
@@ -1540,30 +1614,40 @@
             "type": "string"
           },
           "status": {
-            "title": "Status",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
           },
           "title": {
             "title": "Title",
             "type": "string"
           },
           "totals": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "title": "Totals",
-            "type": "object"
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Totals"
           }
         },
         "required": [
           "id",
           "kind",
           "title",
-          "created_at",
-          "finished_at",
-          "status",
-          "totals",
-          "entries_total"
+          "created_at"
         ],
         "title": "ReportSummaryAnswer",
         "type": "object"
