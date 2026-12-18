@@ -11,7 +11,11 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
 from wildintel_zooniverse.entrypoints.api import problems
-from wildintel_zooniverse.entrypoints.api.api_schemas import CamtrapInspectRequest, CamtrapPreviewRequest
+from wildintel_zooniverse.entrypoints.api.api_schemas import (
+    CamtrapInspectRequest,
+    CamtrapPreviewRequest,
+    PackageSummaryAnswer,
+)
 from wildintel_zooniverse.entrypoints.api.errors import log_foreseen, refusal
 from wildintel_zooniverse.entrypoints.error_messages import status_and_words
 from wildintel_zooniverse.modules.camtrapdp.domain.ports import CamtrapService
@@ -20,7 +24,7 @@ router = APIRouter(prefix="/api/camtrapdp", tags=["camtrapdp"], route_class=Dish
 logger = logging.getLogger(__name__)
 
 
-@router.post("/inspect")
+@router.post("/inspect", response_model=PackageSummaryAnswer)
 def inspect(req: CamtrapInspectRequest, packages: FromDishka[CamtrapService]) -> dict:
     """Downloads the package if it is an address, validates it and says what it holds."""
     try:

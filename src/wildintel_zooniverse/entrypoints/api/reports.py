@@ -6,6 +6,12 @@ from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException, Response
 
 from wildintel_zooniverse.modules.reports.domain.ports import BadFormat, ReportError, ReportsService
+from wildintel_zooniverse.entrypoints.api.api_schemas import (
+    DeletedAnswer,
+    ReportAnswer,
+    ReportSummaryAnswer,
+    StatusAnswer,
+)
 
 router = APIRouter(prefix="/api/reports", tags=["reports"], route_class=DishkaSyncRoute)
 Reports = FromDishka[ReportsService]
@@ -18,13 +24,13 @@ def _read(reports: ReportsService, report_id: str) -> dict:
         raise HTTPException(404, str(exc)) from exc
 
 
-@router.get("")
+@router.get("", response_model=list[ReportSummaryAnswer])
 def list_reports(reports: Reports) -> list[dict]:
     """What each report says of itself, newest first."""
     return [dict(summary) for summary in reports.list()]
 
 
-@router.delete("")
+@router.delete("", response_model=DeletedAnswer)
 def delete_older(older_than_days: int, reports: Reports) -> dict:
     """Deletes the reports older than that many days."""
     if older_than_days < 0:
@@ -32,7 +38,7 @@ def delete_older(older_than_days: int, reports: Reports) -> dict:
     return {"deleted": reports.delete_older_than(older_than_days)}
 
 
-@router.get("/{report_id}")
+@router.get("/{report_id}", response_model=ReportAnswer, response_model_exclude_unset=True)
 def get_report(report_id: str, reports: Reports) -> dict:
     return _read(reports, report_id)
 
@@ -49,7 +55,7 @@ def download_report(report_id: str, reports: Reports, format: str = "json") -> R
     return Response(body, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{report_id}.{format}"'})
 
 
-@router.delete("/{report_id}")
+@router.delete("/{report_id}", response_model=StatusAnswer)
 def delete_report(report_id: str, reports: Reports) -> dict:
     try:
         reports.delete(report_id)

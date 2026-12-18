@@ -361,8 +361,13 @@ uv run wzcli frontend types      # frontend/openapi.json and frontend/src/api.ge
 (cd frontend && npm run api:types)                              # frontend/src/api.generated.ts
 ```
 
-The types of the pages are still those of `frontend/src/types.ts`, written by hand. A route that answers a `dict` says nothing of its answer in the
-OpenAPI: `api.generated.ts` holds the schemas of what the routes receive, and of what they answer only where the route declares a `response_model`.
+Every route that answers JSON says what it answers: its `response_model` is a schema of `entrypoints/api/api_schemas.py` (the `…Answer` classes, next to
+the schemas of what the routes receive), made from the records the service gives, and `tests/unit/test_api_contract.py` fails for a route that does not
+(the files and the streams are the only ones that answer without one). FastAPI **drops** from an answer what its schema does not declare, so a field the
+service gives and the frontend uses has to be a field of the schema.
+
+The types of the pages are still those of `frontend/src/types.ts`, written by hand; checking them against these schemas is what `src/api.contract.ts` does in
+wildintel-uploader, and is the next step.
 
 ## 7. Adding a Zooniverse workflow
 

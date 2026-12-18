@@ -17,7 +17,17 @@ from wildintel_zooniverse.entrypoints.api.errors import call, log_foreseen
 from wildintel_zooniverse.entrypoints.api import problems
 from wildintel_zooniverse.entrypoints.api.credentials import resolve_trapper
 from wildintel_zooniverse.entrypoints.api.api_schemas import (
-    ClassificationProjectsRequest, CollectionsRequest, DeploymentsRequest, TrapperCredentials, UploadPreviewRequest,
+    ClassificationProjectsAnswer,
+    ClassificationProjectsRequest,
+    CollectionsAnswer,
+    CollectionsRequest,
+    DeploymentsAnswer,
+    DeploymentsRequest,
+    ResearchProjectsAnswer,
+    TrapperConnectionDefaultsAnswer,
+    TrapperConnectionTestAnswer,
+    TrapperCredentials,
+    UploadPreviewRequest,
 )
 from wildintel_zooniverse.modules.trapper.domain.ports import TrapperService
 
@@ -25,13 +35,13 @@ router = APIRouter(prefix="/api/trapper", tags=["trapper"], route_class=DishkaSy
 logger = logging.getLogger(__name__)
 
 
-@router.get("/config")
+@router.get("/config", response_model=TrapperConnectionDefaultsAnswer)
 def get_config(trapper: FromDishka[TrapperService]) -> dict:
     """Saved Trapper connection defaults — never the password itself."""
     return dict(trapper.connection_defaults())
 
 
-@router.post("/test-connection")
+@router.post("/test-connection", response_model=TrapperConnectionTestAnswer)
 def test_connection(req: TrapperCredentials, trapper: FromDishka[TrapperService], save: bool = True) -> dict:
     """Checks the credentials, and saves them to settings.toml once they
     work — so they needn't be retyped — unless `save` is false (the settings
@@ -43,27 +53,27 @@ def test_connection(req: TrapperCredentials, trapper: FromDishka[TrapperService]
     return dict(result)
 
 
-@router.post("/research-projects")
+@router.post("/research-projects", response_model=ResearchProjectsAnswer)
 def research_projects(req: TrapperCredentials, trapper: FromDishka[TrapperService]) -> dict:
     url, username, password = resolve_trapper(trapper, req)
     return {"results": call(lambda: trapper.list_research_projects(url, username, password), "Trapper")}
 
 
-@router.post("/classification-projects")
+@router.post("/classification-projects", response_model=ClassificationProjectsAnswer)
 def classification_projects(req: ClassificationProjectsRequest, trapper: FromDishka[TrapperService]) -> dict:
     url, username, password = resolve_trapper(trapper, req)
     return {"results": call(
         lambda: trapper.list_classification_projects(url, username, password, req.research_project_pk), "Trapper")}
 
 
-@router.post("/collections")
+@router.post("/collections", response_model=CollectionsAnswer)
 def collections(req: CollectionsRequest, trapper: FromDishka[TrapperService]) -> dict:
     url, username, password = resolve_trapper(trapper, req)
     return {"results": call(
         lambda: trapper.list_collections(url, username, password, req.classification_project_pk), "Trapper")}
 
 
-@router.post("/deployments")
+@router.post("/deployments", response_model=DeploymentsAnswer)
 def deployments(req: DeploymentsRequest, trapper: FromDishka[TrapperService]) -> dict:
     url, username, password = resolve_trapper(trapper, req)
     return {"results": call(

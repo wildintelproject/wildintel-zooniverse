@@ -9,21 +9,26 @@ from fastapi import APIRouter
 
 from wildintel_zooniverse.modules.updates.domain.ports import UpdatesService
 from wildintel_zooniverse.shared.version import current_version
+from wildintel_zooniverse.entrypoints.api.api_schemas import (
+    HealthAnswer,
+    UpdateCheckAnswer,
+    VersionAnswer,
+)
 
 router = APIRouter(tags=["health"], route_class=DishkaSyncRoute)
 
 
-@router.get("/api/health")
+@router.get("/api/health", response_model=HealthAnswer)
 def health() -> dict:
     return {"status": "ok"}
 
 
-@router.get("/api/version")
+@router.get("/api/version", response_model=VersionAnswer)
 def version() -> dict:
     return {"current": current_version()}
 
 
-@router.get("/api/version/check")
+@router.get("/api/version/check", response_model=UpdateCheckAnswer)
 def check_for_update(updates: FromDishka[UpdatesService]) -> dict:
     """Whether a newer release exists on GitHub. "error" is set when that couldn't be found out (offline, GitHub's rate
     limit...) — distinct from "up to date", so the UI can offer a retry."""

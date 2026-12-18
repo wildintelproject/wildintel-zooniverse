@@ -1,6 +1,108 @@
 {
   "components": {
     "schemas": {
+      "BackupContentsAnswer": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BackupItemAnswer"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "manifest": {
+            "$ref": "#/components/schemas/BackupManifestAnswer"
+          }
+        },
+        "required": [
+          "manifest",
+          "items"
+        ],
+        "title": "BackupContentsAnswer",
+        "type": "object"
+      },
+      "BackupItemAnswer": {
+        "properties": {
+          "here": {
+            "title": "Here",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "here"
+        ],
+        "title": "BackupItemAnswer",
+        "type": "object"
+      },
+      "BackupManifestAnswer": {
+        "properties": {
+          "app_version": {
+            "title": "App Version",
+            "type": "string"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "format": {
+            "title": "Format",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "format",
+          "version",
+          "app_version",
+          "created_at",
+          "counts"
+        ],
+        "title": "BackupManifestAnswer",
+        "type": "object"
+      },
+      "BrowseFolderAnswer": {
+        "description": "The folder that was picked, or none when the picker was cancelled.",
+        "properties": {
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          }
+        },
+        "title": "BrowseFolderAnswer",
+        "type": "object"
+      },
       "BrowseFolderRequest": {
         "properties": {
           "title": {
@@ -105,6 +207,22 @@
         "title": "CamtrapSelection",
         "type": "object"
       },
+      "ClassificationProjectsAnswer": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/TrapperClassificationProject"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "title": "ClassificationProjectsAnswer",
+        "type": "object"
+      },
       "ClassificationProjectsRequest": {
         "properties": {
           "password": {
@@ -149,6 +267,68 @@
           "research_project_pk"
         ],
         "title": "ClassificationProjectsRequest",
+        "type": "object"
+      },
+      "ClassificationsExportAnswer": {
+        "properties": {
+          "file_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Date"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "boolean"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "pending"
+        ],
+        "title": "ClassificationsExportAnswer",
+        "type": "object"
+      },
+      "CollectionsAnswer": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/TrapperCollection"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "title": "CollectionsAnswer",
         "type": "object"
       },
       "CollectionsRequest": {
@@ -197,6 +377,52 @@
         "title": "CollectionsRequest",
         "type": "object"
       },
+      "ConfigInfoAnswer": {
+        "description": "One settings file the app can run on.",
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "path",
+          "active"
+        ],
+        "title": "ConfigInfoAnswer",
+        "type": "object"
+      },
+      "DefaultResearchProjectAnswer": {
+        "properties": {
+          "default_research_project": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Research Project"
+          }
+        },
+        "title": "DefaultResearchProjectAnswer",
+        "type": "object"
+      },
       "DefaultResearchProjectRequest": {
         "properties": {
           "pk": {
@@ -213,6 +439,48 @@
           }
         },
         "title": "DefaultResearchProjectRequest",
+        "type": "object"
+      },
+      "DeletedAnswer": {
+        "description": "How many were deleted.",
+        "properties": {
+          "deleted": {
+            "title": "Deleted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "deleted"
+        ],
+        "title": "DeletedAnswer",
+        "type": "object"
+      },
+      "DeploymentImagesAnswer": {
+        "properties": {
+          "deployment_id": {
+            "title": "Deployment Id",
+            "type": "string"
+          },
+          "images": {
+            "title": "Images",
+            "type": "integer"
+          },
+          "missing": {
+            "title": "Missing",
+            "type": "integer"
+          },
+          "private": {
+            "title": "Private",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "deployment_id",
+          "images",
+          "private",
+          "missing"
+        ],
+        "title": "DeploymentImagesAnswer",
         "type": "object"
       },
       "DeploymentRef": {
@@ -242,6 +510,22 @@
           "deployment_id"
         ],
         "title": "DeploymentRef",
+        "type": "object"
+      },
+      "DeploymentsAnswer": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/TrapperDeployment"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "title": "DeploymentsAnswer",
         "type": "object"
       },
       "DeploymentsRequest": {
@@ -293,6 +577,19 @@
           "collection_pk"
         ],
         "title": "DeploymentsRequest",
+        "type": "object"
+      },
+      "DownloadDefaultsAnswer": {
+        "properties": {
+          "output_dir": {
+            "title": "Output Dir",
+            "type": "string"
+          }
+        },
+        "required": [
+          "output_dir"
+        ],
+        "title": "DownloadDefaultsAnswer",
         "type": "object"
       },
       "DownloadSubjectSetsRequest": {
@@ -493,6 +790,61 @@
         "title": "FieldProblem",
         "type": "object"
       },
+      "GeneralSettingsAnswer": {
+        "properties": {
+          "log_file": {
+            "title": "Log File",
+            "type": "string"
+          },
+          "log_level": {
+            "enum": [
+              "ERROR",
+              "WARNING",
+              "INFO",
+              "DEBUG"
+            ],
+            "title": "Log Level",
+            "type": "string"
+          },
+          "log_level_override": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ERROR",
+                  "WARNING",
+                  "INFO",
+                  "DEBUG"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Log Level Override"
+          },
+          "mode": {
+            "enum": [
+              "normal",
+              "expert"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "show_welcome": {
+            "title": "Show Welcome",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mode",
+          "log_level",
+          "show_welcome",
+          "log_file"
+        ],
+        "title": "GeneralSettingsAnswer",
+        "type": "object"
+      },
       "GeneralSettingsBody": {
         "properties": {
           "log_level": {
@@ -525,6 +877,19 @@
           }
         },
         "title": "GeneralSettingsBody",
+        "type": "object"
+      },
+      "HealthAnswer": {
+        "properties": {
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "HealthAnswer",
         "type": "object"
       },
       "ImportToTrapperRequest": {
@@ -628,6 +993,155 @@
         "title": "LookupSubjectsRequest",
         "type": "object"
       },
+      "ManifestAnswer": {
+        "description": "An unfinished session, with what each step of the wizard saved in it (a step that is not yet done is not there).",
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "criteria": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Criteria"
+          },
+          "destination": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "last_dry_run": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Dry Run"
+          },
+          "media_lists": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaListsAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phase": {
+            "title": "Phase",
+            "type": "string"
+          },
+          "selection": {
+            "additionalProperties": true,
+            "title": "Selection",
+            "type": "object"
+          },
+          "source_type": {
+            "title": "Source Type",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "task": {
+            "title": "Task",
+            "type": "string"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          },
+          "upload": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upload"
+          }
+        },
+        "required": [
+          "task_id",
+          "created_at",
+          "updated_at",
+          "phase",
+          "status",
+          "task",
+          "source_type",
+          "selection"
+        ],
+        "title": "ManifestAnswer",
+        "type": "object"
+      },
+      "MediaListsAnswer": {
+        "properties": {
+          "exclude": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Exclude",
+            "type": "array"
+          },
+          "include": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Include"
+          }
+        },
+        "required": [
+          "exclude"
+        ],
+        "title": "MediaListsAnswer",
+        "type": "object"
+      },
       "MetadataTrapper": {
         "description": "The Trapper images the subjects' metadata is rebuilt from. The URL\nfalls back to the selection's own.",
         "properties": {
@@ -705,6 +1219,19 @@
         "title": "NewConfigRequest",
         "type": "object"
       },
+      "OkAnswer": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "title": "OkAnswer",
+        "type": "object"
+      },
       "OpenFolderRequest": {
         "properties": {
           "path": {
@@ -720,6 +1247,98 @@
           }
         },
         "title": "OpenFolderRequest",
+        "type": "object"
+      },
+      "OpenedFolderAnswer": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "path"
+        ],
+        "title": "OpenedFolderAnswer",
+        "type": "object"
+      },
+      "OutcomesAnswer": {
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "kept": {
+            "title": "Kept",
+            "type": "integer"
+          },
+          "replaced": {
+            "title": "Replaced",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "added",
+          "replaced",
+          "kept"
+        ],
+        "title": "OutcomesAnswer",
+        "type": "object"
+      },
+      "PackageSummaryAnswer": {
+        "properties": {
+          "deployments": {
+            "items": {
+              "$ref": "#/components/schemas/DeploymentImagesAnswer"
+            },
+            "title": "Deployments",
+            "type": "array"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "media_license": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media License"
+          },
+          "other_media": {
+            "title": "Other Media",
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "folder",
+              "url"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "location",
+          "title",
+          "deployments",
+          "other_media"
+        ],
+        "title": "PackageSummaryAnswer",
         "type": "object"
       },
       "Problem": {
@@ -787,6 +1406,198 @@
           "title"
         ],
         "title": "Problem",
+        "type": "object"
+      },
+      "ProjectsAnswer": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/ZooniverseProjectAnswer"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "title": "ProjectsAnswer",
+        "type": "object"
+      },
+      "ReportAnswer": {
+        "description": "A report: what a run did, entry by entry (the columns of an entry depend on the kind of run).",
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "entries_total": {
+            "title": "Entries Total",
+            "type": "integer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "title": "Finished At",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "outputs": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Outputs",
+            "type": "object"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "title": "Parameters",
+            "type": "object"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "totals": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Totals",
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "created_at",
+          "finished_at",
+          "status",
+          "parameters",
+          "totals",
+          "outputs",
+          "entries",
+          "entries_total"
+        ],
+        "title": "ReportAnswer",
+        "type": "object"
+      },
+      "ReportSummaryAnswer": {
+        "description": "A report without its entries.",
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "entries_total": {
+            "title": "Entries Total",
+            "type": "integer"
+          },
+          "finished_at": {
+            "title": "Finished At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "totals": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Totals",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "created_at",
+          "finished_at",
+          "status",
+          "totals",
+          "entries_total"
+        ],
+        "title": "ReportSummaryAnswer",
+        "type": "object"
+      },
+      "ResearchProjectsAnswer": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/TrapperResearchProject"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "title": "ResearchProjectsAnswer",
+        "type": "object"
+      },
+      "RestoreAnswer": {
+        "properties": {
+          "summary": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/OutcomesAnswer"
+            },
+            "title": "Summary",
+            "type": "object"
+          }
+        },
+        "required": [
+          "summary"
+        ],
+        "title": "RestoreAnswer",
         "type": "object"
       },
       "SaveCriteriaRequest": {
@@ -903,6 +1714,44 @@
         "title": "SaveSelectionRequest",
         "type": "object"
       },
+      "SequencesSettingsAnswer": {
+        "properties": {
+          "collapse_empty_sequences": {
+            "title": "Collapse Empty Sequences",
+            "type": "boolean"
+          },
+          "images_per_sequence": {
+            "title": "Images Per Sequence",
+            "type": "integer"
+          },
+          "max_interval": {
+            "title": "Max Interval",
+            "type": "integer"
+          },
+          "only_classified": {
+            "title": "Only Classified",
+            "type": "boolean"
+          },
+          "remove_middle_humans": {
+            "title": "Remove Middle Humans",
+            "type": "boolean"
+          },
+          "remove_middle_vehicles": {
+            "title": "Remove Middle Vehicles",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "max_interval",
+          "images_per_sequence",
+          "only_classified",
+          "remove_middle_humans",
+          "remove_middle_vehicles",
+          "collapse_empty_sequences"
+        ],
+        "title": "SequencesSettingsAnswer",
+        "type": "object"
+      },
       "SequencesSettingsBody": {
         "properties": {
           "collapse_empty_sequences": {
@@ -947,6 +1796,31 @@
         "title": "SequencesSettingsBody",
         "type": "object"
       },
+      "SettingsAnswer": {
+        "description": "Every setting, as the settings page shows them (``SettingsBody`` is what it sends back).",
+        "properties": {
+          "GENERAL": {
+            "$ref": "#/components/schemas/GeneralSettingsAnswer"
+          },
+          "SEQUENCES": {
+            "$ref": "#/components/schemas/SequencesSettingsAnswer"
+          },
+          "TRAPPER": {
+            "$ref": "#/components/schemas/TrapperSettingsAnswer"
+          },
+          "ZOONIVERSE": {
+            "$ref": "#/components/schemas/ZooniverseSettingsAnswer"
+          }
+        },
+        "required": [
+          "GENERAL",
+          "TRAPPER",
+          "ZOONIVERSE",
+          "SEQUENCES"
+        ],
+        "title": "SettingsAnswer",
+        "type": "object"
+      },
       "SettingsBody": {
         "description": "Every setting, as the settings page sends them. The same fields and limits as the file's schema, which a test holds.",
         "properties": {
@@ -966,6 +1840,19 @@
         "title": "SettingsBody",
         "type": "object"
       },
+      "ShowWelcomeAnswer": {
+        "properties": {
+          "show_welcome": {
+            "title": "Show Welcome",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "show_welcome"
+        ],
+        "title": "ShowWelcomeAnswer",
+        "type": "object"
+      },
       "ShowWelcomeRequest": {
         "properties": {
           "show": {
@@ -977,6 +1864,136 @@
           "show"
         ],
         "title": "ShowWelcomeRequest",
+        "type": "object"
+      },
+      "StatusAnswer": {
+        "properties": {
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "StatusAnswer",
+        "type": "object"
+      },
+      "SubjectAnswer": {
+        "properties": {
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "images": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Images",
+            "type": "array"
+          },
+          "media_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media Id"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "title": "Metadata",
+            "type": "object"
+          },
+          "subject_sets": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Subject Sets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "images",
+          "metadata",
+          "subject_sets"
+        ],
+        "title": "SubjectAnswer",
+        "type": "object"
+      },
+      "SubjectLookupAnswer": {
+        "properties": {
+          "not_found": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Not Found",
+            "type": "array"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/SubjectAnswer"
+            },
+            "title": "Subjects",
+            "type": "array"
+          }
+        },
+        "required": [
+          "subjects",
+          "not_found"
+        ],
+        "title": "SubjectLookupAnswer",
+        "type": "object"
+      },
+      "SubjectPageAnswer": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_count": {
+            "title": "Page Count",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/SubjectAnswer"
+            },
+            "title": "Subjects",
+            "type": "array"
+          }
+        },
+        "required": [
+          "subjects",
+          "page",
+          "page_count",
+          "count",
+          "page_size"
+        ],
+        "title": "SubjectPageAnswer",
         "type": "object"
       },
       "SubjectSetPageRequest": {
@@ -1020,6 +2037,22 @@
         "title": "SubjectSetPageRequest",
         "type": "object"
       },
+      "SubjectSetsAnswer": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/ZooniverseSubjectSetAnswer"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "title": "SubjectSetsAnswer",
+        "type": "object"
+      },
       "SubjectSetsRequest": {
         "properties": {
           "password": {
@@ -1053,6 +2086,144 @@
           "project_id"
         ],
         "title": "SubjectSetsRequest",
+        "type": "object"
+      },
+      "TrapperClassificationProject": {
+        "properties": {
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pk": {
+            "title": "Pk",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pk",
+          "name",
+          "is_active"
+        ],
+        "title": "TrapperClassificationProject",
+        "type": "object"
+      },
+      "TrapperCollection": {
+        "properties": {
+          "approved_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Count"
+          },
+          "classified_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classified Count"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pk": {
+            "title": "Pk",
+            "type": "integer"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "total_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Count"
+          }
+        },
+        "required": [
+          "pk",
+          "name"
+        ],
+        "title": "TrapperCollection",
+        "type": "object"
+      },
+      "TrapperConnectionDefaultsAnswer": {
+        "properties": {
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url"
+          },
+          "has_password": {
+            "title": "Has Password",
+            "type": "boolean"
+          },
+          "user_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Name"
+          }
+        },
+        "required": [
+          "has_password"
+        ],
+        "title": "TrapperConnectionDefaultsAnswer",
+        "type": "object"
+      },
+      "TrapperConnectionTestAnswer": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "research_projects_count": {
+            "title": "Research Projects Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ok",
+          "research_projects_count"
+        ],
+        "title": "TrapperConnectionTestAnswer",
         "type": "object"
       },
       "TrapperCredentials": {
@@ -1094,6 +2265,91 @@
         "title": "TrapperCredentials",
         "type": "object"
       },
+      "TrapperDeployment": {
+        "properties": {
+          "deployment_id": {
+            "title": "Deployment Id",
+            "type": "string"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "image_count": {
+            "title": "Image Count",
+            "type": "integer"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
+          "pk": {
+            "title": "Pk",
+            "type": "integer"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          }
+        },
+        "required": [
+          "pk",
+          "deployment_id",
+          "image_count"
+        ],
+        "title": "TrapperDeployment",
+        "type": "object"
+      },
+      "TrapperResearchProject": {
+        "properties": {
+          "acronym": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acronym"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pk": {
+            "title": "Pk",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pk",
+          "name"
+        ],
+        "title": "TrapperResearchProject",
+        "type": "object"
+      },
       "TrapperSelection": {
         "description": "The Trapper images a run works on — never holds credentials.",
         "properties": {
@@ -1132,6 +2388,68 @@
           "all_deployments"
         ],
         "title": "TrapperSelection",
+        "type": "object"
+      },
+      "TrapperSettingsAnswer": {
+        "description": "The Trapper settings: never the password, only whether one is saved.",
+        "properties": {
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url"
+          },
+          "default_research_project": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Research Project"
+          },
+          "download_attempts": {
+            "title": "Download Attempts",
+            "type": "integer"
+          },
+          "download_retry_delay": {
+            "title": "Download Retry Delay",
+            "type": "integer"
+          },
+          "download_workers": {
+            "title": "Download Workers",
+            "type": "integer"
+          },
+          "has_password": {
+            "title": "Has Password",
+            "type": "boolean"
+          },
+          "user_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Name"
+          }
+        },
+        "required": [
+          "has_password",
+          "download_workers",
+          "download_attempts",
+          "download_retry_delay"
+        ],
+        "title": "TrapperSettingsAnswer",
         "type": "object"
       },
       "TrapperSettingsBody": {
@@ -1211,6 +2529,68 @@
           }
         },
         "title": "TrapperSettingsBody",
+        "type": "object"
+      },
+      "UpdateCheckAnswer": {
+        "properties": {
+          "current": {
+            "title": "Current",
+            "type": "string"
+          },
+          "download_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Download Url"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest"
+          },
+          "release_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Url"
+          },
+          "update_available": {
+            "title": "Update Available",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "current",
+          "update_available"
+        ],
+        "title": "UpdateCheckAnswer",
         "type": "object"
       },
       "UpdateMetadataRequest": {
@@ -1501,6 +2881,36 @@
         "title": "ValidationTrapper",
         "type": "object"
       },
+      "VersionAnswer": {
+        "properties": {
+          "current": {
+            "title": "Current",
+            "type": "string"
+          }
+        },
+        "required": [
+          "current"
+        ],
+        "title": "VersionAnswer",
+        "type": "object"
+      },
+      "WorkflowExportAnswer": {
+        "description": "The workflow's latest classifications export, or none when it has never been requested.",
+        "properties": {
+          "export": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClassificationsExportAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "WorkflowExportAnswer",
+        "type": "object"
+      },
       "WorkflowExportRequest": {
         "properties": {
           "password": {
@@ -1536,6 +2946,22 @@
         "title": "WorkflowExportRequest",
         "type": "object"
       },
+      "WorkflowsAnswer": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/ZooniverseWorkflowAnswer"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "title": "WorkflowsAnswer",
+        "type": "object"
+      },
       "WorkflowsRequest": {
         "properties": {
           "password": {
@@ -1569,6 +2995,53 @@
           "project_id"
         ],
         "title": "WorkflowsRequest",
+        "type": "object"
+      },
+      "ZooniverseAccountAnswer": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "login": {
+            "title": "Login",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "login",
+          "display_name"
+        ],
+        "title": "ZooniverseAccountAnswer",
+        "type": "object"
+      },
+      "ZooniverseConnectionDefaultsAnswer": {
+        "properties": {
+          "has_password": {
+            "title": "Has Password",
+            "type": "boolean"
+          },
+          "user_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Name"
+          }
+        },
+        "required": [
+          "has_password"
+        ],
+        "title": "ZooniverseConnectionDefaultsAnswer",
         "type": "object"
       },
       "ZooniverseCredentials": {
@@ -1618,6 +3091,29 @@
         "title": "ZooniverseDestination",
         "type": "object"
       },
+      "ZooniverseProjectAnswer": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "display_name",
+          "slug"
+        ],
+        "title": "ZooniverseProjectAnswer",
+        "type": "object"
+      },
       "ZooniverseProjectRef": {
         "properties": {
           "id": {
@@ -1639,6 +3135,94 @@
           "slug"
         ],
         "title": "ZooniverseProjectRef",
+        "type": "object"
+      },
+      "ZooniverseSettingsAnswer": {
+        "description": "The Zooniverse settings: never the password, only whether one is saved.",
+        "properties": {
+          "default_project": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Project"
+          },
+          "default_workflow": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Workflow"
+          },
+          "export_classified_by": {
+            "title": "Export Classified By",
+            "type": "string"
+          },
+          "export_import_timeout": {
+            "title": "Export Import Timeout",
+            "type": "integer"
+          },
+          "export_max_file_size_mb": {
+            "title": "Export Max File Size Mb",
+            "type": "number"
+          },
+          "export_output_dir": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Export Output Dir"
+          },
+          "has_password": {
+            "title": "Has Password",
+            "type": "boolean"
+          },
+          "upload_attempts": {
+            "title": "Upload Attempts",
+            "type": "integer"
+          },
+          "upload_retry_delay": {
+            "title": "Upload Retry Delay",
+            "type": "integer"
+          },
+          "upload_workers": {
+            "title": "Upload Workers",
+            "type": "integer"
+          },
+          "user_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Name"
+          }
+        },
+        "required": [
+          "has_password",
+          "upload_workers",
+          "upload_attempts",
+          "upload_retry_delay",
+          "export_classified_by",
+          "export_max_file_size_mb",
+          "export_import_timeout"
+        ],
+        "title": "ZooniverseSettingsAnswer",
         "type": "object"
       },
       "ZooniverseSettingsBody": {
@@ -1754,6 +3338,57 @@
         },
         "title": "ZooniverseSettingsBody",
         "type": "object"
+      },
+      "ZooniverseSubjectSetAnswer": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "subjects_count": {
+            "title": "Subjects Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "display_name",
+          "subjects_count"
+        ],
+        "title": "ZooniverseSubjectSetAnswer",
+        "type": "object"
+      },
+      "ZooniverseWorkflowAnswer": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "exportable": {
+            "title": "Exportable",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "display_name",
+          "active",
+          "exportable"
+        ],
+        "title": "ZooniverseWorkflowAnswer",
+        "type": "object"
       }
     }
   },
@@ -1841,9 +3476,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Read Api Backup Read Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/BackupContentsAnswer"
                 }
               }
             },
@@ -1919,9 +3552,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Restore Api Backup Restore Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/RestoreAnswer"
                 }
               }
             },
@@ -1983,9 +3614,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Inspect Api Camtrapdp Inspect Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/PackageSummaryAnswer"
                 }
               }
             },
@@ -2234,9 +3863,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Open Export Folder Api Export Open Folder Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/OpenedFolderAnswer"
                 }
               }
             },
@@ -2287,9 +3914,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Health Api Health Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/HealthAnswer"
                 }
               }
             },
@@ -2412,9 +4037,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Delete Older Api Reports Delete",
-                  "type": "object"
+                  "$ref": "#/components/schemas/DeletedAnswer"
                 }
               }
             },
@@ -2465,8 +4088,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/ReportSummaryAnswer"
                   },
                   "title": "Response List Reports Api Reports Get",
                   "type": "array"
@@ -2531,9 +4153,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Delete Report Api Reports  Report Id  Delete",
-                  "type": "object"
+                  "$ref": "#/components/schemas/StatusAnswer"
                 }
               }
             },
@@ -2593,9 +4213,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Get Report Api Reports  Report Id  Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ReportAnswer"
                 }
               }
             },
@@ -2719,8 +4337,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/ManifestAnswer"
                   },
                   "title": "Response List Sessions Api Sessions Get",
                   "type": "array"
@@ -2785,9 +4402,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Save Criteria Api Sessions Criteria Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ManifestAnswer"
                 }
               }
             },
@@ -2849,9 +4464,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Save Destination Api Sessions Destination Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ManifestAnswer"
                 }
               }
             },
@@ -2913,9 +4526,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Save Media Lists Api Sessions Media Lists Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ManifestAnswer"
                 }
               }
             },
@@ -2977,9 +4588,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Save Selection Api Sessions Selection Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ManifestAnswer"
                 }
               }
             },
@@ -3041,9 +4650,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Discard Api Sessions  Task Id  Delete",
-                  "type": "object"
+                  "$ref": "#/components/schemas/StatusAnswer"
                 }
               }
             },
@@ -3094,9 +4701,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Get Settings Api Settings Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/SettingsAnswer"
                 }
               }
             },
@@ -3156,9 +4761,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Save Settings Api Settings Put",
-                  "type": "object"
+                  "$ref": "#/components/schemas/SettingsAnswer"
                 }
               }
             },
@@ -3220,9 +4823,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Browse Folder Api Settings Browse Folder Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/BrowseFolderAnswer"
                 }
               }
             },
@@ -3275,8 +4876,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/ConfigInfoAnswer"
                   },
                   "title": "Response Get Configs Api Settings Configs Get",
                   "type": "array"
@@ -3340,8 +4940,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/ConfigInfoAnswer"
                   },
                   "title": "Response Add Config Api Settings Configs Post",
                   "type": "array"
@@ -3408,8 +5007,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/ConfigInfoAnswer"
                   },
                   "title": "Response Activate Config Api Settings Configs  Config Id  Activate Post",
                   "type": "array"
@@ -3536,9 +5134,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Open Config Folder Api Settings Configs  Config Id  Open Folder Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/OkAnswer"
                 }
               }
             },
@@ -3600,9 +5196,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Set Default Research Project Api Settings Default Research Project Put",
-                  "type": "object"
+                  "$ref": "#/components/schemas/DefaultResearchProjectAnswer"
                 }
               }
             },
@@ -3654,9 +5248,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Delete Log Api Settings Log Delete",
-                  "type": "object"
+                  "$ref": "#/components/schemas/DeletedAnswer"
                 }
               }
             },
@@ -3766,9 +5358,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Set Show Welcome Api Settings Show Welcome Put",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ShowWelcomeAnswer"
                 }
               }
             },
@@ -3829,9 +5419,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Classification Projects Api Trapper Classification Projects Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ClassificationProjectsAnswer"
                 }
               }
             },
@@ -3892,9 +5480,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Collections Api Trapper Collections Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/CollectionsAnswer"
                 }
               }
             },
@@ -3946,9 +5532,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Get Config Api Trapper Config Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/TrapperConnectionDefaultsAnswer"
                 }
               }
             },
@@ -4009,9 +5593,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Deployments Api Trapper Deployments Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/DeploymentsAnswer"
                 }
               }
             },
@@ -4072,9 +5654,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Research Projects Api Trapper Research Projects Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ResearchProjectsAnswer"
                 }
               }
             },
@@ -4148,9 +5728,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Test Connection Api Trapper Test Connection Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/TrapperConnectionTestAnswer"
                 }
               }
             },
@@ -4441,9 +6019,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Version Api Version Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/VersionAnswer"
                 }
               }
             },
@@ -4495,9 +6071,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Check For Update Api Version Check Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/UpdateCheckAnswer"
                 }
               }
             },
@@ -4549,9 +6123,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Get Config Api Zooniverse Config Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ZooniverseConnectionDefaultsAnswer"
                 }
               }
             },
@@ -4602,9 +6174,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Download Defaults Api Zooniverse Download Defaults Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/DownloadDefaultsAnswer"
                 }
               }
             },
@@ -4725,9 +6295,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Projects Api Zooniverse Projects Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ProjectsAnswer"
                 }
               }
             },
@@ -4788,9 +6356,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Subject Sets Api Zooniverse Subject Sets Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/SubjectSetsAnswer"
                 }
               }
             },
@@ -4852,9 +6418,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Lookup Subjects Api Zooniverse Subjects Lookup Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/SubjectLookupAnswer"
                 }
               }
             },
@@ -4916,9 +6480,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Subject Set Page Api Zooniverse Subjects Page Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/SubjectPageAnswer"
                 }
               }
             },
@@ -4992,9 +6554,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Test Connection Api Zooniverse Test Connection Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ZooniverseAccountAnswer"
                 }
               }
             },
@@ -5056,9 +6616,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Workflow Export Api Zooniverse Workflow Export Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/WorkflowExportAnswer"
                 }
               }
             },
@@ -5120,9 +6678,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Workflows Api Zooniverse Workflows Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/WorkflowsAnswer"
                 }
               }
             },

@@ -17,6 +17,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## Upcoming release
 
 #### Added
+- **Every route that answers JSON says what it answers** (#175), as in wildintel-uploader and camtrap-verify: its `response_model` is a schema of `api_schemas.py`, so the OpenAPI, and the types the frontend makes from it (`api.generated.ts`), say what each answer holds, and FastAPI keeps an answer to it. A test fails for a route that does not.
 - **The OpenAPI of the backend is a file the frontend makes its types from** (#173), as in wildintel-uploader and camtrap-verify: `frontend/openapi.json` and, from it, `frontend/src/api.generated.ts` (openapi-typescript), made by `uv run wzcli frontend types` (which also writes `frontend/openapi.json`), or `npm run api:types` for the types alone. A test and CI fail when they are out of date. For now the generated types say what the routes receive: most routes answer a `dict`, and each will say its answer when it has its schema.
 
 #### Fixed

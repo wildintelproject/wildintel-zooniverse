@@ -18,8 +18,22 @@ from wildintel_zooniverse.entrypoints.api.errors import call, log_foreseen, refu
 from wildintel_zooniverse.entrypoints.api import problems
 from wildintel_zooniverse.entrypoints.api.credentials import resolve_zooniverse
 from wildintel_zooniverse.entrypoints.api.api_schemas import (
-    DownloadSubjectSetsRequest, LookupSubjectsRequest, SubjectSetPageRequest, SubjectSetsRequest, WorkflowExportRequest,
-    WorkflowsRequest, ZooniverseCredentials,
+    DownloadDefaultsAnswer,
+    DownloadSubjectSetsRequest,
+    LookupSubjectsRequest,
+    ProjectsAnswer,
+    SubjectLookupAnswer,
+    SubjectPageAnswer,
+    SubjectSetPageRequest,
+    SubjectSetsAnswer,
+    SubjectSetsRequest,
+    WorkflowExportAnswer,
+    WorkflowExportRequest,
+    WorkflowsAnswer,
+    WorkflowsRequest,
+    ZooniverseAccountAnswer,
+    ZooniverseConnectionDefaultsAnswer,
+    ZooniverseCredentials,
 )
 from wildintel_zooniverse.modules.zooniverse.domain.ports import SubjectDownloadsService, ZooniverseService
 from wildintel_zooniverse.modules.classifications.domain import registry
@@ -31,13 +45,13 @@ router = APIRouter(prefix="/api/zooniverse", tags=["zooniverse"], route_class=Di
 logger = logging.getLogger(__name__)
 
 
-@router.get("/config")
+@router.get("/config", response_model=ZooniverseConnectionDefaultsAnswer)
 def get_config(zooniverse: FromDishka[ZooniverseService]) -> dict:
     """Saved Zooniverse username — never the password itself."""
     return dict(zooniverse.connection_defaults())
 
 
-@router.post("/test-connection")
+@router.post("/test-connection", response_model=ZooniverseAccountAnswer)
 def test_connection(req: ZooniverseCredentials, zooniverse: FromDishka[ZooniverseService], save: bool = True) -> dict:
     """Checks the credentials, and saves them to settings.toml once they work
     — unless `save` is false (the settings page, which has its own Save button)."""
@@ -48,19 +62,19 @@ def test_connection(req: ZooniverseCredentials, zooniverse: FromDishka[Zoonivers
     return dict(result)
 
 
-@router.post("/projects")
+@router.post("/projects", response_model=ProjectsAnswer)
 def projects(req: ZooniverseCredentials, zooniverse: FromDishka[ZooniverseService]) -> dict:
     username, password = resolve_zooniverse(zooniverse, req)
     return {"results": call(lambda: zooniverse.list_projects(username, password), "Zooniverse")}
 
 
-@router.post("/subject-sets")
+@router.post("/subject-sets", response_model=SubjectSetsAnswer)
 def subject_sets(req: SubjectSetsRequest, zooniverse: FromDishka[ZooniverseService]) -> dict:
     username, password = resolve_zooniverse(zooniverse, req)
     return {"results": call(lambda: zooniverse.list_subject_sets(username, password, req.project_id), "Zooniverse")}
 
 
-@router.post("/workflows")
+@router.post("/workflows", response_model=WorkflowsAnswer)
 def workflows(req: WorkflowsRequest, zooniverse: FromDishka[ZooniverseService]) -> dict:
     """The project's workflows — "exportable" when the app knows how to
     turn its classifications into observations (modules.classifications)."""
@@ -69,7 +83,7 @@ def workflows(req: WorkflowsRequest, zooniverse: FromDishka[ZooniverseService]) 
     return {"results": [{**w, "exportable": registry.supported(w["id"])} for w in results]}
 
 
-@router.post("/workflow-export")
+@router.post("/workflow-export", response_model=WorkflowExportAnswer)
 def workflow_export(req: WorkflowExportRequest, zooniverse: FromDishka[ZooniverseService]) -> dict:
     """The workflow's latest classifications export, if any — its state, when
     it was requested, when its file was made and whether a request is
@@ -79,21 +93,21 @@ def workflow_export(req: WorkflowExportRequest, zooniverse: FromDishka[Zoonivers
     return {"export": export and {k: export[k] for k in ("state", "pending", "updated_at", "file_date")}}
 
 
-@router.post("/subjects/lookup")
+@router.post("/subjects/lookup", response_model=SubjectLookupAnswer)
 def lookup_subjects(req: LookupSubjectsRequest, zooniverse: FromDishka[ZooniverseService]) -> dict:
     """Subjects by id — the Subjects utility (wildintel-tools' subjects)."""
     username, password = resolve_zooniverse(zooniverse, req)
     return dict(call(lambda: zooniverse.lookup((username, password), req.subject_ids), "Zooniverse"))
 
 
-@router.post("/subjects/page")
+@router.post("/subjects/page", response_model=SubjectPageAnswer)
 def subject_set_page(req: SubjectSetPageRequest, zooniverse: FromDishka[ZooniverseService]) -> dict:
     """One page of a subject set's subjects — the Subjects utility."""
     username, password = resolve_zooniverse(zooniverse, req)
     return dict(call(lambda: zooniverse.page((username, password), req.subject_set_id, req.page), "Zooniverse"))
 
 
-@router.get("/download-defaults")
+@router.get("/download-defaults", response_model=DownloadDefaultsAnswer)
 def download_defaults(downloads: FromDishka[SubjectDownloadsService]) -> dict:
     return {"output_dir": str(downloads.default_output_dir())}
 

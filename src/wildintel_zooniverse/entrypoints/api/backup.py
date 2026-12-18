@@ -10,6 +10,10 @@ from fastapi.responses import Response
 
 from wildintel_zooniverse.modules.backup.domain.archive import BackupError
 from wildintel_zooniverse.modules.backup.domain.ports import BackupService
+from wildintel_zooniverse.entrypoints.api.api_schemas import (
+    BackupContentsAnswer,
+    RestoreAnswer,
+)
 
 router = APIRouter(prefix="/api/backup", tags=["backup"], route_class=DishkaSyncRoute)
 
@@ -34,7 +38,7 @@ def download(backups: FromDishka[BackupService], reports: bool = False) -> Respo
     return Response(data, media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
-@router.post("/read")
+@router.post("/read", response_model=BackupContentsAnswer)
 def read(data: ZipBody, backups: FromDishka[BackupService]) -> dict:
     """What a backup holds and what of it is already here.
 
@@ -56,7 +60,7 @@ def read(data: ZipBody, backups: FromDishka[BackupService]) -> dict:
         raise HTTPException(422, str(exc)) from exc
 
 
-@router.post("/restore")
+@router.post("/restore", response_model=RestoreAnswer)
 def restore(data: ZipBody, backups: FromDishka[BackupService], replace: bool = False) -> dict:
     """Adds what a backup holds and is not here.
 
