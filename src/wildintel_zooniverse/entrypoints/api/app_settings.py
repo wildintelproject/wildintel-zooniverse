@@ -13,7 +13,16 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from wildintel_zooniverse.entrypoints.api.api_schemas import SettingsBody
+from wildintel_zooniverse.entrypoints.api.api_schemas import (
+    BrowseFolderAnswer,
+    ConfigInfoAnswer,
+    DefaultResearchProjectAnswer,
+    DeletedAnswer,
+    OkAnswer,
+    SettingsAnswer,
+    SettingsBody,
+    ShowWelcomeAnswer,
+)
 from wildintel_zooniverse.modules.settings.domain.models import Settings
 from wildintel_zooniverse.modules.settings.domain.ports import SettingsService
 from wildintel_zooniverse.modules.settings.domain.rules import BadConfigName, UnknownConfig
@@ -40,12 +49,12 @@ def _public(service: SettingsService, settings: Settings) -> dict:
     return data
 
 
-@router.get("")
+@router.get("", response_model=SettingsAnswer)
 def get_settings(settings: FromDishka[SettingsService]) -> dict:
     return _public(settings, settings.load())
 
 
-@router.put("")
+@router.put("", response_model=SettingsAnswer)
 def save_settings(new: SettingsBody, settings: FromDishka[SettingsService]) -> dict:
     """Replaces every setting — except a password left blank, which keeps
     the saved one. Blank URL/usernames are cleared."""
@@ -59,7 +68,7 @@ class ShowWelcomeRequest(BaseModel):
     show: bool
 
 
-@router.put("/show-welcome")
+@router.put("/show-welcome", response_model=ShowWelcomeAnswer)
 def set_show_welcome(req: ShowWelcomeRequest, settings: FromDishka[SettingsService]) -> dict:
     """Saves only GENERAL.show_welcome — the welcome page's own tick."""
     settings.set_show_welcome(req.show)
@@ -70,7 +79,7 @@ class DefaultResearchProjectRequest(BaseModel):
     pk: int | None = Field(default=None, gt=0)
 
 
-@router.put("/default-research-project")
+@router.put("/default-research-project", response_model=DefaultResearchProjectAnswer)
 def set_default_research_project(req: DefaultResearchProjectRequest, settings: FromDishka[SettingsService]) -> dict:
     """Saves only TRAPPER.default_research_project — the header's own selector."""
     settings.set_default_research_project(req.pk)
@@ -82,7 +91,7 @@ class BrowseFolderRequest(BaseModel):
     title: str | None = None
 
 
-@router.post("/browse-folder")
+@router.post("/browse-folder", response_model=BrowseFolderAnswer)
 def browse_folder(req: BrowseFolderRequest = BrowseFolderRequest()) -> dict:
     """Opens the OS's native folder picker on the machine running the
     backend (always the user's own — see shared.desktop) and
@@ -103,14 +112,14 @@ def download_log() -> FileResponse:
     return FileResponse(path, media_type="text/plain", filename=path.name)
 
 
-@router.delete("/log")
+@router.delete("/log", response_model=DeletedAnswer)
 def delete_log() -> dict:
     """Deletes the log file and its rotated copies — logging goes on, into a
     new one."""
     return {"deleted": logging_setup.clear_log()}
 
 
-@router.get("/configs")
+@router.get("/configs", response_model=list[ConfigInfoAnswer])
 def get_configs(settings: FromDishka[SettingsService]) -> list[dict]:
     """Every settings file the user can switch to, the one in use flagged."""
     return _configs(settings)
@@ -120,7 +129,7 @@ def _configs(settings: SettingsService) -> list[dict]:
     return [asdict(c) for c in settings.list_configs()]
 
 
-@router.post("/configs")
+@router.post("/configs", response_model=list[ConfigInfoAnswer])
 def add_config(req: NewConfigRequest, settings: FromDishka[SettingsService]) -> list[dict]:
     """Writes a new settings file with the default values (it doesn't become
     the active one) and returns the updated list."""
@@ -131,7 +140,7 @@ def add_config(req: NewConfigRequest, settings: FromDishka[SettingsService]) -> 
     return _configs(settings)
 
 
-@router.post("/configs/{config_id}/activate")
+@router.post("/configs/{config_id}/activate", response_model=list[ConfigInfoAnswer])
 def activate_config(config_id: str, settings: FromDishka[SettingsService]) -> list[dict]:
     """Makes `config_id` the settings file the whole app reads and saves."""
     try:
@@ -159,7 +168,7 @@ def download_config(config_id: str, settings: FromDishka[SettingsService]) -> Fi
     return FileResponse(path, media_type="application/toml", filename=path.name)
 
 
-@router.post("/configs/{config_id}/open-folder")
+@router.post("/configs/{config_id}/open-folder", response_model=OkAnswer)
 def open_config_folder(config_id: str, settings: FromDishka[SettingsService]) -> dict:
     """Opens the directory holding that settings file in the OS's file manager."""
     path = _existing_config_file(settings, config_id)

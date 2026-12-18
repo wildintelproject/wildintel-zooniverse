@@ -1034,6 +1034,46 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** BackupContentsAnswer */
+        BackupContentsAnswer: {
+            /** Items */
+            items: components["schemas"]["BackupItemAnswer"][];
+            manifest: components["schemas"]["BackupManifestAnswer"];
+        };
+        /** BackupItemAnswer */
+        BackupItemAnswer: {
+            /** Here */
+            here: boolean;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+        };
+        /** BackupManifestAnswer */
+        BackupManifestAnswer: {
+            /** App Version */
+            app_version?: string | null;
+            /** Counts */
+            counts?: {
+                [key: string]: number;
+            } | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Format */
+            format: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * BrowseFolderAnswer
+         * @description The folder that was picked, or none when the picker was cancelled.
+         */
+        BrowseFolderAnswer: {
+            /** Path */
+            path?: string | null;
+        };
         /** BrowseFolderRequest */
         BrowseFolderRequest: {
             /** Title */
@@ -1081,6 +1121,11 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** ClassificationProjectsAnswer */
+        ClassificationProjectsAnswer: {
+            /** Results */
+            results: components["schemas"]["TrapperClassificationProject"][];
+        };
         /** ClassificationProjectsRequest */
         ClassificationProjectsRequest: {
             /** Password */
@@ -1091,6 +1136,22 @@ export interface components {
             url?: string | null;
             /** Username */
             username?: string | null;
+        };
+        /** ClassificationsExportAnswer */
+        ClassificationsExportAnswer: {
+            /** File Date */
+            file_date?: string | null;
+            /** Pending */
+            pending: boolean;
+            /** State */
+            state?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /** CollectionsAnswer */
+        CollectionsAnswer: {
+            /** Results */
+            results: components["schemas"]["TrapperCollection"][];
         };
         /** CollectionsRequest */
         CollectionsRequest: {
@@ -1103,10 +1164,48 @@ export interface components {
             /** Username */
             username?: string | null;
         };
+        /**
+         * ConfigInfoAnswer
+         * @description One settings file the app can run on.
+         */
+        ConfigInfoAnswer: {
+            /** Active */
+            active: boolean;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+        };
+        /** DefaultResearchProjectAnswer */
+        DefaultResearchProjectAnswer: {
+            /** Default Research Project */
+            default_research_project?: number | null;
+        };
         /** DefaultResearchProjectRequest */
         DefaultResearchProjectRequest: {
             /** Pk */
             pk?: number | null;
+        };
+        /**
+         * DeletedAnswer
+         * @description How many were deleted.
+         */
+        DeletedAnswer: {
+            /** Deleted */
+            deleted: number;
+        };
+        /** DeploymentImagesAnswer */
+        DeploymentImagesAnswer: {
+            /** Deployment Id */
+            deployment_id: string;
+            /** Images */
+            images: number;
+            /** Missing */
+            missing: number;
+            /** Private */
+            private: number;
         };
         /** DeploymentRef */
         DeploymentRef: {
@@ -1116,6 +1215,11 @@ export interface components {
             image_count?: number | null;
             /** Pk */
             pk: number;
+        };
+        /** DeploymentsAnswer */
+        DeploymentsAnswer: {
+            /** Results */
+            results: components["schemas"]["TrapperDeployment"][];
         };
         /** DeploymentsRequest */
         DeploymentsRequest: {
@@ -1129,6 +1233,11 @@ export interface components {
             url?: string | null;
             /** Username */
             username?: string | null;
+        };
+        /** DownloadDefaultsAnswer */
+        DownloadDefaultsAnswer: {
+            /** Output Dir */
+            output_dir: string;
         };
         /** DownloadSubjectSetsRequest */
         DownloadSubjectSetsRequest: {
@@ -1200,6 +1309,25 @@ export interface components {
             /** Type */
             type: string;
         };
+        /** GeneralSettingsAnswer */
+        GeneralSettingsAnswer: {
+            /** Log File */
+            log_file: string;
+            /**
+             * Log Level
+             * @enum {string}
+             */
+            log_level: "ERROR" | "WARNING" | "INFO" | "DEBUG";
+            /** Log Level Override */
+            log_level_override?: ("ERROR" | "WARNING" | "INFO" | "DEBUG") | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "normal" | "expert";
+            /** Show Welcome */
+            show_welcome: boolean;
+        };
         /** GeneralSettingsBody */
         GeneralSettingsBody: {
             /**
@@ -1222,6 +1350,11 @@ export interface components {
              * @default true
              */
             show_welcome: boolean;
+        };
+        /** HealthAnswer */
+        HealthAnswer: {
+            /** Status */
+            status: string;
         };
         /**
          * ImportToTrapperRequest
@@ -1255,6 +1388,56 @@ export interface components {
             username?: string | null;
         };
         /**
+         * ManifestAnswer
+         * @description An unfinished session, with what each step of the wizard saved in it (a step that is not yet done is not there).
+         */
+        ManifestAnswer: {
+            /** Created At */
+            created_at: string;
+            /** Criteria */
+            criteria?: {
+                [key: string]: unknown;
+            } | null;
+            /** Destination */
+            destination?: {
+                [key: string]: unknown;
+            } | null;
+            /** Error */
+            error?: string | null;
+            /** Last Dry Run */
+            last_dry_run?: {
+                [key: string]: unknown;
+            } | null;
+            media_lists?: components["schemas"]["MediaListsAnswer"] | null;
+            /** Phase */
+            phase: string;
+            /** Selection */
+            selection: {
+                [key: string]: unknown;
+            };
+            /** Source Type */
+            source_type: string;
+            /** Status */
+            status: string;
+            /** Task */
+            task: string;
+            /** Task Id */
+            task_id: string;
+            /** Updated At */
+            updated_at?: string | null;
+            /** Upload */
+            upload?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** MediaListsAnswer */
+        MediaListsAnswer: {
+            /** Exclude */
+            exclude: number[];
+            /** Include */
+            include?: number[] | null;
+        };
+        /**
          * MetadataTrapper
          * @description The Trapper images the subjects' metadata is rebuilt from. The URL
          *     falls back to the selection's own.
@@ -1280,10 +1463,49 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** OkAnswer */
+        OkAnswer: {
+            /** Ok */
+            ok: boolean;
+        };
         /** OpenFolderRequest */
         OpenFolderRequest: {
             /** Path */
             path?: string | null;
+        };
+        /** OpenedFolderAnswer */
+        OpenedFolderAnswer: {
+            /** Ok */
+            ok: boolean;
+            /** Path */
+            path: string;
+        };
+        /** OutcomesAnswer */
+        OutcomesAnswer: {
+            /** Added */
+            added: number;
+            /** Kept */
+            kept: number;
+            /** Replaced */
+            replaced: number;
+        };
+        /** PackageSummaryAnswer */
+        PackageSummaryAnswer: {
+            /** Deployments */
+            deployments: components["schemas"]["DeploymentImagesAnswer"][];
+            /** Location */
+            location: string;
+            /** Media License */
+            media_license?: string | null;
+            /** Other Media */
+            other_media: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "folder" | "url";
+            /** Title */
+            title: string;
         };
         /**
          * Problem
@@ -1315,6 +1537,85 @@ export interface components {
             type: string;
         } & {
             [key: string]: unknown;
+        };
+        /** ProjectsAnswer */
+        ProjectsAnswer: {
+            /** Results */
+            results: components["schemas"]["ZooniverseProjectAnswer"][];
+        };
+        /**
+         * ReportAnswer
+         * @description A report: what a run did, entry by entry (the columns of an entry depend on the kind of run).
+         */
+        ReportAnswer: {
+            /** Created At */
+            created_at: string;
+            /** Entries */
+            entries: {
+                [key: string]: unknown;
+            }[];
+            /** Entries Total */
+            entries_total?: number | null;
+            /** Error */
+            error?: string | null;
+            /** Finished At */
+            finished_at?: string | null;
+            /** Id */
+            id?: string | null;
+            /** Kind */
+            kind: string;
+            /** Outputs */
+            outputs?: {
+                [key: string]: string;
+            } | null;
+            /** Parameters */
+            parameters?: {
+                [key: string]: unknown;
+            } | null;
+            /** Status */
+            status?: string | null;
+            /** Title */
+            title: string;
+            /** Totals */
+            totals?: {
+                [key: string]: number;
+            } | null;
+        };
+        /**
+         * ReportSummaryAnswer
+         * @description A report without its entries.
+         */
+        ReportSummaryAnswer: {
+            /** Created At */
+            created_at: string;
+            /** Entries Total */
+            entries_total?: number | null;
+            /** Finished At */
+            finished_at?: string | null;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status?: string | null;
+            /** Title */
+            title: string;
+            /** Totals */
+            totals?: {
+                [key: string]: number;
+            } | null;
+        };
+        /** ResearchProjectsAnswer */
+        ResearchProjectsAnswer: {
+            /** Results */
+            results: components["schemas"]["TrapperResearchProject"][];
+        };
+        /** RestoreAnswer */
+        RestoreAnswer: {
+            /** Summary */
+            summary: {
+                [key: string]: components["schemas"]["OutcomesAnswer"];
+            };
         };
         /** SaveCriteriaRequest */
         SaveCriteriaRequest: {
@@ -1356,6 +1657,21 @@ export interface components {
             /** Task Id */
             task_id?: string | null;
         };
+        /** SequencesSettingsAnswer */
+        SequencesSettingsAnswer: {
+            /** Collapse Empty Sequences */
+            collapse_empty_sequences: boolean;
+            /** Images Per Sequence */
+            images_per_sequence: number;
+            /** Max Interval */
+            max_interval: number;
+            /** Only Classified */
+            only_classified: boolean;
+            /** Remove Middle Humans */
+            remove_middle_humans: boolean;
+            /** Remove Middle Vehicles */
+            remove_middle_vehicles: boolean;
+        };
         /** SequencesSettingsBody */
         SequencesSettingsBody: {
             /**
@@ -1396,6 +1712,16 @@ export interface components {
             remove_middle_vehicles: boolean;
         };
         /**
+         * SettingsAnswer
+         * @description Every setting, as the settings page shows them (``SettingsBody`` is what it sends back).
+         */
+        SettingsAnswer: {
+            GENERAL: components["schemas"]["GeneralSettingsAnswer"];
+            SEQUENCES: components["schemas"]["SequencesSettingsAnswer"];
+            TRAPPER: components["schemas"]["TrapperSettingsAnswer"];
+            ZOONIVERSE: components["schemas"]["ZooniverseSettingsAnswer"];
+        };
+        /**
          * SettingsBody
          * @description Every setting, as the settings page sends them. The same fields and limits as the file's schema, which a test holds.
          */
@@ -1405,10 +1731,57 @@ export interface components {
             TRAPPER?: components["schemas"]["TrapperSettingsBody"];
             ZOONIVERSE?: components["schemas"]["ZooniverseSettingsBody"];
         };
+        /** ShowWelcomeAnswer */
+        ShowWelcomeAnswer: {
+            /** Show Welcome */
+            show_welcome: boolean;
+        };
         /** ShowWelcomeRequest */
         ShowWelcomeRequest: {
             /** Show */
             show: boolean;
+        };
+        /** StatusAnswer */
+        StatusAnswer: {
+            /** Status */
+            status: string;
+        };
+        /** SubjectAnswer */
+        SubjectAnswer: {
+            /** Created At */
+            created_at?: string | null;
+            /** Id */
+            id: number;
+            /** Images */
+            images: string[];
+            /** Media Id */
+            media_id?: number | null;
+            /** Metadata */
+            metadata: {
+                [key: string]: unknown;
+            };
+            /** Subject Sets */
+            subject_sets: number[];
+        };
+        /** SubjectLookupAnswer */
+        SubjectLookupAnswer: {
+            /** Not Found */
+            not_found: number[];
+            /** Subjects */
+            subjects: components["schemas"]["SubjectAnswer"][];
+        };
+        /** SubjectPageAnswer */
+        SubjectPageAnswer: {
+            /** Count */
+            count: number;
+            /** Page */
+            page: number;
+            /** Page Count */
+            page_count: number;
+            /** Page Size */
+            page_size: number;
+            /** Subjects */
+            subjects: components["schemas"]["SubjectAnswer"][];
         };
         /** SubjectSetPageRequest */
         SubjectSetPageRequest: {
@@ -1424,6 +1797,11 @@ export interface components {
             /** Username */
             username?: string | null;
         };
+        /** SubjectSetsAnswer */
+        SubjectSetsAnswer: {
+            /** Results */
+            results: components["schemas"]["ZooniverseSubjectSetAnswer"][];
+        };
         /** SubjectSetsRequest */
         SubjectSetsRequest: {
             /** Password */
@@ -1433,6 +1811,46 @@ export interface components {
             /** Username */
             username?: string | null;
         };
+        /** TrapperClassificationProject */
+        TrapperClassificationProject: {
+            /** Is Active */
+            is_active: boolean;
+            /** Name */
+            name: string;
+            /** Pk */
+            pk: number;
+        };
+        /** TrapperCollection */
+        TrapperCollection: {
+            /** Approved Count */
+            approved_count?: number | null;
+            /** Classified Count */
+            classified_count?: number | null;
+            /** Name */
+            name: string;
+            /** Pk */
+            pk: number;
+            /** Status */
+            status?: string | null;
+            /** Total Count */
+            total_count?: number | null;
+        };
+        /** TrapperConnectionDefaultsAnswer */
+        TrapperConnectionDefaultsAnswer: {
+            /** Base Url */
+            base_url?: string | null;
+            /** Has Password */
+            has_password: boolean;
+            /** User Name */
+            user_name?: string | null;
+        };
+        /** TrapperConnectionTestAnswer */
+        TrapperConnectionTestAnswer: {
+            /** Ok */
+            ok: boolean;
+            /** Research Projects Count */
+            research_projects_count: number;
+        };
         /** TrapperCredentials */
         TrapperCredentials: {
             /** Password */
@@ -1441,6 +1859,30 @@ export interface components {
             url?: string | null;
             /** Username */
             username?: string | null;
+        };
+        /** TrapperDeployment */
+        TrapperDeployment: {
+            /** Deployment Id */
+            deployment_id: string;
+            /** End Date */
+            end_date?: string | null;
+            /** Image Count */
+            image_count: number;
+            /** Location Id */
+            location_id?: string | null;
+            /** Pk */
+            pk: number;
+            /** Start Date */
+            start_date?: string | null;
+        };
+        /** TrapperResearchProject */
+        TrapperResearchProject: {
+            /** Acronym */
+            acronym?: string | null;
+            /** Name */
+            name: string;
+            /** Pk */
+            pk: number;
         };
         /**
          * TrapperSelection
@@ -1456,6 +1898,26 @@ export interface components {
             research_project: components["schemas"]["NamedRef"];
             /** Url */
             url: string;
+        };
+        /**
+         * TrapperSettingsAnswer
+         * @description The Trapper settings: never the password, only whether one is saved.
+         */
+        TrapperSettingsAnswer: {
+            /** Base Url */
+            base_url?: string | null;
+            /** Default Research Project */
+            default_research_project?: number | null;
+            /** Download Attempts */
+            download_attempts: number;
+            /** Download Retry Delay */
+            download_retry_delay: number;
+            /** Download Workers */
+            download_workers: number;
+            /** Has Password */
+            has_password: boolean;
+            /** User Name */
+            user_name?: string | null;
         };
         /** TrapperSettingsBody */
         TrapperSettingsBody: {
@@ -1497,6 +1959,21 @@ export interface components {
              * @description Trapper password. (TRAPPER.user_password)
              */
             user_password?: string | null;
+        };
+        /** UpdateCheckAnswer */
+        UpdateCheckAnswer: {
+            /** Current */
+            current: string;
+            /** Download Url */
+            download_url?: string | null;
+            /** Error */
+            error?: string | null;
+            /** Latest */
+            latest?: string | null;
+            /** Release Url */
+            release_url?: string | null;
+            /** Update Available */
+            update_available: boolean;
         };
         /** UpdateMetadataRequest */
         UpdateMetadataRequest: {
@@ -1609,6 +2086,18 @@ export interface components {
             /** Username */
             username?: string | null;
         };
+        /** VersionAnswer */
+        VersionAnswer: {
+            /** Current */
+            current: string;
+        };
+        /**
+         * WorkflowExportAnswer
+         * @description The workflow's latest classifications export, or none when it has never been requested.
+         */
+        WorkflowExportAnswer: {
+            export?: components["schemas"]["ClassificationsExportAnswer"] | null;
+        };
         /** WorkflowExportRequest */
         WorkflowExportRequest: {
             /** Password */
@@ -1618,6 +2107,11 @@ export interface components {
             /** Workflow Id */
             workflow_id: number;
         };
+        /** WorkflowsAnswer */
+        WorkflowsAnswer: {
+            /** Results */
+            results: components["schemas"]["ZooniverseWorkflowAnswer"][];
+        };
         /** WorkflowsRequest */
         WorkflowsRequest: {
             /** Password */
@@ -1626,6 +2120,22 @@ export interface components {
             project_id: number;
             /** Username */
             username?: string | null;
+        };
+        /** ZooniverseAccountAnswer */
+        ZooniverseAccountAnswer: {
+            /** Display Name */
+            display_name: string;
+            /** Login */
+            login: string;
+            /** Ok */
+            ok: boolean;
+        };
+        /** ZooniverseConnectionDefaultsAnswer */
+        ZooniverseConnectionDefaultsAnswer: {
+            /** Has Password */
+            has_password: boolean;
+            /** User Name */
+            user_name?: string | null;
         };
         /** ZooniverseCredentials */
         ZooniverseCredentials: {
@@ -1643,6 +2153,15 @@ export interface components {
             /** Subject Set Name */
             subject_set_name: string;
         };
+        /** ZooniverseProjectAnswer */
+        ZooniverseProjectAnswer: {
+            /** Display Name */
+            display_name: string;
+            /** Id */
+            id: number;
+            /** Slug */
+            slug: string;
+        };
         /** ZooniverseProjectRef */
         ZooniverseProjectRef: {
             /** Id */
@@ -1651,6 +2170,34 @@ export interface components {
             name: string;
             /** Slug */
             slug: string;
+        };
+        /**
+         * ZooniverseSettingsAnswer
+         * @description The Zooniverse settings: never the password, only whether one is saved.
+         */
+        ZooniverseSettingsAnswer: {
+            /** Default Project */
+            default_project?: number | null;
+            /** Default Workflow */
+            default_workflow?: number | null;
+            /** Export Classified By */
+            export_classified_by: string;
+            /** Export Import Timeout */
+            export_import_timeout: number;
+            /** Export Max File Size Mb */
+            export_max_file_size_mb: number;
+            /** Export Output Dir */
+            export_output_dir?: string | null;
+            /** Has Password */
+            has_password: boolean;
+            /** Upload Attempts */
+            upload_attempts: number;
+            /** Upload Retry Delay */
+            upload_retry_delay: number;
+            /** Upload Workers */
+            upload_workers: number;
+            /** User Name */
+            user_name?: string | null;
         };
         /** ZooniverseSettingsBody */
         ZooniverseSettingsBody: {
@@ -1715,6 +2262,26 @@ export interface components {
              * @description Zooniverse password. (ZOONIVERSE.user_password)
              */
             user_password?: string | null;
+        };
+        /** ZooniverseSubjectSetAnswer */
+        ZooniverseSubjectSetAnswer: {
+            /** Display Name */
+            display_name: string;
+            /** Id */
+            id: number;
+            /** Subjects Count */
+            subjects_count: number;
+        };
+        /** ZooniverseWorkflowAnswer */
+        ZooniverseWorkflowAnswer: {
+            /** Active */
+            active: boolean;
+            /** Display Name */
+            display_name: string;
+            /** Exportable */
+            exportable: boolean;
+            /** Id */
+            id: number;
         };
     };
     responses: never;
@@ -1791,9 +2358,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["BackupContentsAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -1846,9 +2411,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["RestoreAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -1899,9 +2462,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PackageSummaryAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -2105,9 +2666,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["OpenedFolderAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -2154,9 +2713,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["HealthAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -2254,9 +2811,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["ReportSummaryAnswer"][];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -2305,9 +2860,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["DeletedAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -2356,9 +2909,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ReportAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -2407,9 +2958,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["StatusAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -2507,9 +3056,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["ManifestAnswer"][];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -2560,9 +3107,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ManifestAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -2613,9 +3158,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ManifestAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -2666,9 +3209,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ManifestAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -2719,9 +3260,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ManifestAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -2770,9 +3309,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["StatusAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -2819,9 +3356,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SettingsAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -2872,9 +3407,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SettingsAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -2925,9 +3458,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["BrowseFolderAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -2974,9 +3505,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["ConfigInfoAnswer"][];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -3027,9 +3556,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["ConfigInfoAnswer"][];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -3078,9 +3605,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["ConfigInfoAnswer"][];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -3178,9 +3703,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["OkAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -3231,9 +3754,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["DefaultResearchProjectAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -3327,9 +3848,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["DeletedAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -3380,9 +3899,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ShowWelcomeAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -3433,9 +3950,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ClassificationProjectsAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -3486,9 +4001,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["CollectionsAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -3535,9 +4048,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TrapperConnectionDefaultsAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -3588,9 +4099,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["DeploymentsAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -3641,9 +4150,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ResearchProjectsAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -3696,9 +4203,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TrapperConnectionTestAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -3949,9 +4454,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["VersionAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -3998,9 +4501,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["UpdateCheckAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -4047,9 +4548,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ZooniverseConnectionDefaultsAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -4096,9 +4595,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["DownloadDefaultsAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -4200,9 +4697,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ProjectsAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -4253,9 +4748,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SubjectSetsAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -4306,9 +4799,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SubjectLookupAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -4359,9 +4850,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SubjectPageAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -4414,9 +4903,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ZooniverseAccountAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -4467,9 +4954,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["WorkflowExportAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
@@ -4520,9 +5005,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["WorkflowsAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */

@@ -23,7 +23,11 @@ from wildintel_zooniverse.entrypoints.api.errors import log_foreseen, refusal
 from wildintel_zooniverse.entrypoints.api import problems
 from wildintel_zooniverse.entrypoints.api.credentials import resolve_trapper, resolve_zooniverse
 from wildintel_zooniverse.shared.desktop import open_folder
-from wildintel_zooniverse.entrypoints.api.api_schemas import ExportClassificationsRequest, ImportToTrapperRequest
+from wildintel_zooniverse.entrypoints.api.api_schemas import (
+    ExportClassificationsRequest,
+    ImportToTrapperRequest,
+    OpenedFolderAnswer,
+)
 from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSource
 from wildintel_zooniverse.modules.classifications.domain.ports import ClassificationsExportService
 from wildintel_zooniverse.modules.reports.domain.ports import ReportsService
@@ -38,7 +42,7 @@ class OpenFolderRequest(BaseModel):
     path: Optional[str] = None
 
 
-@router.post("/open-folder")
+@router.post("/open-folder", response_model=OpenedFolderAnswer)
 def open_export_folder(exports: FromDishka[ClassificationsExportService], req: OpenFolderRequest | None = None) -> dict:
     """Opens the export folder — or one export's folder inside it — in the
     OS's file manager (a local tool: the backend runs on the user's machine).
