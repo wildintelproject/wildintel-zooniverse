@@ -17,7 +17,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## Upcoming release
 
 #### Added
-- **The OpenAPI of the backend is a file the frontend makes its types from** (#173), as in wildintel-uploader and camtrap-verify: `frontend/openapi.json` and, from it, `frontend/src/api.generated.ts` (openapi-typescript), made by `uv run wzcli frontend types` or `npm run api:types`. A test and CI fail when they are out of date. For now the generated types say what the routes receive: most routes answer a `dict`, and each will say its answer when it has its schema.
+- **The OpenAPI of the backend is a file the frontend makes its types from** (#173), as in wildintel-uploader and camtrap-verify: `frontend/openapi.json` and, from it, `frontend/src/api.generated.ts` (openapi-typescript), made by `uv run wzcli frontend types` (which also writes `frontend/openapi.json`), or `npm run api:types` for the types alone. A test and CI fail when they are out of date. For now the generated types say what the routes receive: most routes answer a `dict`, and each will say its answer when it has its schema.
 
 #### Fixed
 - **The errors of a request that is not valid, or of settings that can't be, no longer say what was sent, and the OpenAPI says the media type the API answers** (#171): `errors` had Pydantic's `input`, so a password in a request or in a setting that failed came back in the answer, and a body with `NaN` made the handler fail with a 500; it says now where each field is and what is wrong, nothing else. The OpenAPI said the errors were `application/json`; they are `application/problem+json`, and `Problem` describes `errors`.

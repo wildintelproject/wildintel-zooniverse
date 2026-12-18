@@ -25,7 +25,6 @@ def schema_text() -> str:
         True
     """
     from wildintel_zooniverse.web.main import app
-    app.openapi_schema = None                       # made again, not what an earlier call left
     return json.dumps(app.openapi(), indent=2, sort_keys=True, ensure_ascii=False) + "\n"
 
 
@@ -35,7 +34,7 @@ def write() -> Path:
     Returns:
         The file.
     """
-    FILE.write_text(schema_text(), encoding="utf-8")
+    FILE.write_text(schema_text(), encoding="utf-8", newline="\n")       # the same bytes on every system: no CRLF on Windows
     return FILE
 
 
