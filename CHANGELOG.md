@@ -22,6 +22,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 #### Changed
 - **The schemas of the answers are made of `Answer` and the routes answer with `response_model_exclude_unset`** (#177), as in wildintel-uploader and camtrap-verify: a key a route leaves out stays out and one its schema does not say yet is passed on, never dropped. Two tests fail for a route or a schema that does not.
+- **The developer manual says when a schema of an answer says its defaults are required** (#178), as in wildintel-uploader.
 
 #### Fixed
 - **The errors of a request that is not valid, or of settings that can't be, no longer say what was sent, and the OpenAPI says the media type the API answers** (#171): `errors` had Pydantic's `input`, so a password in a request or in a setting that failed came back in the answer, and a body with `NaN` made the handler fail with a 500; it says now where each field is and what is wrong, nothing else. The OpenAPI said the errors were `application/json`; they are `application/problem+json`, and `Problem` describes `errors`.
