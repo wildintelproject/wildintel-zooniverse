@@ -86,7 +86,7 @@ The modules:
 [`validation`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/validation/README.md),
 [`updates`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/updates/README.md) and
 [`metadata`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/metadata/README.md). `shared/` holds what every part may use (folders, log, version, desktop, retries, id lists, the sampling of images and its criteria).
-`web/` is the server that hosts the API. `tests/unit/test_architecture.py` holds the rules between layers, and which
+`web/` is the server that hosts the API. `tests/unit/app/test_architecture.py` holds the rules between layers, and which
 modules each one may use; new code goes into a module.
 
 What modules pass each other are dataclasses of their domain (a Trapper selection, the upload criteria, the settings),
@@ -362,7 +362,7 @@ uv run wzcli frontend types      # frontend/openapi.json and frontend/src/api.ge
 ```
 
 Every route that answers JSON says what it answers: its `response_model` is a schema of `entrypoints/api/api_schemas.py` (the `…Answer` classes, next to
-the schemas of what the routes receive), made from the records the service gives, and `tests/unit/test_api_contract.py` fails for a route that does not
+the schemas of what the routes receive), made from the records the service gives, and `tests/unit/app/test_api_contract.py` fails for a route that does not
 (the files and the streams are the only ones that answer without one). The schemas of the answers are made of `shared.answers.Answer` and the routes answer with
 `response_model_exclude_unset=True` (#177), as in wildintel-uploader and camtrap-verify: a key the route leaves out stays out, and one it gives that its schema
 does not say yet is passed on as it is (`extra="allow"`), never dropped. A key the route may leave out has `= None` in the schema, and **a schema never asks for more

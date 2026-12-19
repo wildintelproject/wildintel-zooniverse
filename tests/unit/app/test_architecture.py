@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 PACKAGE = "wildintel_zooniverse"
-SRC = Path(__file__).resolve().parents[2] / "src" / PACKAGE
+SRC = Path(__file__).resolve().parents[3] / "src" / PACKAGE
 FRAMEWORKS = ("dishka", "dynaconf", "fastapi", "httpx", "panoptes_client", "pydantic", "rich", "starlette", "tenacity",
               "trapper_client", "typer", "uvicorn")
 # the server that hosts the API: modules and shared code know nothing of it
