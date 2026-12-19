@@ -113,6 +113,10 @@ The app answers only `127.0.0.1`, `localhost` and `[::1]`.
 
 Close it and open the app again, or open the address it printed when it started.
 
+## The request is not of this page { #not-same-origin }
+
+What changes something is only answered when it comes from the page the app serves, not from another page of this computer (another port of `127.0.0.1`).
+
 ## The app failed { #server-error }
 
 Download the log (**Settings → General**) and report the problem.
