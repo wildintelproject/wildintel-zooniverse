@@ -372,6 +372,12 @@ A schema says that its fields with a default are **always** in the answer with `
 (#178, as `DeploymentOfSession` does in wildintel-uploader): the OpenAPI, and the types made from it, then take them as required. It goes only on a schema whose
 route answers every one of them; a key a route may leave out has `= None` and no option. No schema of this app has a default other than `None`, so none uses it.
 
+**What a route receives** is Pydantic's own (#187): a model of a request ignores a key it does not know and reads a value as its field says (`"3"` is a 3),
+so that a client that sends one more key does not break, and the frontend sends what its types say. The exception is a body that **changes only what it
+sends** — a partial update, which reads `model_dump(exclude_unset=True)` —: there an unknown key is refused, `model_config = ConfigDict(extra="forbid")`, as a typo
+would answer "saved" and save nothing, and the model says why in its docstring, as `PreferencesRequest` does in camtrap-verify. No body of this app is one today.
+Making a model strict can break a client, so each one is a change of its own.
+
 The types of the pages are still those of `frontend/src/types.ts`, written by hand; checking them against these schemas is what `src/api.contract.ts` does in
 wildintel-uploader, and is the next step.
 
