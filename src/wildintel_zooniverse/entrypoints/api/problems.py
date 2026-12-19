@@ -27,9 +27,10 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
+from fastapi.utils import is_body_allowed_for_status_code
 from pydantic import BaseModel, ConfigDict
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, Response
 
 from wildintel_zooniverse.entrypoints.error_messages import is_foreseen
 from wildintel_zooniverse.modules.trapper.domain import errors as trapper
@@ -173,6 +174,25 @@ def kind_of(exc: BaseException | None) -> Kind | None:
     return next((KINDS[cls] for cls in type(exc).__mro__ if cls in KINDS), None)
 
 
+def _phrase(status: int | None) -> str:
+    """The name of a status, as HTTP says it: ``Error`` for none, or for one that HTTP has no name for.
+
+    Args:
+        status: The HTTP status.
+
+    Returns:
+        Its name.
+
+    Examples:
+        >>> _phrase(404), _phrase(499), _phrase(None)
+        ('Not Found', 'Error', 'Error')
+    """
+    try:
+        return HTTPStatus(status).phrase if status else "Error"
+    except ValueError:
+        return "Error"
+
+
 def problem(status: int | None, *, kind: Kind | None = None, detail: str | None = None, instance: str | None = None,
             **extra: Any) -> dict[str, Any]:
     """A problem detail.
@@ -193,7 +213,7 @@ def problem(status: int | None, *, kind: Kind | None = None, detail: str | None 
         >>> problem(None, kind=Kind("x", "X"))["type"]
         'https://wildintelproject.github.io/wildintel-zooniverse/latest/errors/#x'
     """
-    title = kind.title if kind else (HTTPStatus(status).phrase if status else "Error")
+    title = kind.title if kind else _phrase(status)
     out: dict[str, Any] = {"type": kind.type if kind else "about:blank", "title": title, "status": status, "detail": detail,
                            "instance": instance, **extra}
     return {k: v for k, v in out.items() if v is not None}
@@ -279,6 +299,8 @@ async def _http_exception(request: Request, exc: Exception) -> JSONResponse:
         The answer.
     """
     assert isinstance(exc, StarletteHTTPException)
+    if not is_body_allowed_for_status_code(exc.status_code):         # a 204 or a 304 has no body
+        return Response(status_code=exc.status_code, headers=getattr(exc, "headers", None))
     words, extra = _detail_and_extra(exc.detail)
     kind = kind_of(exc.__cause__) or (SERVER_ERROR if exc.status_code >= 500 else None)
     content = problem(exc.status_code, kind=kind, detail=words, instance=request.url.path, **extra)
