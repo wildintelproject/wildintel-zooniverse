@@ -368,6 +368,10 @@ the schemas of what the routes receive), made from the records the service gives
 does not say yet is passed on as it is (`extra="allow"`), never dropped. A key the route may leave out has `= None` in the schema, and **a schema never asks for more
 than the domain guarantees**: it asks for a key only if every record the domain accepts has it (see `test_what_the_domain_accepts_the_answers_say_too`).
 
+A schema says that its fields with a default are **always** in the answer with `model_config = ConfigDict(json_schema_serialization_defaults_required=True)`
+(#178, as `DeploymentOfSession` does in wildintel-uploader): the OpenAPI, and the types made from it, then take them as required. It goes only on a schema whose
+route answers every one of them; a key a route may leave out has `= None` and no option. No schema of this app has a default other than `None`, so none uses it.
+
 The types of the pages are still those of `frontend/src/types.ts`, written by hand; checking them against these schemas is what `src/api.contract.ts` does in
 wildintel-uploader, and is the next step.
 
