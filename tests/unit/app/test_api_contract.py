@@ -133,3 +133,11 @@ def test_what_the_domain_enumerates_is_a_literal_of_the_schema_so_the_frontend_c
     assert schemas["MediaListsAnswer"]["required"] == ["include", "exclude"]
     for schema, key in (("ManifestAnswer", "phase"), ("ManifestAnswer", "task"), ("ManifestAnswer", "source_type"), ("ReportSummaryAnswer", "kind"), ("ReportSummaryAnswer", "status")):
         assert "enum" not in schemas[schema]["properties"][key], (schema, key)
+
+
+def test_every_route_is_a_plain_def():
+    """A route that is ``async`` cannot be injected by the synchronous container of Dishka: the routes are ``def`` with ``FromDishka``, as in
+    wildintel-uploader and camtrap-verify."""
+    routes = _routes()
+    assert routes
+    assert sorted(f"{method} {r.path}" for r in routes if inspect.iscoroutinefunction(inspect.unwrap(r.endpoint)) for method in r.methods) == []
