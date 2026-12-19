@@ -8,7 +8,7 @@ from typing import Any, Optional
 
 from pydantic import Field
 
-from wildintel_zooniverse.shared.answers import Answer
+from wildintel_zooniverse.shared.answers import ExactAnswer
 from wildintel_zooniverse.shared.credentials import ZooniverseCredentials
 
 
@@ -45,30 +45,30 @@ class SubjectSetPageRequest(ZooniverseCredentials):
     page: int = Field(default=1, ge=1)
 
 
-class ZooniverseConnectionDefaultsAnswer(Answer):
+class ZooniverseConnectionDefaultsAnswer(ExactAnswer):
     user_name: Optional[str] = None
     has_password: bool
 
 
-class ZooniverseAccountAnswer(Answer):
+class ZooniverseAccountAnswer(ExactAnswer):
     ok: bool
     login: str
     display_name: str
 
 
-class ZooniverseProjectAnswer(Answer):
+class ZooniverseProjectAnswer(ExactAnswer):
     id: int
     display_name: str
     slug: str
 
 
-class ZooniverseSubjectSetAnswer(Answer):
+class ZooniverseSubjectSetAnswer(ExactAnswer):
     id: int
     display_name: str
     subjects_count: int
 
 
-class ZooniverseWorkflowAnswer(Answer):
+class ZooniverseWorkflowAnswer(ExactAnswer):
     id: int
     display_name: str
     active: bool
@@ -76,32 +76,32 @@ class ZooniverseWorkflowAnswer(Answer):
     exportable: bool
 
 
-class ProjectsAnswer(Answer):
+class ProjectsAnswer(ExactAnswer):
     results: list[ZooniverseProjectAnswer]
 
 
-class SubjectSetsAnswer(Answer):
+class SubjectSetsAnswer(ExactAnswer):
     results: list[ZooniverseSubjectSetAnswer]
 
 
-class WorkflowsAnswer(Answer):
+class WorkflowsAnswer(ExactAnswer):
     results: list[ZooniverseWorkflowAnswer]
 
 
-class ClassificationsExportAnswer(Answer):
+class ClassificationsExportAnswer(ExactAnswer):
     state: Optional[str] = None
     pending: bool
     updated_at: Optional[str] = None
     file_date: Optional[str] = None
 
 
-class WorkflowExportAnswer(Answer):
+class WorkflowExportAnswer(ExactAnswer):
     """The workflow's latest classifications export, or none when it has never been requested."""
 
     export: Optional[ClassificationsExportAnswer] = None
 
 
-class SubjectAnswer(Answer):
+class SubjectAnswer(ExactAnswer):
     id: int
     images: list[str]
     metadata: dict[str, Any]
@@ -111,12 +111,12 @@ class SubjectAnswer(Answer):
     media_id: Optional[int] = None
 
 
-class SubjectLookupAnswer(Answer):
+class SubjectLookupAnswer(ExactAnswer):
     subjects: list[SubjectAnswer]
     not_found: list[int]
 
 
-class SubjectPageAnswer(Answer):
+class SubjectPageAnswer(ExactAnswer):
     subjects: list[SubjectAnswer]
     page: int
     page_count: int
@@ -124,5 +124,5 @@ class SubjectPageAnswer(Answer):
     page_size: int
 
 
-class DownloadDefaultsAnswer(Answer):
+class DownloadDefaultsAnswer(ExactAnswer):
     output_dir: str

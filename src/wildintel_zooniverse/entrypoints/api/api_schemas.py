@@ -12,7 +12,7 @@ from wildintel_zooniverse.modules.camtrapdp.domain import package as camtrap
 from wildintel_zooniverse.modules.sessions.infrastructure.api_schemas import ZooniverseProjectRef
 from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection as Selection
 from wildintel_zooniverse.modules.upload.domain.destination import ZooniverseDestination as Destination
-from wildintel_zooniverse.shared.answers import Answer
+from wildintel_zooniverse.shared.answers import ExactAnswer
 from wildintel_zooniverse.shared.credentials import TrapperCredentials, ZooniverseCredentials
 from wildintel_zooniverse.shared.sampling import UploadCriteria as Criteria
 
@@ -187,11 +187,11 @@ class ExportClassificationsRequest(ZooniverseCredentials):
     max_file_size_mb: Optional[float] = Field(default=None, gt=0)
 
 
-class StatusAnswer(Answer):
+class StatusAnswer(ExactAnswer):
     status: str
 
 
-class DeletedAnswer(Answer):
+class DeletedAnswer(ExactAnswer):
     """How many were deleted."""
 
     deleted: int

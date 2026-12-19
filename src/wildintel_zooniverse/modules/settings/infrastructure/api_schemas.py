@@ -8,7 +8,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
-from wildintel_zooniverse.shared.answers import Answer
+from wildintel_zooniverse.shared.answers import ExactAnswer
 
 
 LogLevel = Literal["ERROR", "WARNING", "INFO", "DEBUG"]
@@ -105,11 +105,11 @@ class SettingsBody(BaseModel):
     SEQUENCES: SequencesSettingsBody = Field(default_factory=SequencesSettingsBody)
 
 
-class OkAnswer(Answer):
+class OkAnswer(ExactAnswer):
     ok: bool
 
 
-class GeneralSettingsAnswer(Answer):
+class GeneralSettingsAnswer(ExactAnswer):
     mode: Mode
     log_level: LogLevel
     show_welcome: bool
@@ -118,7 +118,7 @@ class GeneralSettingsAnswer(Answer):
     log_level_override: Optional[LogLevel] = None
 
 
-class TrapperSettingsAnswer(Answer):
+class TrapperSettingsAnswer(ExactAnswer):
     """The Trapper settings: never the password, only whether one is saved."""
 
     base_url: Optional[str] = None
@@ -130,7 +130,7 @@ class TrapperSettingsAnswer(Answer):
     download_retry_delay: int
 
 
-class ZooniverseSettingsAnswer(Answer):
+class ZooniverseSettingsAnswer(ExactAnswer):
     """The Zooniverse settings: never the password, only whether one is saved."""
 
     user_name: Optional[str] = None
@@ -146,7 +146,7 @@ class ZooniverseSettingsAnswer(Answer):
     export_output_dir: Optional[str] = None
 
 
-class SequencesSettingsAnswer(Answer):
+class SequencesSettingsAnswer(ExactAnswer):
     max_interval: int
     images_per_sequence: int
     only_classified: bool
@@ -155,7 +155,7 @@ class SequencesSettingsAnswer(Answer):
     collapse_empty_sequences: bool
 
 
-class SettingsAnswer(Answer):
+class SettingsAnswer(ExactAnswer):
     """Every setting, as the settings page shows them (``SettingsBody`` is what it sends back)."""
 
     GENERAL: GeneralSettingsAnswer
@@ -164,21 +164,21 @@ class SettingsAnswer(Answer):
     SEQUENCES: SequencesSettingsAnswer
 
 
-class ShowWelcomeAnswer(Answer):
+class ShowWelcomeAnswer(ExactAnswer):
     show_welcome: bool
 
 
-class DefaultResearchProjectAnswer(Answer):
+class DefaultResearchProjectAnswer(ExactAnswer):
     default_research_project: Optional[int] = None
 
 
-class BrowseFolderAnswer(Answer):
+class BrowseFolderAnswer(ExactAnswer):
     """The folder that was picked, or none when the picker was cancelled."""
 
     path: Optional[str] = None
 
 
-class ConfigInfoAnswer(Answer):
+class ConfigInfoAnswer(ExactAnswer):
     """One settings file the app can run on."""
 
     id: str

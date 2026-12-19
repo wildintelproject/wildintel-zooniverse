@@ -6,18 +6,18 @@ from __future__ import annotations
 
 from typing import Optional
 
-from wildintel_zooniverse.shared.answers import Answer
+from wildintel_zooniverse.shared.answers import ExactAnswer
 
 
-class HealthAnswer(Answer):
+class HealthAnswer(ExactAnswer):
     status: str
 
 
-class VersionAnswer(Answer):
+class VersionAnswer(ExactAnswer):
     current: str
 
 
-class UpdateCheckAnswer(Answer):
+class UpdateCheckAnswer(ExactAnswer):
     current: str
     latest: Optional[str] = None
     update_available: bool

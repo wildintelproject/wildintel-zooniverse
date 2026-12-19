@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from wildintel_zooniverse.shared.answers import Answer
+from wildintel_zooniverse.shared.answers import ExactAnswer
 from wildintel_zooniverse.shared.credentials import TrapperCredentials
 
 
@@ -25,30 +25,30 @@ class DeploymentsRequest(TrapperCredentials):
     collection_pk: int
 
 
-class TrapperConnectionDefaultsAnswer(Answer):
+class TrapperConnectionDefaultsAnswer(ExactAnswer):
     base_url: Optional[str] = None
     user_name: Optional[str] = None
     has_password: bool
 
 
-class TrapperConnectionTestAnswer(Answer):
+class TrapperConnectionTestAnswer(ExactAnswer):
     ok: bool
     research_projects_count: int
 
 
-class TrapperResearchProject(Answer):
+class TrapperResearchProject(ExactAnswer):
     pk: int
     name: str
     acronym: Optional[str] = None
 
 
-class TrapperClassificationProject(Answer):
+class TrapperClassificationProject(ExactAnswer):
     pk: int
     name: str
     is_active: bool
 
 
-class TrapperCollection(Answer):
+class TrapperCollection(ExactAnswer):
     pk: int
     name: str
     status: Optional[str] = None
@@ -57,7 +57,7 @@ class TrapperCollection(Answer):
     approved_count: Optional[int] = None
 
 
-class TrapperDeployment(Answer):
+class TrapperDeployment(ExactAnswer):
     pk: int
     deployment_id: str
     location_id: Optional[str] = None
@@ -66,17 +66,17 @@ class TrapperDeployment(Answer):
     image_count: int
 
 
-class ResearchProjectsAnswer(Answer):
+class ResearchProjectsAnswer(ExactAnswer):
     results: list[TrapperResearchProject]
 
 
-class ClassificationProjectsAnswer(Answer):
+class ClassificationProjectsAnswer(ExactAnswer):
     results: list[TrapperClassificationProject]
 
 
-class CollectionsAnswer(Answer):
+class CollectionsAnswer(ExactAnswer):
     results: list[TrapperCollection]
 
 
-class DeploymentsAnswer(Answer):
+class DeploymentsAnswer(ExactAnswer):
     results: list[TrapperDeployment]
