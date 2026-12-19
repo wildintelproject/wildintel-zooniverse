@@ -48,7 +48,15 @@ function updateOf(s: AppSettings): AppSettingsUpdate {
   const { has_password: _t, ...trapper } = s.TRAPPER
   const { has_password: _z, ...zooniverse } = s.ZOONIVERSE
   const { log_file: _f, log_level_override: _o, ...general } = s.GENERAL
-  return { GENERAL: general, TRAPPER: { ...trapper, user_password: '' }, ZOONIVERSE: { ...zooniverse, user_password: '' }, SEQUENCES: s.SEQUENCES }
+  return {
+    GENERAL: general,
+    TRAPPER: { ...trapper, base_url: trapper.base_url ?? null, user_name: trapper.user_name ?? null, default_research_project: trapper.default_research_project ?? null, user_password: '' },
+    ZOONIVERSE: {
+      ...zooniverse, user_name: zooniverse.user_name ?? null, default_project: zooniverse.default_project ?? null, default_workflow: zooniverse.default_workflow ?? null,
+      export_output_dir: zooniverse.export_output_dir ?? null, user_password: '',
+    },
+    SEQUENCES: s.SEQUENCES,
+  }
 }
 
 /** The initial setup: a guide that asks, step by step, for the way of working, the Trapper and Zooniverse accounts and the

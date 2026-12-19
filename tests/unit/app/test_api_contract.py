@@ -120,3 +120,16 @@ def test_the_export_of_a_workflow_answers_its_state_but_never_its_download_url()
 def test_the_version_is_answered():
     answer = TestClient(app).get("/api/version")
     assert answer.status_code == 200 and list(answer.json()) == ["current"] and isinstance(answer.json()["current"], str)
+
+
+def test_what_the_domain_enumerates_is_a_literal_of_the_schema_so_the_frontend_can_check_it():
+    """#195: the kind of what a backup holds and the summary of a restoration are said by the schema (the OpenAPI says them as an `enum` and as one
+    key for each kind), and `api.contract.ts` compares them with `types.ts`. What is read from a file on disk (the phase of a session, the kind and
+    the status of a report) stays a `str`, so that an unknown one does not turn a list into a 500."""
+    schemas = TestClient(app).get("/openapi.json").json()["components"]["schemas"]
+    assert schemas["BackupItemAnswer"]["properties"]["kind"]["enum"] == ["configs", "reports"]
+    assert set(schemas["RestoreSummaryAnswer"]["properties"]) == {"configs", "reports"}
+    assert set(schemas["RestoreSummaryAnswer"]["required"]) == {"configs", "reports"}
+    assert schemas["MediaListsAnswer"]["required"] == ["include", "exclude"]
+    for schema, key in (("ManifestAnswer", "phase"), ("ManifestAnswer", "task"), ("ManifestAnswer", "source_type"), ("ReportSummaryAnswer", "kind"), ("ReportSummaryAnswer", "status")):
+        assert "enum" not in schemas[schema]["properties"][key], (schema, key)

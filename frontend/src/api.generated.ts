@@ -1048,8 +1048,11 @@ export interface components {
             here: boolean;
             /** Id */
             id: string;
-            /** Kind */
-            kind: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "configs" | "reports";
             /** Name */
             name: string;
         } & {
@@ -1462,12 +1465,15 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** MediaListsAnswer */
+        /**
+         * MediaListsAnswer
+         * @description Both are always saved (``session.media_lists``): ``include`` is null when there is no whitelist.
+         */
         MediaListsAnswer: {
             /** Exclude */
             exclude: number[];
             /** Include */
-            include?: number[] | null;
+            include: number[] | null;
         } & {
             [key: string]: unknown;
         };
@@ -1662,10 +1668,17 @@ export interface components {
         };
         /** RestoreAnswer */
         RestoreAnswer: {
-            /** Summary */
-            summary: {
-                [key: string]: components["schemas"]["OutcomesAnswer"];
-            };
+            summary: components["schemas"]["RestoreSummaryAnswer"];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * RestoreSummaryAnswer
+         * @description What putting a backup back did to each kind of thing it holds (``rules.KINDS``): the summary always has both.
+         */
+        RestoreSummaryAnswer: {
+            configs: components["schemas"]["OutcomesAnswer"];
+            reports: components["schemas"]["OutcomesAnswer"];
         } & {
             [key: string]: unknown;
         };

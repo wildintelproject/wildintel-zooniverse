@@ -26,7 +26,9 @@ class ZooniverseProjectRef(BaseModel):
 
 
 class MediaListsAnswer(Answer):
-    include: Optional[list[int]] = None
+    """Both are always saved (``session.media_lists``): ``include`` is null when there is no whitelist."""
+
+    include: Optional[list[int]]
     exclude: list[int]
 
 

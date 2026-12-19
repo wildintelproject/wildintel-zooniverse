@@ -403,8 +403,8 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
                 onSelect={(c) => handleCollectionChange(c ? String(c.pk) : '')} defaultView="labels" defaultSort="Name"
                 columns={[
                   { label: 'Name', className: 'px-4 py-3 font-mono font-semibold text-zinc-900 dark:text-zinc-100', cell: (c) => c.name, sort: (c) => c.name },
-                  { label: 'Approved', className: 'px-4 py-3 font-mono', cell: (c) => `${c.approved_count.toLocaleString()} / ${c.total_count.toLocaleString()}`, sort: (c) => c.approved_count },
-                  { label: 'Classified', className: 'px-4 py-3 font-mono', cell: (c) => c.classified_count.toLocaleString(), sort: (c) => c.classified_count },
+                  { label: 'Approved', className: 'px-4 py-3 font-mono', cell: (c) => `${(c.approved_count ?? 0).toLocaleString()} / ${(c.total_count ?? 0).toLocaleString()}`, sort: (c) => c.approved_count ?? 0 },
+                  { label: 'Classified', className: 'px-4 py-3 font-mono', cell: (c) => (c.classified_count ?? 0).toLocaleString(), sort: (c) => c.classified_count ?? 0 },
                 ]}
                 searchText={(c) => c.name} searchPlaceholder="Search collections…" empty="No collection matches."
                 names={{ table: 'Collections', search: 'Search collections', items: 'collections', pick: (c) => c.name, pickPlaceholder: 'Select a collection…' }}
@@ -414,7 +414,7 @@ export default function TrapperSelectionForm({ onSelectionChange, useSavedConnec
                     <span className="flex items-start justify-between gap-3">
                       <span>
                         <span className="block font-mono font-semibold text-zinc-900 dark:text-zinc-100">{c.name}</span>
-                        <span className="block text-xs text-zinc-500 dark:text-zinc-400">{c.approved_count.toLocaleString()} / {c.total_count.toLocaleString()} approved</span>
+                        <span className="block text-xs text-zinc-500 dark:text-zinc-400">{(c.approved_count ?? 0).toLocaleString()} / {(c.total_count ?? 0).toLocaleString()} approved</span>
                       </span>
                       {picked && <PickedTick />}
                     </span>

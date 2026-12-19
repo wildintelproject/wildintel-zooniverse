@@ -18,9 +18,9 @@ export interface Collection {
   pk: number
   name: string
   status?: string | null
-  total_count: number
-  classified_count: number
-  approved_count: number
+  total_count?: number | null
+  classified_count?: number | null
+  approved_count?: number | null
 }
 
 export interface Deployment {
@@ -64,7 +64,7 @@ export interface PackageSummary {
   source: CamtrapSelection['source']
   location: string
   title: string
-  media_license: string | null
+  media_license?: string | null
   deployments: { deployment_id: string; images: number; private: number; missing: number }[]
   /** Media that are not images, which are not uploaded. */
   other_media: number
@@ -217,7 +217,7 @@ export interface SessionSummary {
    * or with failures) — running it again skips what's already uploaded. */
   phase: 'selected' | 'filtered' | 'destination' | 'uploading'
   status: string
-  error: string | null
+  error?: string | null
   task: Task
   source_type: SourceType
   selection: Selection
@@ -245,11 +245,11 @@ export type LogLevel = 'ERROR' | 'WARNING' | 'INFO' | 'DEBUG'
  * that couldn't be found out (offline...), distinct from "up to date". */
 export interface UpdateCheck {
   current: string
-  latest: string | null
+  latest?: string | null
   update_available: boolean
-  release_url: string | null
-  download_url: string | null
-  error: string | null
+  release_url?: string | null
+  download_url?: string | null
+  error?: string | null
 }
 
 /** One settings file the app can run on (see the backend's config.ConfigInfo). */
@@ -272,14 +272,14 @@ export interface AppSettings {
     /** Where the log goes (read-only). */
     log_file: string
     /** The level WILDINTEL_ZOONIVERSE_WEB_LOG_LEVEL sets instead, if any. */
-    log_level_override: LogLevel | null
+    log_level_override?: LogLevel | null
   }
   TRAPPER: {
-    base_url: string | null
-    user_name: string | null
+    base_url?: string | null
+    user_name?: string | null
     has_password: boolean
     /** The research project the wizard picks by itself (its pk). */
-    default_research_project: number | null
+    default_research_project?: number | null
     /** Images downloaded at once during an upload. */
     download_workers: number
     download_attempts: number
@@ -287,11 +287,11 @@ export interface AppSettings {
     download_retry_delay: number
   }
   ZOONIVERSE: {
-    user_name: string | null
+    user_name?: string | null
     has_password: boolean
     /** The project the wizard picks by itself (its id). */
-    default_project: number | null
-    default_workflow: number | null
+    default_project?: number | null
+    default_workflow?: number | null
     upload_workers: number
     upload_attempts: number
     upload_retry_delay: number
@@ -302,7 +302,7 @@ export interface AppSettings {
     /** Seconds to wait for Trapper to import each CSV. */
     export_import_timeout: number
     /** Where exported CSVs are written — null: "exports" in the app's documents. */
-    export_output_dir: string | null
+    export_output_dir?: string | null
   }
   /** The criteria a new wizard run starts from — each run can change its own. */
   SEQUENCES: UploadCriteria
@@ -322,8 +322,8 @@ export interface Restoration {
 /** What saving sends: a blank password keeps the saved one. */
 export type AppSettingsUpdate = {
   GENERAL: { mode: Mode; log_level: LogLevel; show_welcome: boolean }
-  TRAPPER: Omit<AppSettings['TRAPPER'], 'has_password'> & { user_password: string }
-  ZOONIVERSE: Omit<AppSettings['ZOONIVERSE'], 'has_password'> & { user_password: string }
+  TRAPPER: Required<Omit<AppSettings['TRAPPER'], 'has_password'>> & { user_password: string }
+  ZOONIVERSE: Required<Omit<AppSettings['ZOONIVERSE'], 'has_password'>> & { user_password: string }
   SEQUENCES: UploadCriteria
 }
 
@@ -460,27 +460,31 @@ export interface ZooniverseSubjectInfo {
   metadata: Record<string, unknown>
   /** The subject sets it's in. */
   subject_sets: number[]
-  created_at: string | null
+  created_at?: string | null
   /** The Trapper image it is, if its metadata says. */
-  media_id: number | null
+  media_id?: number | null
 }
 
 /** The report of a run of a Utils task (see the backend's report_service). */
 export type ReportKind = 'upload' | 'update_metadata' | 'validation' | 'download_subject_sets' | 'export_classifications'
+
+export type ReportStatus = 'done' | 'stopped' | 'error'
 
 export interface ReportSummary {
   id: string
   kind: ReportKind
   title: string
   created_at: string
-  finished_at: string | null
-  status: 'done' | 'stopped' | 'error'
-  totals: Record<string, number>
+  finished_at?: string | null
+  status?: ReportStatus | null
+  totals?: Record<string, number> | null
   /** How many rows the report has — it keeps only the first ones. */
-  entries_total: number
+  entries_total?: number | null
 }
 
-export interface Report extends ReportSummary {
+/** A report as it is read: the file of one made by an older version may not say its id (the page knows it: it asked for it). */
+export interface Report extends Omit<ReportSummary, 'id'> {
+  id?: string
   error?: string
   parameters: Record<string, string | number | boolean | number[] | null>
   outputs: Record<string, string>

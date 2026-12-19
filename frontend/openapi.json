@@ -34,6 +34,10 @@
             "type": "string"
           },
           "kind": {
+            "enum": [
+              "configs",
+              "reports"
+            ],
             "title": "Kind",
             "type": "string"
           },
@@ -1154,6 +1158,7 @@
       },
       "MediaListsAnswer": {
         "additionalProperties": true,
+        "description": "Both are always saved (``session.media_lists``): ``include`` is null when there is no whitelist.",
         "properties": {
           "exclude": {
             "items": {
@@ -1178,6 +1183,7 @@
           }
         },
         "required": [
+          "include",
           "exclude"
         ],
         "title": "MediaListsAnswer",
@@ -1697,17 +1703,31 @@
         "additionalProperties": true,
         "properties": {
           "summary": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/OutcomesAnswer"
-            },
-            "title": "Summary",
-            "type": "object"
+            "$ref": "#/components/schemas/RestoreSummaryAnswer"
           }
         },
         "required": [
           "summary"
         ],
         "title": "RestoreAnswer",
+        "type": "object"
+      },
+      "RestoreSummaryAnswer": {
+        "additionalProperties": true,
+        "description": "What putting a backup back did to each kind of thing it holds (``rules.KINDS``): the summary always has both.",
+        "properties": {
+          "configs": {
+            "$ref": "#/components/schemas/OutcomesAnswer"
+          },
+          "reports": {
+            "$ref": "#/components/schemas/OutcomesAnswer"
+          }
+        },
+        "required": [
+          "configs",
+          "reports"
+        ],
+        "title": "RestoreSummaryAnswer",
         "type": "object"
       },
       "SaveCriteriaRequest": {
