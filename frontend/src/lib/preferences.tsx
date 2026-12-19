@@ -31,9 +31,9 @@ export const preferencesWith = (changes: Partial<Preferences>): Preferences => (
 export function preferencesOf(settings: AppSettings): Preferences {
   return {
     mode: settings.GENERAL.mode,
-    defaultResearchProject: settings.TRAPPER.default_research_project,
-    defaultZooniverseProject: settings.ZOONIVERSE.default_project,
-    defaultZooniverseWorkflow: settings.ZOONIVERSE.default_workflow,
+    defaultResearchProject: settings.TRAPPER.default_research_project ?? null,
+    defaultZooniverseProject: settings.ZOONIVERSE.default_project ?? null,
+    defaultZooniverseWorkflow: settings.ZOONIVERSE.default_workflow ?? null,
     trapperConfigured: Boolean(settings.TRAPPER.base_url && settings.TRAPPER.user_name && settings.TRAPPER.has_password),
   }
 }

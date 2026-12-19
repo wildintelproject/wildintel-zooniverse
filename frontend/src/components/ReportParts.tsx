@@ -3,7 +3,7 @@
 // Project: https://github.com/wildintelproject/wildintel-zooniverse
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import type { Report, ReportKind, ReportSummary } from '../types'
+import type { Report, ReportKind, ReportStatus } from '../types'
 
 /** Rows of a report's entries shown — the downloads have all of them. */
 const SHOWN_ENTRIES = 200
@@ -12,7 +12,7 @@ export const KIND_LABELS: Record<ReportKind, string> = {
   upload: 'Image upload', update_metadata: 'Update metadata', validation: 'Validation', download_subject_sets: 'Download', export_classifications: 'Export',
 }
 
-export const STATUS: Record<ReportSummary['status'], { label: string; tone: string }> = {
+export const STATUS: Record<ReportStatus, { label: string; tone: string }> = {
   done: { label: 'Completed', tone: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400' },
   stopped: { label: 'Stopped', tone: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' },
   error: { label: 'Error', tone: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400' },
@@ -57,9 +57,9 @@ export function ReportDetail({ id }: { id: string }) {
           </div>
         ))}
       </dl>
-      {Object.keys(report.totals).length > 0 && (
+      {Object.keys(report.totals ?? {}).length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {Object.entries(report.totals).map(([key, value]) => (
+          {Object.entries(report.totals ?? {}).map(([key, value]) => (
             <div key={key} className="p-2.5 rounded-lg border border-zinc-200 dark:border-zinc-700">
               <div className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">{value.toLocaleString()}</div>
               <div className="text-xs text-zinc-500 dark:text-zinc-400">{label(key)}</div>
@@ -70,8 +70,8 @@ export function ReportDetail({ id }: { id: string }) {
       {shown.length > 0 && (
         <div>
           <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-1">
-            {report.entries_total > shown.length
-              ? `The first ${shown.length.toLocaleString()} of ${report.entries_total.toLocaleString()} rows — the downloads keep ${report.entries.length.toLocaleString()}`
+            {(report.entries_total ?? shown.length) > shown.length
+              ? `The first ${shown.length.toLocaleString()} of ${(report.entries_total ?? shown.length).toLocaleString()} rows — the downloads keep ${report.entries.length.toLocaleString()}`
               : `${shown.length.toLocaleString()} row(s)`}
           </p>
           <div className="max-h-96 overflow-auto rounded-lg border border-zinc-200 dark:border-zinc-700">

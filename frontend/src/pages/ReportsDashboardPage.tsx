@@ -5,16 +5,19 @@ import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { KIND_LABELS, ReportDetail, STATUS } from '../components/ReportParts'
 import { formatDateTime, formatDuration } from '../lib/format'
-import type { ReportKind, ReportSummary } from '../types'
+import type { ReportKind, ReportStatus, ReportSummary } from '../types'
 
 const PAGE = 6
 const pill = 'px-3 py-1 text-xs rounded-full border transition-colors'
 const rowBtn = 'px-3 h-9 inline-flex items-center gap-1 text-sm border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors no-underline cursor-pointer disabled:opacity-50'
 const STATES = ['done', 'stopped', 'error'] as const
 
+/** The state of a report: one that says none was cut short before it could. */
+const statusOf = (r: ReportSummary) => r.status ?? 'stopped'
+
 /** The headline of a report: what a person looks for first in each kind. */
 function headline(r: ReportSummary): string {
-  const t = r.totals
+  const t = r.totals ?? {}
   const n = (key: string) => (t[key] ?? 0).toLocaleString()
   switch (r.kind) {
     case 'upload': return `${n('uploaded')} uploaded · ${n('skipped')} already there · ${n('failed')} failed`
@@ -33,7 +36,7 @@ export default function ReportsDashboardPage() {
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [kind, setKind] = useState<ReportKind | 'all'>('all')
-  const [status, setStatus] = useState<ReportSummary['status'] | 'all'>('all')
+  const [status, setStatus] = useState<ReportStatus | 'all'>('all')
   const [shown, setShown] = useState(PAGE)
   const [open, setOpen] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
@@ -46,7 +49,7 @@ export default function ReportsDashboardPage() {
 
   const all = reports ?? []
   const needle = query.trim().toLowerCase()
-  const matching = all.filter((r) => (kind === 'all' || r.kind === kind) && (status === 'all' || r.status === status)
+  const matching = all.filter((r) => (kind === 'all' || r.kind === kind) && (status === 'all' || statusOf(r) === status)
     && (!needle || [r.title, formatDateTime(r.created_at)].some((t) => t.toLowerCase().includes(needle))))
   const visible = matching.slice(0, shown)
 
@@ -75,7 +78,7 @@ export default function ReportsDashboardPage() {
 
   const pillClass = (on: boolean) => `${pill} ${on ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300' : 'border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'}`
   const kinds = ['all', ...Object.keys(KIND_LABELS)] as (ReportKind | 'all')[]
-  const states = ['all', ...STATES] as (ReportSummary['status'] | 'all')[]
+  const states = ['all', ...STATES] as (ReportStatus | 'all')[]
 
   return (
     <div className="py-3 space-y-5">
@@ -98,7 +101,7 @@ export default function ReportsDashboardPage() {
           <div role="group" aria-label="Reports by state" className="flex flex-wrap gap-2">
             {states.map((st) => (
               <button key={st} type="button" aria-pressed={status === st} onClick={() => { setStatus(st); setShown(PAGE) }} className={pillClass(status === st)}>
-                {st === 'all' ? 'Any state' : STATUS[st].label} <span className="opacity-70">{st === 'all' ? all.length : all.filter((r) => r.status === st).length}</span>
+                {st === 'all' ? 'Any state' : STATUS[st].label} <span className="opacity-70">{st === 'all' ? all.length : all.filter((r) => statusOf(r) === st).length}</span>
               </button>
             ))}
           </div>
@@ -117,7 +120,7 @@ export default function ReportsDashboardPage() {
                 </p>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
                   {formatDateTime(r.created_at)}{r.finished_at && <> · {formatDuration(new Date(r.finished_at).getTime() - new Date(r.created_at).getTime())}</>}
-                  {' · '}<span className={`rounded-full px-2 py-0.5 font-medium ${STATUS[r.status].tone}`}>{STATUS[r.status].label}</span>
+                  {' · '}<span className={`rounded-full px-2 py-0.5 font-medium ${STATUS[statusOf(r)].tone}`}>{STATUS[statusOf(r)].label}</span>
                 </p>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">{headline(r)}</p>
               </div>

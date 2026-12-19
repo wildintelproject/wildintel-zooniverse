@@ -4,7 +4,7 @@
 """What the web API of the backup module receives and answers: the models of its routes (#191)."""
 from __future__ import annotations
 
-from typing import Optional
+from typing import Literal, Optional
 
 from wildintel_zooniverse.shared.answers import Answer
 
@@ -18,7 +18,7 @@ class BackupManifestAnswer(Answer):
 
 
 class BackupItemAnswer(Answer):
-    kind: str
+    kind: Literal["configs", "reports"]
     id: str
     name: str
     here: bool
@@ -35,5 +35,12 @@ class OutcomesAnswer(Answer):
     kept: int
 
 
+class RestoreSummaryAnswer(Answer):
+    """What putting a backup back did to each kind of thing it holds (``rules.KINDS``): the summary always has both."""
+
+    configs: OutcomesAnswer
+    reports: OutcomesAnswer
+
+
 class RestoreAnswer(Answer):
-    summary: dict[str, OutcomesAnswer]
+    summary: RestoreSummaryAnswer
