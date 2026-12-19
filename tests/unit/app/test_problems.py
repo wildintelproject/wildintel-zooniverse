@@ -40,7 +40,7 @@ def test_a_stream_that_fails_ends_with_its_problem():
 
 @pytest.mark.parametrize("slug", sorted({k.slug for k in [*problems.KINDS.values(), *problems.OWN_KINDS]}))
 def test_each_kind_has_its_entry_in_the_documentation(slug):
-    docs = Path(__file__).resolve().parents[2] / "docs" / "errors.md"
+    docs = Path(__file__).resolve().parents[3] / "docs" / "errors.md"
     assert f"{{ #{slug} }}" in docs.read_text(encoding="utf-8")
 
 
