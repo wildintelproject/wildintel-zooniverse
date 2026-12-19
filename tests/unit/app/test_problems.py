@@ -4,6 +4,7 @@
 """Every error of the API is a problem detail (RFC 9457), and each kind is told in docs/errors.md."""
 from pathlib import Path
 
+import re
 import pytest
 from fastapi.testclient import TestClient
 
@@ -38,10 +39,19 @@ def test_a_stream_that_fails_ends_with_its_problem():
     assert '"type": "error"' in line and "#server-error" in line and line.endswith("\n")
 
 
-@pytest.mark.parametrize("slug", sorted({k.slug for k in [*problems.KINDS.values(), *problems.OWN_KINDS]}))
-def test_each_kind_has_its_entry_in_the_documentation(slug):
+def test_every_kind_has_its_entry_in_the_documentation_and_no_entry_is_without_a_kind():
     docs = Path(__file__).resolve().parents[3] / "docs" / "errors.md"
-    assert f"{{ #{slug} }}" in docs.read_text(encoding="utf-8")
+    told = set(re.findall(r"^### `([a-z0-9-]+)`", docs.read_text(encoding="utf-8"), re.M))
+    kinds = {k.slug for k in [*problems.KINDS.values(), *problems.OWN_KINDS]}
+    assert kinds - told == set(), "kinds not in docs/errors.md"
+    assert told - kinds == set(), "docs/errors.md tells kinds that are not"
+
+
+def test_each_kind_that_a_class_raises_says_which_in_the_documentation():
+    docs = (Path(__file__).resolve().parents[3] / "docs" / "errors.md").read_text(encoding="utf-8")
+    for cls, kind in problems.KINDS.items():
+        entry = docs.split(f"### `{kind.slug}`", 1)[1].split("\n### ", 1)[0]
+        assert f"Raised as `{cls.__name__}`." in entry, kind.slug
 
 
 def test_the_settings_that_cannot_be_are_a_422_with_their_fields():
