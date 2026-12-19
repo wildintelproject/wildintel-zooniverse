@@ -86,7 +86,7 @@ The modules:
 [`validation`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/validation/README.md),
 [`updates`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/updates/README.md) and
 [`metadata`](https://github.com/wildintelproject/wildintel-zooniverse/blob/development/src/wildintel_zooniverse/modules/metadata/README.md). `shared/` holds what every part may use (folders, log, version, desktop, retries, id lists, the sampling of images and its criteria).
-`web/` is the server that hosts the API. `tests/unit/app/test_architecture.py` holds the rules between layers, and which
+`web/` is the server that hosts the API: `web/main.py` makes the app with `create_app(container)`, and `app` is the one uvicorn runs. `tests/unit/app/test_architecture.py` holds the rules between layers, and which
 modules each one may use; new code goes into a module.
 
 What modules pass each other are dataclasses of their domain (a Trapper selection, the upload criteria, the settings),

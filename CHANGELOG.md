@@ -21,6 +21,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The OpenAPI of the backend is a file the frontend makes its types from** (#173), as in wildintel-uploader and camtrap-verify: `frontend/openapi.json` and, from it, `frontend/src/api.generated.ts` (openapi-typescript), made by `uv run wzcli frontend types` (which also writes `frontend/openapi.json`), or `npm run api:types` for the types alone. A test and CI fail when they are out of date.
 
 #### Changed
+- **`web/main.py` makes the app with `create_app(container)`** (#189), as camtrap-verify does and wildintel-uploader will: `web.main:app` is the same app, and a test can make one with a container of its own.
 - **The developer manual says when a model of what a route receives refuses what it does not know** (#187): only a body that changes only what it sends; none of this app is.
 - **The tests of the web app are in `tests/unit/app/`** (#185), as in wildintel-uploader and camtrap-verify: the contract of the API, its OpenAPI, its problems, its architecture and its access.
 - **The web stack is the same as in wildintel-uploader and camtrap-verify** (#183): `uv.lock` has the same versions of FastAPI, Starlette, Uvicorn, httpx and Pydantic.
