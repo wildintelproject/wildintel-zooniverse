@@ -8,7 +8,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
-from wildintel_zooniverse.shared.answers import Answer
+from wildintel_zooniverse.shared.answers import ExactAnswer
 
 
 class CamtrapInspectRequest(BaseModel):
@@ -16,14 +16,14 @@ class CamtrapInspectRequest(BaseModel):
     location: str = Field(min_length=1)
 
 
-class DeploymentImagesAnswer(Answer):
+class DeploymentImagesAnswer(ExactAnswer):
     deployment_id: str
     images: int
     private: int
     missing: int
 
 
-class PackageSummaryAnswer(Answer):
+class PackageSummaryAnswer(ExactAnswer):
     source: Literal["folder", "url"]
     location: str
     title: str

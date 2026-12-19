@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from pydantic import Field
 
-from wildintel_zooniverse.shared.answers import Answer
+from wildintel_zooniverse.shared.answers import ExactAnswer
 from wildintel_zooniverse.shared.credentials import TrapperCredentials
 
 
@@ -20,6 +20,6 @@ class ImportToTrapperRequest(TrapperCredentials):
     approve: bool = False
 
 
-class OpenedFolderAnswer(Answer):
+class OpenedFolderAnswer(ExactAnswer):
     ok: bool
     path: str

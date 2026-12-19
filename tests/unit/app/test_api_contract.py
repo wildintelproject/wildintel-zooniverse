@@ -10,12 +10,13 @@ import typing
 from unittest.mock import patch
 
 from fastapi import APIRouter, FastAPI
+from fastapi.exceptions import ResponseValidationError
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
 import wildintel_zooniverse.entrypoints.api as api
-from wildintel_zooniverse.shared.answers import Answer
+from wildintel_zooniverse.shared.answers import Answer, ExactAnswer
 from wildintel_zooniverse.modules.zooniverse.application.use_cases import ZooniverseUseCases
 from wildintel_zooniverse.web.main import app
 
@@ -65,13 +66,72 @@ def test_every_json_route_answers_with_what_it_leaves_out_left_out():
     assert not sorted(f"{method} {r.path}" for r in routes if not r.response_model_exclude_unset for method in r.methods)
 
 
-def test_the_schemas_of_the_answers_are_made_of_answer_and_hold_what_they_do_not_say():
-    """An answer holds a key its schema does not say yet as it is (``extra="allow"``), never dropped: every schema is an ``Answer`` and none
-    changes that."""
+# The modules whose answers the app builds itself (#201): their schemas are exact. ``sessions`` and ``reports`` read manifests and reports that
+# another version may have written, and ``backup`` the manifest of a zip: they stay an ``Answer``, because a key more there must not turn an
+# answer into a 500 (that is what wildintel-zooniverse #175 was). A module joins this tuple when it is looked at.
+EXACT_MODULES = ("camtrapdp", "classifications", "entrypoints", "settings", "trapper", "updates", "zooniverse")
+
+
+def _module_of(model: type) -> str:
+    """The module of a schema: the name of its folder in ``modules``, or ``entrypoints`` for the answers shared by the routes."""
+    if model.__module__.startswith("wildintel_zooniverse.modules."):
+        return model.__module__.split(".")[2]
+    return "entrypoints" if model.__module__.startswith("wildintel_zooniverse.entrypoints.") else ""
+
+
+def _answer_models() -> set:
     models = set().union(*(_models(r.response_model) for r in _routes() if not _not_json(r)))
     assert models
+    return models
+
+
+def test_the_schemas_of_the_answers_are_made_of_answer_and_hold_what_they_do_not_say():
+    """An answer holds a key its schema does not say yet as it is (``extra="allow"``), never dropped: every schema is an ``Answer`` and none
+    changes that — but those of the exact modules, which refuse it."""
+    models = _answer_models()
     assert not sorted(m.__name__ for m in models if not issubclass(m, Answer))
-    assert not sorted(m.__name__ for m in models if m.model_config.get("extra") != "allow")
+    loose = [m for m in models if _module_of(m) not in EXACT_MODULES]
+    assert not sorted(m.__name__ for m in loose if m.model_config.get("extra") != "allow")
+
+
+def test_the_schemas_of_the_exact_modules_are_exact_and_the_others_are_not():
+    """#201: a schema of a module in ``EXACT_MODULES`` is an ``ExactAnswer`` (it refuses a key it does not say), and one that is not in them is
+    not, so a module is made exact on purpose and the list says which."""
+    models = _answer_models()
+    exact = {m for m in models if _module_of(m) in EXACT_MODULES}
+    assert exact
+    assert not sorted(m.__name__ for m in exact if not issubclass(m, ExactAnswer) or m.model_config.get("extra") != "forbid")
+    assert not sorted(m.__name__ for m in models - exact if issubclass(m, ExactAnswer))
+    assert {_module_of(m) for m in exact} == set(EXACT_MODULES)
+
+
+def test_a_key_that_an_exact_answer_does_not_say_is_refused_and_one_it_leaves_out_stays_out():
+    class Told(ExactAnswer):
+        said: int
+        sometimes: typing.Optional[str] = None
+
+    told_app = FastAPI()
+
+    @told_app.get("/told", response_model=Told, response_model_exclude_unset=True)
+    def told() -> dict:
+        return {"said": 1}
+
+    @told_app.get("/more", response_model=Told, response_model_exclude_unset=True)
+    def more() -> dict:
+        return {"said": 1, "unsaid": "refused"}
+
+    @told_app.get("/less", response_model=Told, response_model_exclude_unset=True)
+    def less() -> dict:
+        return {"sometimes": "x"}
+
+    client = TestClient(told_app)
+    assert client.get("/told").json() == {"said": 1}
+    for path in ("/more", "/less"):
+        try:
+            client.get(path)
+        except ResponseValidationError:
+            continue
+        raise AssertionError(f"{path} should have been refused")
 
 
 def test_a_key_an_answer_holds_that_its_schema_does_not_say_is_passed_on_and_one_it_leaves_out_stays_out():
