@@ -7,14 +7,8 @@ from collections.abc import Callable, Mapping
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
-from wildintel_zooniverse.entrypoints.api.api_schemas import (
-    ManifestAnswer,
-    SaveCriteriaRequest,
-    SaveDestinationRequest,
-    SaveMediaListsRequest,
-    SaveSelectionRequest,
-    StatusAnswer,
-)
+from wildintel_zooniverse.entrypoints.api.api_schemas import SaveCriteriaRequest, SaveDestinationRequest, SaveSelectionRequest, StatusAnswer
+from wildintel_zooniverse.modules.sessions.infrastructure.api_schemas import ManifestAnswer, SaveMediaListsRequest
 from wildintel_zooniverse.modules.sessions.domain.ports import SessionMissing, SessionsService
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"], route_class=DishkaSyncRoute)

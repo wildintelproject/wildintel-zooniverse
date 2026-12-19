@@ -13,11 +13,11 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from wildintel_zooniverse.entrypoints.api.api_schemas import (
+from wildintel_zooniverse.entrypoints.api.api_schemas import DeletedAnswer
+from wildintel_zooniverse.modules.settings.infrastructure.api_schemas import (
     BrowseFolderAnswer,
     ConfigInfoAnswer,
     DefaultResearchProjectAnswer,
-    DeletedAnswer,
     OkAnswer,
     SettingsAnswer,
     SettingsBody,

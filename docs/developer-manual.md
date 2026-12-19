@@ -67,7 +67,7 @@ The ports-and-adapters layout of wildintel-publisher and wildintel-uploader:
 
 - `modules/<name>/domain/` — plain Python: the rules, the contract (`…Service`) and the ports out.
 - `modules/<name>/application/` — the use cases: the contract over the ports.
-- `modules/<name>/infrastructure/` — the adapters (files, external APIs).
+- `modules/<name>/infrastructure/` — the adapters (files, external APIs) and the models of its web API (`api_schemas.py`: what its routes receive and answer, #191).
 - `entrypoints/api/` — the routers, which ask for a contract as `FromDishka[…]`.
 - `entrypoints/cli/` — the command line.
 - `entrypoints/wiring/` — the one place that chooses each adapter (Dishka). `container.py` holds the app's one container, which
@@ -159,7 +159,7 @@ wildintel-zooniverse/
 │   ├── modules/                 # reports, backup, sessions, settings, classifications, trapper, zooniverse, upload, validation, metadata, updates — domain / application / infrastructure
 │   ├── entrypoints/
 │   │   ├── api/                 # one router per area — thin: resolve credentials, map errors, stream
-│   │   │   ├── api_schemas.py   # what the API receives, and how it becomes the domain's records
+│   │   │   ├── api_schemas.py   # what several modules share of what the API receives and answers (the rest: modules/<name>/infrastructure/api_schemas.py)
 │   │   │   └── problems.py      # the errors (RFC 9457)
 │   │   ├── cli/
 │   │   │   ├── app.py           # the Typer app: config, sessions, lookups…
@@ -361,8 +361,9 @@ uv run wzcli frontend types      # frontend/openapi.json and frontend/src/api.ge
 (cd frontend && npm run api:types)                              # frontend/src/api.generated.ts
 ```
 
-Every route that answers JSON says what it answers: its `response_model` is a schema of `entrypoints/api/api_schemas.py` (the `…Answer` classes, next to
-the schemas of what the routes receive), made from the records the service gives, and `tests/unit/app/test_api_contract.py` fails for a route that does not
+Every route that answers JSON says what it answers: its `response_model` is a schema of the `api_schemas.py` of its module (`modules/<name>/infrastructure/`, the `…Answer` classes next to the
+schemas of what its routes receive), or of `entrypoints/api/api_schemas.py` for what several modules share, as a module may not use another's; `TrapperCredentials` and
+`ZooniverseCredentials`, which many requests are made of, are in `shared/credentials.py`. They are made from the records the service gives, and `tests/unit/app/test_api_contract.py` fails for a route that does not
 (the files and the streams are the only ones that answer without one). The schemas of the answers are made of `shared.answers.Answer` and the routes answer with
 `response_model_exclude_unset=True` (#177), as in wildintel-uploader and camtrap-verify: a key the route leaves out stays out, and one it gives that its schema
 does not say yet is passed on as it is (`extra="allow"`), never dropped. A key the route may leave out has `= None` in the schema, and **a schema never asks for more

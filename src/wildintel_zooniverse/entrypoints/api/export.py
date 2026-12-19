@@ -23,11 +23,8 @@ from wildintel_zooniverse.entrypoints.api.errors import log_foreseen, refusal
 from wildintel_zooniverse.entrypoints.api import problems
 from wildintel_zooniverse.entrypoints.api.credentials import resolve_trapper, resolve_zooniverse
 from wildintel_zooniverse.shared.desktop import open_folder
-from wildintel_zooniverse.entrypoints.api.api_schemas import (
-    ExportClassificationsRequest,
-    ImportToTrapperRequest,
-    OpenedFolderAnswer,
-)
+from wildintel_zooniverse.entrypoints.api.api_schemas import ExportClassificationsRequest
+from wildintel_zooniverse.modules.classifications.infrastructure.api_schemas import ImportToTrapperRequest, OpenedFolderAnswer
 from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSource
 from wildintel_zooniverse.modules.classifications.domain.ports import ClassificationsExportService
 from wildintel_zooniverse.modules.reports.domain.ports import ReportsService

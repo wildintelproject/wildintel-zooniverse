@@ -21,7 +21,7 @@ from wildintel_zooniverse.modules.zooniverse.domain.ports import ZooniverseServi
 from wildintel_zooniverse.entrypoints.api.errors import log_foreseen, refusal
 from wildintel_zooniverse.entrypoints.api import problems
 from wildintel_zooniverse.entrypoints.api.credentials import resolve_trapper, resolve_zooniverse
-from wildintel_zooniverse.entrypoints.api.api_schemas import UploadRunRequest
+from wildintel_zooniverse.modules.upload.infrastructure.api_schemas import UploadRunRequest
 from wildintel_zooniverse.modules.upload.domain.ports import UploadService
 
 router = APIRouter(prefix="/api/upload", tags=["upload"], route_class=DishkaSyncRoute)
