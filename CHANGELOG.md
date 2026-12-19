@@ -16,6 +16,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Upcoming release
 
+#### Security
+- **The local access of the app is the one of camtrap-verify** (#193): a token or a cookie with a character that is not ASCII is refused (it answered a 500); `/openapi.json`, `/docs` and `/redoc` ask for the cookie like `/api/…`; what changes something is answered only when `Sec-Fetch-Site` says it is of this origin (a 403, the new problem kind `not-same-origin`), because a browser sends the cookie to every port of `127.0.0.1`; a WebSocket asks for the host and the cookie; `allowed_hosts` may have a port; the redirect of the first load keeps the path as it was asked; and the log hides the token whatever its arguments are made of.
+
 #### Added
 - **Every route that answers JSON says what it answers** (#175), as in wildintel-uploader and camtrap-verify: its `response_model` is a schema of `api_schemas.py`, so the OpenAPI, and the types the frontend makes from it (`api.generated.ts`), say what each answer holds, and FastAPI keeps an answer to it. A test fails for a route that does not.
 - **The OpenAPI of the backend is a file the frontend makes its types from** (#173), as in wildintel-uploader and camtrap-verify: `frontend/openapi.json` and, from it, `frontend/src/api.generated.ts` (openapi-typescript), made by `uv run wzcli frontend types` (which also writes `frontend/openapi.json`), or `npm run api:types` for the types alone. A test and CI fail when they are out of date.

@@ -290,7 +290,9 @@ Every error is a problem detail (RFC 9457), built in `entrypoints/api/problems.p
 
 `web/access.py` answers only this computer's `Host` names and adds `Cross-Origin-Resource-Policy: same-origin`
 to every answer. The packaged app also makes a token at start and opens the browser at `/?token=…`, which sets
-the cookie the API then asks for (`/api/health` stays open). In development (`wzcli`) there is no token.
+the cookie the API then asks for (`/api/health` stays open; `/openapi.json`, `/docs` and `/redoc` ask for it too). What changes something is answered
+only when `Sec-Fetch-Site` says it is of this origin (a 403 `not-same-origin`): a browser sends the cookie to every port of `127.0.0.1`. The token and the
+cookie are compared with `access.same`, which accepts any character. In development (`wzcli`) there is no token.
 
 ## 5. Frontend
 
