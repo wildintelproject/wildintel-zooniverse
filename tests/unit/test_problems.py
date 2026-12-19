@@ -308,3 +308,20 @@ def test_the_media_type_is_moved_only_where_the_problem_is_said_and_whatever_a_p
     assert done["409"]["content"] == {"application/problem+json": {"schema": {"type": "object"}}}      # what the route says of its own is kept
     assert problems._as_problem_media({"paths": {"/y": {"get": {"responses": {"200": {"content": None}}}}}})        # a null content is left alone
     assert problems._as_problem_media(copy.deepcopy(schema)) == schema      # again: nothing changes
+
+
+def test_the_title_of_a_status_that_http_has_no_name_for_is_error_and_does_not_fail():
+    assert problems.problem(499, detail="Closed.")["title"] == "Error"
+
+
+def test_an_answer_that_has_no_body_has_none():
+    from fastapi import FastAPI, HTTPException
+    app = FastAPI()
+    problems.install(app)
+
+    @app.get("/same")
+    def same() -> dict:
+        raise HTTPException(304)
+
+    answer = TestClient(app).get("/same")
+    assert answer.status_code == 304 and answer.content == b""
