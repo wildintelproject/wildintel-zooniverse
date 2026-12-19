@@ -9,12 +9,13 @@ import pkgutil
 import typing
 from unittest.mock import patch
 
-from fastapi import APIRouter
+from fastapi import APIRouter, FastAPI
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
 import wildintel_zooniverse.entrypoints.api as api
+from wildintel_zooniverse.shared.answers import Answer
 from wildintel_zooniverse.modules.zooniverse.application.use_cases import ZooniverseUseCases
 from wildintel_zooniverse.web.main import app
 
@@ -45,6 +46,53 @@ def test_every_json_route_says_what_it_answers_with_a_schema():
     assert len(routes) > 50
     undeclared = sorted(f"{method} {r.path}" for r in routes if not _not_json(r) and not _said_by_a_schema(r.response_model) for method in r.methods)
     assert not undeclared, f"Routes that answer without a schema of an api_schemas: {undeclared}"
+
+
+def _models(kind) -> set:
+    found = set()
+    for arg in typing.get_args(kind):
+        found |= _models(arg)
+    if isinstance(kind, type) and issubclass(kind, BaseModel) and kind not in found:
+        found.add(kind)
+        for field in kind.model_fields.values():
+            found |= _models(field.annotation)
+    return found
+
+
+def test_every_json_route_answers_with_what_it_leaves_out_left_out():
+    """The routes answer with response_model_exclude_unset, so a key an answer leaves out stays out."""
+    routes = [r for r in _routes() if not _not_json(r)]
+    assert not sorted(f"{method} {r.path}" for r in routes if not r.response_model_exclude_unset for method in r.methods)
+
+
+def test_the_schemas_of_the_answers_are_made_of_answer_and_hold_what_they_do_not_say():
+    """An answer holds a key its schema does not say yet as it is (``extra="allow"``), never dropped: every schema is an ``Answer`` and none
+    changes that."""
+    models = set().union(*(_models(r.response_model) for r in _routes() if not _not_json(r)))
+    assert models
+    assert not sorted(m.__name__ for m in models if not issubclass(m, Answer))
+    assert not sorted(m.__name__ for m in models if m.model_config.get("extra") != "allow")
+
+
+def test_a_key_an_answer_holds_that_its_schema_does_not_say_is_passed_on_and_one_it_leaves_out_stays_out():
+    class Shown(Answer):
+        said: int
+        sometimes: typing.Optional[str] = None
+
+    api = FastAPI()
+
+    @api.get("/shown", response_model=Shown, response_model_exclude_unset=True)
+    def shown() -> dict:
+        return {"said": 1, "unsaid": "kept"}
+
+    assert TestClient(api).get("/shown").json() == {"said": 1, "unsaid": "kept"}
+
+
+def test_every_route_of_the_app_is_one_of_the_routes_this_file_checks():
+    """``_routes()`` finds the routes of the modules of ``entrypoints.api``: a route added to the app anywhere else would escape every test of it."""
+    operations = {(method.upper(), path) for path, item in app.openapi()["paths"].items() for method in item}
+    found = {(method, r.path_format) for r in _routes() for method in r.methods if method != "HEAD"}
+    assert operations == found
 
 
 def test_only_files_and_streams_answer_without_a_schema():

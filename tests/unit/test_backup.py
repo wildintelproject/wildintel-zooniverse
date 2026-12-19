@@ -111,3 +111,15 @@ def test_what_the_domain_accepts_the_answers_say_too(reports_dir):
     assert client.post("/api/backup/restore", content=data, headers=headers).status_code == 200
     assert client.get("/api/reports").status_code == 200
     assert client.get(f"/api/reports/{report['id']}").status_code == 200
+
+
+def test_an_answer_leaves_out_what_the_domain_does_not_give(reports_dir):
+    """#177: a key the domain does not give is not in the answer — not a ``null`` — so what a client reads is what was kept."""
+    report = {"id": "20261201-090000_validation", "kind": "validation", "title": "V",
+              "created_at": "2026-12-01T09:00:00+00:00", "entries": []}
+    data = _zip({"manifest.json": MANIFEST, f"reports/{report['id']}.json": report})
+    client = _client()
+    headers = {"Content-Type": "application/zip"}
+    assert set(client.post("/api/backup/read", content=data, headers=headers).json()["manifest"]) == {"format", "version"}
+    client.post("/api/backup/restore", content=data, headers=headers)
+    assert set(client.get(f"/api/reports/{report['id']}").json()) == set(report)

@@ -18,17 +18,17 @@ from wildintel_zooniverse.entrypoints.api.api_schemas import (
 router = APIRouter(tags=["health"], route_class=DishkaSyncRoute)
 
 
-@router.get("/api/health", response_model=HealthAnswer)
+@router.get("/api/health", response_model=HealthAnswer, response_model_exclude_unset=True)
 def health() -> dict:
     return {"status": "ok"}
 
 
-@router.get("/api/version", response_model=VersionAnswer)
+@router.get("/api/version", response_model=VersionAnswer, response_model_exclude_unset=True)
 def version() -> dict:
     return {"current": current_version()}
 
 
-@router.get("/api/version/check", response_model=UpdateCheckAnswer)
+@router.get("/api/version/check", response_model=UpdateCheckAnswer, response_model_exclude_unset=True)
 def check_for_update(updates: FromDishka[UpdatesService]) -> dict:
     """Whether a newer release exists on GitHub. "error" is set when that couldn't be found out (offline, GitHub's rate
     limit...) — distinct from "up to date", so the UI can offer a retry."""

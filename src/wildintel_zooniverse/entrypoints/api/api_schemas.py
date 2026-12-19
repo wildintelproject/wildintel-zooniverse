@@ -10,6 +10,7 @@ from pydantic import model_validator, BaseModel, Field, TypeAdapter
 
 from wildintel_zooniverse.modules.camtrapdp.domain import package as camtrap
 from wildintel_zooniverse.modules.trapper.domain.selection import TrapperSelection as Selection
+from wildintel_zooniverse.shared.answers import Answer
 from wildintel_zooniverse.shared.sampling import UploadCriteria as Criteria
 from wildintel_zooniverse.modules.upload.domain.destination import ZooniverseDestination as Destination
 
@@ -385,34 +386,34 @@ class SettingsBody(BaseModel):
 # frontend's types are made) and FastAPI checks it — an answer that doesn't hold is an error, not a different shape. They mirror the records
 # the services give (the TypedDicts of each module's ``domain/records.py``) and have no limits: what a route sends is not a request.
 
-class OkAnswer(BaseModel):
+class OkAnswer(Answer):
     ok: bool
 
 
-class OpenedFolderAnswer(BaseModel):
+class OpenedFolderAnswer(Answer):
     ok: bool
     path: str
 
 
-class StatusAnswer(BaseModel):
+class StatusAnswer(Answer):
     status: str
 
 
-class DeletedAnswer(BaseModel):
+class DeletedAnswer(Answer):
     """How many were deleted."""
 
     deleted: int
 
 
-class HealthAnswer(BaseModel):
+class HealthAnswer(Answer):
     status: str
 
 
-class VersionAnswer(BaseModel):
+class VersionAnswer(Answer):
     current: str
 
 
-class UpdateCheckAnswer(BaseModel):
+class UpdateCheckAnswer(Answer):
     current: str
     latest: Optional[str] = None
     update_available: bool
@@ -423,7 +424,7 @@ class UpdateCheckAnswer(BaseModel):
 
 # settings
 
-class GeneralSettingsAnswer(BaseModel):
+class GeneralSettingsAnswer(Answer):
     mode: Mode
     log_level: LogLevel
     show_welcome: bool
@@ -432,7 +433,7 @@ class GeneralSettingsAnswer(BaseModel):
     log_level_override: Optional[LogLevel] = None
 
 
-class TrapperSettingsAnswer(BaseModel):
+class TrapperSettingsAnswer(Answer):
     """The Trapper settings: never the password, only whether one is saved."""
 
     base_url: Optional[str] = None
@@ -444,7 +445,7 @@ class TrapperSettingsAnswer(BaseModel):
     download_retry_delay: int
 
 
-class ZooniverseSettingsAnswer(BaseModel):
+class ZooniverseSettingsAnswer(Answer):
     """The Zooniverse settings: never the password, only whether one is saved."""
 
     user_name: Optional[str] = None
@@ -460,7 +461,7 @@ class ZooniverseSettingsAnswer(BaseModel):
     export_output_dir: Optional[str] = None
 
 
-class SequencesSettingsAnswer(BaseModel):
+class SequencesSettingsAnswer(Answer):
     max_interval: int
     images_per_sequence: int
     only_classified: bool
@@ -469,7 +470,7 @@ class SequencesSettingsAnswer(BaseModel):
     collapse_empty_sequences: bool
 
 
-class SettingsAnswer(BaseModel):
+class SettingsAnswer(Answer):
     """Every setting, as the settings page shows them (``SettingsBody`` is what it sends back)."""
 
     GENERAL: GeneralSettingsAnswer
@@ -478,21 +479,21 @@ class SettingsAnswer(BaseModel):
     SEQUENCES: SequencesSettingsAnswer
 
 
-class ShowWelcomeAnswer(BaseModel):
+class ShowWelcomeAnswer(Answer):
     show_welcome: bool
 
 
-class DefaultResearchProjectAnswer(BaseModel):
+class DefaultResearchProjectAnswer(Answer):
     default_research_project: Optional[int] = None
 
 
-class BrowseFolderAnswer(BaseModel):
+class BrowseFolderAnswer(Answer):
     """The folder that was picked, or none when the picker was cancelled."""
 
     path: Optional[str] = None
 
 
-class ConfigInfoAnswer(BaseModel):
+class ConfigInfoAnswer(Answer):
     """One settings file the app can run on."""
 
     id: str
@@ -503,7 +504,7 @@ class ConfigInfoAnswer(BaseModel):
 
 # backup
 
-class BackupManifestAnswer(BaseModel):
+class BackupManifestAnswer(Answer):
     format: str
     version: int
     app_version: Optional[str] = None
@@ -511,38 +512,38 @@ class BackupManifestAnswer(BaseModel):
     counts: Optional[dict[str, int]] = None
 
 
-class BackupItemAnswer(BaseModel):
+class BackupItemAnswer(Answer):
     kind: str
     id: str
     name: str
     here: bool
 
 
-class BackupContentsAnswer(BaseModel):
+class BackupContentsAnswer(Answer):
     manifest: BackupManifestAnswer
     items: list[BackupItemAnswer]
 
 
-class OutcomesAnswer(BaseModel):
+class OutcomesAnswer(Answer):
     added: int
     replaced: int
     kept: int
 
 
-class RestoreAnswer(BaseModel):
+class RestoreAnswer(Answer):
     summary: dict[str, OutcomesAnswer]
 
 
 # camtrapdp
 
-class DeploymentImagesAnswer(BaseModel):
+class DeploymentImagesAnswer(Answer):
     deployment_id: str
     images: int
     private: int
     missing: int
 
 
-class PackageSummaryAnswer(BaseModel):
+class PackageSummaryAnswer(Answer):
     source: Literal["folder", "url"]
     location: str
     title: str
@@ -553,7 +554,7 @@ class PackageSummaryAnswer(BaseModel):
 
 # reports
 
-class ReportSummaryAnswer(BaseModel):
+class ReportSummaryAnswer(Answer):
     """A report without its entries."""
 
     id: str
@@ -566,7 +567,7 @@ class ReportSummaryAnswer(BaseModel):
     entries_total: Optional[int] = None
 
 
-class ReportAnswer(BaseModel):
+class ReportAnswer(Answer):
     """A report: what a run did, entry by entry (the columns of an entry depend on the kind of run)."""
 
     id: Optional[str] = None
@@ -585,12 +586,12 @@ class ReportAnswer(BaseModel):
 
 # sessions
 
-class MediaListsAnswer(BaseModel):
+class MediaListsAnswer(Answer):
     include: Optional[list[int]] = None
     exclude: list[int]
 
 
-class ManifestAnswer(BaseModel):
+class ManifestAnswer(Answer):
     """An unfinished session, with what each step of the wizard saved in it (a step that is not yet done is not there)."""
 
     task_id: str
@@ -611,30 +612,30 @@ class ManifestAnswer(BaseModel):
 
 # trapper
 
-class TrapperConnectionDefaultsAnswer(BaseModel):
+class TrapperConnectionDefaultsAnswer(Answer):
     base_url: Optional[str] = None
     user_name: Optional[str] = None
     has_password: bool
 
 
-class TrapperConnectionTestAnswer(BaseModel):
+class TrapperConnectionTestAnswer(Answer):
     ok: bool
     research_projects_count: int
 
 
-class TrapperResearchProject(BaseModel):
+class TrapperResearchProject(Answer):
     pk: int
     name: str
     acronym: Optional[str] = None
 
 
-class TrapperClassificationProject(BaseModel):
+class TrapperClassificationProject(Answer):
     pk: int
     name: str
     is_active: bool
 
 
-class TrapperCollection(BaseModel):
+class TrapperCollection(Answer):
     pk: int
     name: str
     status: Optional[str] = None
@@ -643,7 +644,7 @@ class TrapperCollection(BaseModel):
     approved_count: Optional[int] = None
 
 
-class TrapperDeployment(BaseModel):
+class TrapperDeployment(Answer):
     pk: int
     deployment_id: str
     location_id: Optional[str] = None
@@ -652,48 +653,48 @@ class TrapperDeployment(BaseModel):
     image_count: int
 
 
-class ResearchProjectsAnswer(BaseModel):
+class ResearchProjectsAnswer(Answer):
     results: list[TrapperResearchProject]
 
 
-class ClassificationProjectsAnswer(BaseModel):
+class ClassificationProjectsAnswer(Answer):
     results: list[TrapperClassificationProject]
 
 
-class CollectionsAnswer(BaseModel):
+class CollectionsAnswer(Answer):
     results: list[TrapperCollection]
 
 
-class DeploymentsAnswer(BaseModel):
+class DeploymentsAnswer(Answer):
     results: list[TrapperDeployment]
 
 
 # zooniverse
 
-class ZooniverseConnectionDefaultsAnswer(BaseModel):
+class ZooniverseConnectionDefaultsAnswer(Answer):
     user_name: Optional[str] = None
     has_password: bool
 
 
-class ZooniverseAccountAnswer(BaseModel):
+class ZooniverseAccountAnswer(Answer):
     ok: bool
     login: str
     display_name: str
 
 
-class ZooniverseProjectAnswer(BaseModel):
+class ZooniverseProjectAnswer(Answer):
     id: int
     display_name: str
     slug: str
 
 
-class ZooniverseSubjectSetAnswer(BaseModel):
+class ZooniverseSubjectSetAnswer(Answer):
     id: int
     display_name: str
     subjects_count: int
 
 
-class ZooniverseWorkflowAnswer(BaseModel):
+class ZooniverseWorkflowAnswer(Answer):
     id: int
     display_name: str
     active: bool
@@ -701,32 +702,32 @@ class ZooniverseWorkflowAnswer(BaseModel):
     exportable: bool
 
 
-class ProjectsAnswer(BaseModel):
+class ProjectsAnswer(Answer):
     results: list[ZooniverseProjectAnswer]
 
 
-class SubjectSetsAnswer(BaseModel):
+class SubjectSetsAnswer(Answer):
     results: list[ZooniverseSubjectSetAnswer]
 
 
-class WorkflowsAnswer(BaseModel):
+class WorkflowsAnswer(Answer):
     results: list[ZooniverseWorkflowAnswer]
 
 
-class ClassificationsExportAnswer(BaseModel):
+class ClassificationsExportAnswer(Answer):
     state: Optional[str] = None
     pending: bool
     updated_at: Optional[str] = None
     file_date: Optional[str] = None
 
 
-class WorkflowExportAnswer(BaseModel):
+class WorkflowExportAnswer(Answer):
     """The workflow's latest classifications export, or none when it has never been requested."""
 
     export: Optional[ClassificationsExportAnswer] = None
 
 
-class SubjectAnswer(BaseModel):
+class SubjectAnswer(Answer):
     id: int
     images: list[str]
     metadata: dict[str, Any]
@@ -736,12 +737,12 @@ class SubjectAnswer(BaseModel):
     media_id: Optional[int] = None
 
 
-class SubjectLookupAnswer(BaseModel):
+class SubjectLookupAnswer(Answer):
     subjects: list[SubjectAnswer]
     not_found: list[int]
 
 
-class SubjectPageAnswer(BaseModel):
+class SubjectPageAnswer(Answer):
     subjects: list[SubjectAnswer]
     page: int
     page_count: int
@@ -749,5 +750,5 @@ class SubjectPageAnswer(BaseModel):
     page_size: int
 
 
-class DownloadDefaultsAnswer(BaseModel):
+class DownloadDefaultsAnswer(Answer):
     output_dir: str

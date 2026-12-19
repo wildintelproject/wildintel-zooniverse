@@ -58,7 +58,7 @@ def save_media_lists(req: SaveMediaListsRequest, sessions: FromDishka[SessionsSe
     return _or_404(lambda: sessions.save_media_lists(req.task_id, include=req.include, exclude=req.exclude))
 
 
-@router.delete("/{task_id}", response_model=StatusAnswer)
+@router.delete("/{task_id}", response_model=StatusAnswer, response_model_exclude_unset=True)
 def discard(task_id: str, sessions: FromDishka[SessionsService]) -> dict:
     sessions.discard(task_id)
     return {"status": "discarded"}
