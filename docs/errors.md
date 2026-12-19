@@ -1,122 +1,199 @@
 # Errors
 
-Every error of the web API is a *problem detail* ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)), sent as
-`application/problem+json`: `type` (the kind, one of the entries below, or `about:blank`), `title`, `status`,
-`detail` (what happened, as the app shows it) and `instance` (the address asked). A stream that fails ends with
-`{"type": "error", "detail": …, "problem": …}`.
+Every error of the web API is a **problem detail** ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)), as
+`application/problem+json`, the same as in the other WildINTEL apps:
 
-## The backup can't be made or restored { #backup-refused }
+```json
+{
+  "type": "https://wildintelproject.github.io/wildintel-zooniverse/latest/errors/#report-missing",
+  "title": "The report is not there",
+  "status": 404,
+  "detail": "'not-a-report' isn't a report.",
+  "instance": "/api/reports/not-a-report"
+}
+```
 
-The file is not a backup, is damaged, or comes from a newer version. The detail says which.
+- `type` is the kind of error: its entry below. An error of no kind of its own is `about:blank`, titled as its status.
+- `title` is the same for every error of the kind; `detail` is what happened this time, as the app shows it.
+- `status` is the HTTP status. The same kind can come with more than one: the route says which.
+- A request that does not match what a route expects, or a setting that can't be, has a member of its own, `errors`: the fields that are
+  wrong, each with where it is (`loc`) and what is wrong (`msg`), never the value that was sent. Its `detail` is the same said in one sentence.
+- A route that streams its events (NDJSON) ends a failure with `{"type": "error", "detail", "problem"}`: the same problem, with no `status`
+  (the answer was a 200 already).
+- The OpenAPI (`/openapi.json`) says it of every route: a 4XX, a 422 and a 5XX are a problem.
 
-## The report is not there { #report-missing }
+## The kinds
 
-It was deleted, or the address is not a report's.
+### `backup-refused`
 
-## The report is not had in that format { #report-format }
+**The backup can't be made or restored.** The file is not a backup, is damaged, or comes from a newer version. The detail says which.
 
-A report is downloaded as `json` or `csv`.
+<small>Raised as `BackupError`.</small>
 
-## No such config { #unknown-config }
+### `bad-config-name`
 
-It was removed. Choose another in **Settings → Config**.
+**The config can't have that name.** A name needs at least one letter or digit.
 
-## The settings are not valid { #invalid-settings }
+<small>Raised as `BadConfigName`.</small>
 
-A value of the settings can't be, or the settings file is corrupt. `errors` says each field and what is wrong with it (never the value that was typed).
+### `camtrap-package-refused`
 
-## The Camtrap DP package can't be used { #camtrap-package-refused }
+**The Camtrap DP package can't be used.** It can't be read, or it is not a Camtrap DP package. The detail says why.
 
-It can't be read, or it is not a Camtrap DP package. The detail says why.
+<small>Raised as `CamtrapError`.</small>
 
-## The config can't have that name { #bad-config-name }
+### `invalid-request`
 
-A name needs at least one letter or digit.
+**The request is not valid.** A field is missing or wrong: `errors` lists them (where and what is wrong, never the value that was sent). At the end of a stream (which answered 200), it also says that the app refused a value — missing credentials, a choice not made —, and the detail says which.
 
-## The unfinished run is not there { #session-missing }
+<small>Raised by the validation of the request.</small>
 
-It finished or was discarded. Start a new one.
+### `invalid-settings`
 
-## The workflow can't be exported { #workflow-not-exportable }
+**The settings are not valid.** A value of the settings can't be, or the settings file is corrupt. `errors` says each field and what is wrong with it (never the value that was typed).
 
-The app has no mapping nor voter for it. The detail lists the workflows it can export.
+<small>Raised as `InvalidSettings`.</small>
 
-## Trapper refused it { #trapper-refused }
+### `no-folder-picker`
 
-Trapper answered with an error that has no kind of its own. The detail says what it said.
+**There is no folder picker.** This computer has no dialog to choose folders: type the path.
 
-## Trapper refused the account { #trapper-not-authorized }
+<small>Raised as `FolderPickerUnavailable`.</small>
 
-Check the username and password in **Settings → Data sources**.
+### `not-opened-by-the-app`
 
-## Trapper doesn't allow it { #trapper-forbidden }
+**The page was not opened by the app.** Close it and open the app again, or open the address it printed when it started.
 
-The account has no permission on that resource.
+<small>Raised by `web.access`, with a 401.</small>
 
-## Trapper doesn't have it { #trapper-not-there }
+### `not-same-origin`
 
-The project, collection or deployment is not there.
+**The request is not of this page.** What changes something is only answered when it comes from the page the app serves, not from another page of this computer (another port of `127.0.0.1`).
 
-## Trapper failed { #trapper-failed }
+<small>Raised by `web.access`, with a 403.</small>
 
-Trapper answered with an error of its own. Try again later.
+### `report-format`
 
-## Trapper can't be reached { #trapper-unreachable }
+**The report is not had in that format.** A report is downloaded as `json` or `csv`.
 
-Check the server address and the connection.
+<small>Raised as `BadFormat`.</small>
 
-## Trapper took too long to answer { #trapper-timed-out }
+### `report-missing`
 
-Try again later.
+**The report is not there.** It was deleted, or the address is not a report's.
 
-## Trapper took too long to import the file { #trapper-import-timed-out }
+<small>Raised as `ReportError`.</small>
 
-Trapper may still be importing it: check the observations in Trapper before importing again, or raise the import timeout in the settings.
+### `server-error`
 
-## Zooniverse could not do it { #zooniverse-error }
+**The app failed.** Download the log (**Settings → General**) and report the problem.
 
-Zooniverse failed in a way that has no kind of its own. The detail says what happened.
+<small>Raised for any error that has no other kind, with a 500.</small>
 
-## Zooniverse refused the account { #zooniverse-not-authorized }
+### `session-missing`
 
-Check the username and password in **Settings → Data sources**.
+**The unfinished run is not there.** It finished or was discarded. Start a new one.
 
-## The conversation with Zooniverse got lost { #zooniverse-network-failed }
+<small>Raised as `SessionMissing`.</small>
 
-The request or its answer was lost on the way. It may work if asked again.
+### `trapper-failed`
 
-## Zooniverse refused it { #zooniverse-refused }
+**Trapper failed.** Trapper answered with an error of its own. Try again later.
 
-A wrong account, or something Zooniverse doesn't allow. The detail says which.
+<small>Raised as `TrapperFailed`.</small>
 
-## Zooniverse can't be reached { #zooniverse-unreachable }
+### `trapper-forbidden`
 
-Check the connection.
+**Trapper doesn't allow it.** The account has no permission on that resource.
 
-## Zooniverse took too long to answer { #zooniverse-timed-out }
+<small>Raised as `TrapperForbidden`.</small>
 
-Try again later.
+### `trapper-import-timed-out`
 
-## There is no folder picker { #no-folder-picker }
+**Trapper took too long to import the file.** Trapper may still be importing it: check the observations in Trapper before importing again, or raise the import timeout in the settings.
 
-This computer has no dialog to choose folders: type the path.
+<small>Raised as `ImportTimedOut`.</small>
 
-## The request is not valid { #invalid-request }
+### `trapper-not-authorized`
 
-A field is missing or wrong: `errors` lists them (where and what is wrong, never the value that was sent). At the end of a stream (which answered 200), it also says that the app refused a value — missing credentials, a choice not made —, and the detail says which.
+**Trapper refused the account.** Check the username and password in **Settings → Data sources**.
 
-## The request is not for this computer { #wrong-host }
+<small>Raised as `TrapperUnauthorized`.</small>
 
-The app answers only `127.0.0.1`, `localhost` and `[::1]`.
+### `trapper-not-there`
 
-## The page was not opened by the app { #not-opened-by-the-app }
+**Trapper doesn't have it.** The project, collection or deployment is not there.
 
-Close it and open the app again, or open the address it printed when it started.
+<small>Raised as `TrapperNotFound`.</small>
 
-## The request is not of this page { #not-same-origin }
+### `trapper-refused`
 
-What changes something is only answered when it comes from the page the app serves, not from another page of this computer (another port of `127.0.0.1`).
+**Trapper refused it.** Trapper answered with an error that has no kind of its own. The detail says what it said.
 
-## The app failed { #server-error }
+<small>Raised as `TrapperError`.</small>
 
-Download the log (**Settings → General**) and report the problem.
+### `trapper-timed-out`
+
+**Trapper took too long to answer.** Try again later.
+
+<small>Raised as `TrapperTimedOut`.</small>
+
+### `trapper-unreachable`
+
+**Trapper can't be reached.** Check the server address and the connection.
+
+<small>Raised as `TrapperUnreachable`.</small>
+
+### `unknown-config`
+
+**No such config.** It was removed. Choose another in **Settings → Config**.
+
+<small>Raised as `UnknownConfig`.</small>
+
+### `workflow-not-exportable`
+
+**The workflow can't be exported.** The app has no mapping nor voter for it. The detail lists the workflows it can export.
+
+<small>Raised as `UnsupportedWorkflow`.</small>
+
+### `wrong-host`
+
+**The request is not for this computer.** The app answers only `127.0.0.1`, `localhost` and `[::1]`.
+
+<small>Raised by `web.access`, with a 400.</small>
+
+### `zooniverse-error`
+
+**Zooniverse could not do it.** Zooniverse failed in a way that has no kind of its own. The detail says what happened.
+
+<small>Raised as `ZooniverseError`.</small>
+
+### `zooniverse-network-failed`
+
+**The conversation with Zooniverse got lost.** The request or its answer was lost on the way. It may work if asked again.
+
+<small>Raised as `ZooniverseNetworkFailed`.</small>
+
+### `zooniverse-not-authorized`
+
+**Zooniverse refused the account.** Check the username and password in **Settings → Data sources**.
+
+<small>Raised as `ZooniverseLoginFailed`.</small>
+
+### `zooniverse-refused`
+
+**Zooniverse refused it.** A wrong account, or something Zooniverse doesn't allow. The detail says which.
+
+<small>Raised as `ZooniverseRefused`.</small>
+
+### `zooniverse-timed-out`
+
+**Zooniverse took too long to answer.** Try again later.
+
+<small>Raised as `ZooniverseTimedOut`.</small>
+
+### `zooniverse-unreachable`
+
+**Zooniverse can't be reached.** Check the connection.
+
+<small>Raised as `ZooniverseUnreachable`.</small>
