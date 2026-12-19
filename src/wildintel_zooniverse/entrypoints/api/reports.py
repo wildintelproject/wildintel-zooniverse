@@ -6,12 +6,8 @@ from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException, Response
 
 from wildintel_zooniverse.modules.reports.domain.ports import BadFormat, ReportError, ReportsService
-from wildintel_zooniverse.entrypoints.api.api_schemas import (
-    DeletedAnswer,
-    ReportAnswer,
-    ReportSummaryAnswer,
-    StatusAnswer,
-)
+from wildintel_zooniverse.entrypoints.api.api_schemas import DeletedAnswer, StatusAnswer
+from wildintel_zooniverse.modules.reports.infrastructure.api_schemas import ReportAnswer, ReportSummaryAnswer
 
 router = APIRouter(prefix="/api/reports", tags=["reports"], route_class=DishkaSyncRoute)
 Reports = FromDishka[ReportsService]

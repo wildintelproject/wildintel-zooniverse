@@ -10,10 +10,7 @@ from fastapi.responses import Response
 
 from wildintel_zooniverse.modules.backup.domain.archive import BackupError
 from wildintel_zooniverse.modules.backup.domain.ports import BackupService
-from wildintel_zooniverse.entrypoints.api.api_schemas import (
-    BackupContentsAnswer,
-    RestoreAnswer,
-)
+from wildintel_zooniverse.modules.backup.infrastructure.api_schemas import BackupContentsAnswer, RestoreAnswer
 
 router = APIRouter(prefix="/api/backup", tags=["backup"], route_class=DishkaSyncRoute)
 

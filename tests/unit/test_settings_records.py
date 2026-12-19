@@ -4,7 +4,7 @@
 """The records of the settings (domain) and the schema of their file (infrastructure) say the same."""
 from dataclasses import asdict, fields
 
-from wildintel_zooniverse.entrypoints.api.api_schemas import SettingsBody
+from wildintel_zooniverse.modules.settings.infrastructure.api_schemas import SettingsBody
 from wildintel_zooniverse.modules.settings.domain.models import Settings
 from wildintel_zooniverse.modules.settings.infrastructure.schema import Settings as Schema
 

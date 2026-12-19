@@ -76,8 +76,10 @@ def test_a_module_uses_another_only_through_its_domain(path: Path):
 @pytest.mark.parametrize("path", [p for p in sorted(SRC.rglob("*.py"))
                                   if p.relative_to(SRC).parts[0] != "modules" and "wiring" not in p.parts], ids=_name)
 def test_only_the_wiring_chooses_adapters(path: Path):
+    """What an entry point asks of a module is its contract (domain) and the models of its web API (``infrastructure.api_schemas``): the
+    adapters are chosen where the app is put together (the wiring), never by the entry points themselves."""
     wrong = {i for i in _imports(path)
-             if i.startswith(f"{PACKAGE}.modules.") and (".infrastructure" in i or ".application" in i)}
+             if i.startswith(f"{PACKAGE}.modules.") and (".application" in i or (".infrastructure" in i and ".infrastructure.api_schemas" not in i))}
     assert not wrong, f"{_name(path)} imports {sorted(wrong)}"
 
 

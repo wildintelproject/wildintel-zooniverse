@@ -16,7 +16,8 @@ from wildintel_zooniverse.entrypoints.error_messages import status_and_words
 from wildintel_zooniverse.entrypoints.api.errors import call, log_foreseen
 from wildintel_zooniverse.entrypoints.api import problems
 from wildintel_zooniverse.entrypoints.api.credentials import resolve_trapper
-from wildintel_zooniverse.entrypoints.api.api_schemas import (
+from wildintel_zooniverse.entrypoints.api.api_schemas import UploadPreviewRequest
+from wildintel_zooniverse.modules.trapper.infrastructure.api_schemas import (
     ClassificationProjectsAnswer,
     ClassificationProjectsRequest,
     CollectionsAnswer,
@@ -26,9 +27,8 @@ from wildintel_zooniverse.entrypoints.api.api_schemas import (
     ResearchProjectsAnswer,
     TrapperConnectionDefaultsAnswer,
     TrapperConnectionTestAnswer,
-    TrapperCredentials,
-    UploadPreviewRequest,
 )
+from wildintel_zooniverse.shared.credentials import TrapperCredentials
 from wildintel_zooniverse.modules.trapper.domain.ports import TrapperService
 
 router = APIRouter(prefix="/api/trapper", tags=["trapper"], route_class=DishkaSyncRoute)

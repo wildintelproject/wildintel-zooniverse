@@ -17,7 +17,7 @@ from wildintel_zooniverse.entrypoints.error_messages import status_and_words
 from wildintel_zooniverse.entrypoints.api.errors import call, log_foreseen, refusal
 from wildintel_zooniverse.entrypoints.api import problems
 from wildintel_zooniverse.entrypoints.api.credentials import resolve_zooniverse
-from wildintel_zooniverse.entrypoints.api.api_schemas import (
+from wildintel_zooniverse.modules.zooniverse.infrastructure.api_schemas import (
     DownloadDefaultsAnswer,
     DownloadSubjectSetsRequest,
     LookupSubjectsRequest,
@@ -33,8 +33,8 @@ from wildintel_zooniverse.entrypoints.api.api_schemas import (
     WorkflowsRequest,
     ZooniverseAccountAnswer,
     ZooniverseConnectionDefaultsAnswer,
-    ZooniverseCredentials,
 )
+from wildintel_zooniverse.shared.credentials import ZooniverseCredentials
 from wildintel_zooniverse.modules.zooniverse.domain.ports import SubjectDownloadsService, ZooniverseService
 from wildintel_zooniverse.modules.classifications.domain import registry
 from wildintel_zooniverse.shared.id_lists import IdLists

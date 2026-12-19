@@ -9,11 +9,7 @@ from fastapi import APIRouter
 
 from wildintel_zooniverse.modules.updates.domain.ports import UpdatesService
 from wildintel_zooniverse.shared.version import current_version
-from wildintel_zooniverse.entrypoints.api.api_schemas import (
-    HealthAnswer,
-    UpdateCheckAnswer,
-    VersionAnswer,
-)
+from wildintel_zooniverse.modules.updates.infrastructure.api_schemas import HealthAnswer, UpdateCheckAnswer, VersionAnswer
 
 router = APIRouter(tags=["health"], route_class=DishkaSyncRoute)
 
