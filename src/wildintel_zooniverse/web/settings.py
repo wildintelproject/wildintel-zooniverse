@@ -8,7 +8,7 @@ with the app's own settings.toml, modules.settings).
 Priority order (highest to lowest):
   1. Environment variables                 WILDINTEL_ZOONIVERSE_WEB_PORT=9000 uvicorn main:app
   2. ~/.config/wildintel_zooniverse_web/.env
-  3. <directory of this module>/.env
+  3. <directory of this module>/.env (of the executable, in the packaged app)
 
 Example .env
 ------------
@@ -16,6 +16,7 @@ WILDINTEL_ZOONIVERSE_WEB_PORT=8768
 WILDINTEL_ZOONIVERSE_WEB_LOG_LEVEL=INFO
 """
 import logging
+import sys
 from pathlib import Path
 
 from platformdirs import user_config_dir
@@ -24,9 +25,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 def _env_files() -> tuple[Path, ...]:
-    """Ascending priority: later files win."""
+    """Ascending priority: later files win. The lowest is beside the executable of the packaged app (``__file__`` is inside the
+    bundle there), else beside this module."""
+    beside = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).parent
     return (
-        Path(__file__).parent / ".env",
+        beside / ".env",
         Path(user_config_dir("wildintel_zooniverse_web")) / ".env",
     )
 

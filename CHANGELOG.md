@@ -38,6 +38,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The developer manual says when a schema of an answer says its defaults are required** (#178), as in wildintel-uploader.
 
 #### Fixed
+- **The packaged app reads the `.env` beside its executable** (#205), as camtrap-verify.
+- **On Windows the packaged app no longer takes a port where another program listens** (#205), as wildintel-uploader.
 - **The errors of a request that is not valid, or of settings that can't be, no longer say what was sent, and the OpenAPI says the media type the API answers** (#171): `errors` had Pydantic's `input`, so a password in a request or in a setting that failed came back in the answer, and a body with `NaN` made the handler fail with a 500; it says now where each field is and what is wrong, nothing else. The OpenAPI said the errors were `application/json`; they are `application/problem+json`, and `Problem` describes `errors`.
 
 ## Released
