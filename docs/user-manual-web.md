@@ -30,6 +30,8 @@ Download the package for your system from the
 | System | Package | How to run it |
 |---|---|---|
 | Linux (x86_64) | `wildintel-zooniverse-X.Y.Z-linux-x86_64.AppImage` | `chmod +x` it and run it — no installation. Needs FUSE 2 (`libfuse2`), present on most distributions. |
+| Linux — Debian, Ubuntu | `wildintel-zooniverse_X.Y.Z_amd64.deb` | `sudo apt install ./wildintel-zooniverse_X.Y.Z_amd64.deb`. It puts the app in `/opt/wildintel-zooniverse`, the command `wildintel-zooniverse` in the path and an entry in the applications menu; `apt` updates and removes it. |
+| Linux — Fedora, RHEL | `wildintel-zooniverse-X.Y.Z-1.x86_64.rpm` | `sudo dnf install ./wildintel-zooniverse-X.Y.Z-1.x86_64.rpm`, the same as the `.deb`. |
 | Windows (x64) | `wildintel-zooniverse-X.Y.Z-windows-x64.exe` | Portable: no installation, just run it. Windows SmartScreen may warn about it the first time (*More info → Run anyway*): the app isn't signed. |
 | macOS (Apple Silicon) | `wildintel-zooniverse-X.Y.Z-macos-arm64.dmg` | Open it and copy `wildintel-zooniverse` out; run it from a terminal. The first time, macOS may ask you to allow it in *System Settings → Privacy & Security*: the app isn't signed. |
 

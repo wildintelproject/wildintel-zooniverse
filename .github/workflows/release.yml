@@ -1,7 +1,7 @@
 # Run by hand: GitHub → Actions → Release → Run workflow (choose the branch).
 name: Release
 
-# A tag vX.Y.Z, which must be on main, builds the packages — Linux AppImage, Windows portable .exe,
+# A tag vX.Y.Z, which must be on main, builds the packages — Linux AppImage, .deb and .rpm, Windows portable .exe,
 # macOS .dmg — and publishes the X.Y.Z release, its notes taken from
 # CHANGELOG.md. Running it by hand (Actions → Release → Run workflow) refreshes
 # the rolling "dev" pre-release instead — never on a push to a branch.
@@ -80,7 +80,7 @@ jobs:
       matrix:
         include:
           # 22.04: an older glibc, so the AppImage runs on more distributions.
-          - name: Linux (.AppImage)
+          - name: Linux (.AppImage, .deb, .rpm)
             os: ubuntu-22.04
           - name: Windows (portable .exe)
             os: windows-latest
@@ -162,6 +162,15 @@ jobs:
 
           ARCH=x86_64 ./appimagetool AppDir/ "dist/wildintel-zooniverse-${VERSION}-linux-x86_64.AppImage"
 
+      # ── Linux: .deb and .rpm ────────────────────────────────────────────────
+      # From the same folder as the AppImage, on the same Ubuntu 22.04 (an old glibc: they run on many distributions).
+      - name: Build .deb and .rpm
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ruby rpm
+          sudo gem install fpm --no-document
+          sh tools/packaging/linux-packages.sh "$VERSION" build/dist/wildintel-zooniverse dist
+
       # ── Windows: portable exe ───────────────────────────────────────────────
       - name: Stage portable exe
         if: runner.os == 'Windows'
@@ -188,6 +197,8 @@ jobs:
           name: packages-${{ runner.os }}
           path: |
             dist/*.AppImage
+            dist/*.deb
+            dist/*.rpm
             dist/*.exe
             dist/*.dmg
 
