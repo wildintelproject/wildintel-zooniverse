@@ -1,7 +1,7 @@
 # Run by hand: GitHub → Actions → Release → Run workflow (choose the branch).
 name: Release
 
-# A tag vX.Y.Z, which must be on main, builds the packages — Linux AppImage, .deb and .rpm, Windows portable .exe,
+# A tag vX.Y.Z, which must be on main, builds the packages — Linux AppImage, .deb and .rpm, Windows portable .exe and installer,
 # macOS .dmg — and publishes the X.Y.Z release, its notes taken from
 # CHANGELOG.md. Running it by hand (Actions → Release → Run workflow) refreshes
 # the rolling "dev" pre-release instead — never on a push to a branch.
@@ -82,7 +82,7 @@ jobs:
           # 22.04: an older glibc, so the AppImage runs on more distributions.
           - name: Linux (.AppImage, .deb, .rpm)
             os: ubuntu-22.04
-          - name: Windows (portable .exe)
+          - name: Windows (portable .exe and installer)
             os: windows-latest
           - name: macOS (.dmg)
             os: macos-latest
@@ -177,6 +177,16 @@ jobs:
         run: |
           mkdir -p dist
           cp build/dist/wildintel-zooniverse.exe "dist/wildintel-zooniverse-${VERSION}-windows-x64.exe"
+
+      # The wizard: Inno Setup 6 is already on the runner. It writes
+      # dist/wildintel-zooniverse-installer-<version>-windows-x64.exe from the executable PyInstaller made.
+      - name: Build installer
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: >
+          "%PROGRAMFILES(X86)%\Inno Setup 6\iscc.exe"
+          /DMyAppVersion=%VERSION%
+          installer\windows.iss
 
       # ── macOS: DMG ──────────────────────────────────────────────────────────
       - name: Build DMG

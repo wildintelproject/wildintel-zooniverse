@@ -464,6 +464,7 @@ cross-compile):
 | `wildintel-zooniverse-X.Y.Z-linux-x86_64.AppImage` | Ubuntu 22.04 — runs on distributions with glibc 2.35 or newer | the folder build, packed with [appimagetool](https://github.com/AppImage/AppImageKit) |
 | `wildintel-zooniverse_X.Y.Z_amd64.deb` and `wildintel-zooniverse-X.Y.Z-1.x86_64.rpm` | the same Ubuntu 22.04 | the same folder build, packed with [fpm](https://fpm.readthedocs.io/) by `tools/packaging/linux-packages.sh` (the release runs it; `wzcli package build` does not make them) |
 | `wildintel-zooniverse-X.Y.Z-windows-x64.exe` | Windows | the one-file build, portable |
+| `wildintel-zooniverse-installer-X.Y.Z-windows-x64.exe` | Windows | the same one-file build, in a wizard made by [Inno Setup](https://jrsoftware.org/isinfo.php) from `installer/windows.iss` (already on the runner) |
 | `wildintel-zooniverse-X.Y.Z-macos-arm64.dmg` | macOS (Apple Silicon) | the one-file build, in a disk image |
 
 None is signed: Windows SmartScreen and macOS Gatekeeper warn about them the first time.
@@ -513,7 +514,7 @@ from GitHub's **Actions** tab → the workflow → **Run workflow**, choosing th
 |---|---|---|---|
 | `ci.yml` | Pushes and pull requests to `main` | ✓ | Backend tests; frontend type check, lint, tests and build; docs build. |
 | `docs.yml` | Docs changes on `main`, `v*` tags | ✓ | Publishes this site to GitHub Pages with mike — see [Documentation versions](#documentation-versions). |
-| `release.yml` | `v*` tags | ✓ | Runs the tests, builds the packages — Linux AppImage, `.deb` and `.rpm` (x86_64), Windows portable `.exe` (x64), macOS `.dmg` (Apple Silicon) — and publishes a GitHub release, or (by hand) the rolling **dev** pre-release. |
+| `release.yml` | `v*` tags | ✓ | Runs the tests, builds the packages — Linux AppImage, `.deb` and `.rpm` (x86_64), Windows portable `.exe` and installer (x64), macOS `.dmg` (Apple Silicon) — and publishes a GitHub release, or (by hand) the rolling **dev** pre-release. |
 
 !!! warning "The Trapper SDK in CI"
     `pyproject.toml` takes the SDK from `../wildintel-trapper-sdk`. Every workflow clones it
